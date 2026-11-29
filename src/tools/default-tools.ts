@@ -16,7 +16,7 @@ import { registerMcpTools } from './mcp/index.ts';
 import { registerSystemTool } from './system/index.ts';
 import { registerVscodeTool } from './vscode/index.ts';
 import { MAX_MODEL_TOOLS } from '../engines/llm/index.ts';
-import type { MemoryStore } from '../storage/memory-store.ts';
+import type { MemoryPort } from '../storage/memory-store.ts';
 
 export interface ToolRegistryOptions {
   readonly includeFilesystemTools?: boolean;
@@ -25,7 +25,7 @@ export interface ToolRegistryOptions {
   /** Enables run_command, open_application, open_url, fetch_url, web_search (each approved by the user). */
   readonly actions?: ActionToolPorts;
   /** Enables remember: lasting facts for future conversations. */
-  readonly memory?: MemoryStore;
+  readonly memory?: MemoryPort;
   /** Enables explore: a read-only helper agent; `run` is filled in once the request's provider exists. */
   readonly explore?: ExplorePort;
   /** Enables delegate: the twins' inner team; `run` is filled in once the request's provider exists. */

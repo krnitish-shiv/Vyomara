@@ -1,5 +1,5 @@
 import { isAbsolute } from 'node:path';
-import { MAX_MEMORY_CHARS, type MemoryStore } from '../../storage/memory-store.ts';
+import { MAX_MEMORY_CHARS, type MemoryPort } from '../../storage/memory-store.ts';
 import { ToolFailure, type Tool, type ToolRegistry } from '../contracts.ts';
 
 interface RememberInput {
@@ -33,7 +33,7 @@ function rememberError(value: unknown): string | undefined {
  * Vyomara's own memory list (shown in Verified actions and the Memories
  * panel, where the user can delete it), never the user's files.
  */
-export function registerMemoryTool(registry: ToolRegistry, store: MemoryStore): void {
+export function registerMemoryTool(registry: ToolRegistry, store: MemoryPort): void {
   const tool: Tool<RememberInput, RememberOutput> = {
     id: 'remember',
     effect: 'read',

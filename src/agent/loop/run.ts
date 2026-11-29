@@ -23,6 +23,7 @@ import { isMostlyDevanagari, isRomanHinglish, ROMAN_HINGLISH_NUDGE } from '../nu
 import { asksForBrowser, asksForCurrentInfo, BROWSER_TOOLS, claimsNoWebAccess, DO_NOT_ASK_NUDGE, LOOK_IT_UP_NUDGE, offersToLookItUp, USE_THE_WEB_NUDGE } from '../nudges/lookup.ts';
 import { announcesNextStep, isUnfinishedPlan, PLAN_MODE_BLOCKED, PLAN_MODE_NOTE, UNFINISHED_PLAN_NUDGE, WEB_TOOLS } from '../nudges/plan.ts';
 import { isSmallTalk, missingLookup, SMALL_TALK_REFUSAL } from '../nudges/small-talk.ts';
+import { asksToRemember, REMEMBER_NUDGE } from '../nudges/memory.ts';
 
 export async function runAgent(
   prompt: string,
@@ -227,10 +228,13 @@ async function runAgentTask(
       const wrongScript = isRomanHinglish(typed) && isMostlyDevanagari(response.text);
       // "Chrome khol diya" with no tool call: nothing was opened.
       const claimedAction = toolCalls === 0 && modelTools.some(tool => tool.id === 'open_application') && asksForBrowser(prompt) && claimsActionDone(response.text);
-      if (canNudge && (claimedAction || unappliedChange || unfinishedPlan || gaveUpOnWeb || answeredFromMemory || askedToLookItUp || wrongScript || announcesNextStep(response.text))) {
+      // "Yaad rakh liya" with no remember call: nothing was saved.
+      const unsavedMemory = !toolsUsedThisRequest.has('remember') && modelTools.some(tool => tool.id === 'remember') && asksToRemember(prompt);
+      if (canNudge && (unsavedMemory || claimedAction || unappliedChange || unfinishedPlan || gaveUpOnWeb || answeredFromMemory || askedToLookItUp || wrongScript || announcesNextStep(response.text))) {
         continuationNudges += 1;
         session.add({ role: 'assistant', content: response.text });
-        pendingNudge = claimedAction ? CLAIMED_ACTION_NUDGE
+        pendingNudge = unsavedMemory ? REMEMBER_NUDGE
+          : claimedAction ? CLAIMED_ACTION_NUDGE
           : unappliedChange ? APPLY_CHANGE_NUDGE
           : unfinishedPlan ? UNFINISHED_PLAN_NUDGE
           : gaveUpOnWeb ? USE_THE_WEB_NUDGE

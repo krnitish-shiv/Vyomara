@@ -81,6 +81,7 @@ function migrate(db: DatabaseSync): void {
       user_pinned INTEGER NOT NULL DEFAULT 0, user_hidden INTEGER NOT NULL DEFAULT 0, deleted_at TEXT
     );
     CREATE INDEX IF NOT EXISTS memory_owner ON memory_item (owner, visibility);
+    CREATE TABLE IF NOT EXISTS memory_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE VIRTUAL TABLE IF NOT EXISTS memory_fts USING fts5(id UNINDEXED, text, keywords, text_raw);
   `);
 }
@@ -237,6 +238,15 @@ export class MemoryItemStore {
   /** Everything not deleted, for the owner's memory viewer (the owner may open both vaults). */
   all(limit = 500): readonly MemoryItem[] {
     return this.#db.prepare('SELECT * FROM memory_item WHERE deleted_at IS NULL ORDER BY learned_at DESC LIMIT ?').all(limit).map(rowToItem);
+  }
+
+  getMeta(key: string): string | undefined {
+    const row = this.#db.prepare('SELECT value FROM memory_meta WHERE key = ?').get(key) as { value?: unknown } | undefined;
+    return typeof row?.value === 'string' ? row.value : undefined;
+  }
+
+  setMeta(key: string, value: string): void {
+    this.#db.prepare('INSERT INTO memory_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value);
   }
 
   #byIds(ids: readonly string[]): MemoryItem[] {

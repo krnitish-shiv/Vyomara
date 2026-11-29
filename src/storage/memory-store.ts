@@ -55,7 +55,15 @@ export function looksSecret(text: string): boolean {
   return false;
 }
 
-export class MemoryStore {
+/** What the agent and the remember tool need from a memory (MemoryStore, or the twins' TwinMemory). */
+export interface MemoryPort {
+  relevant(project: string | undefined, maxChars?: number, query?: string): MemoryEntry[];
+  add(text: string, project?: string): { readonly entry: MemoryEntry; readonly duplicate: boolean };
+  list(): MemoryEntry[];
+  remove(id: string): boolean;
+}
+
+export class MemoryStore implements MemoryPort {
   readonly #path: string;
 
   constructor(dataDirectory: string) {

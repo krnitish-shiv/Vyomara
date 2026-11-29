@@ -94,7 +94,8 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 | Path | What it holds |
 |---|---|
 | `src/storage/memory-items.ts` | `MemoryItemStore`: `memory.db` with one `memory_item` table + FTS5. `ACCESS_RULE` (SQL) runs before every read: own vault, shared, the other twin's shared items, never secrets. Derived items inherit the strictest visibility; forget cascades; updates supersede. |
-| `src/empire/memory/` | `secrets.ts` (`secretFrom`), `dates.ts` (`resolveDate`), `index.ts`. |
+| `src/empire/memory/` | `secrets.ts` (`secretFrom`), `dates.ts` (`resolveDate`), `twin-memory.ts` (`TwinMemory`: one twin's view behind the agent's `MemoryPort`; `openTwinMemory`; one-time import of the old `memories.json`), `index.ts`. Requests and the Memories panel use it. |
+| `src/agent/nudges/memory.ts` | `asksToRemember`: "yaad rakhna" with no `remember` call gets one nudge (nothing was saved). |
 | `test/memory-privacy.test.ts` | The privacy-leak suite (phase 1 acceptance: 0 leaks). |
 
 ### Desktop (main-process services) and voice

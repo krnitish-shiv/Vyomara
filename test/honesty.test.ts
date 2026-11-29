@@ -119,3 +119,9 @@ test('more false claims and wrong-tool lookups are caught', async () => {
   assert.equal(missingLookup('latest news batao', new Set()), 'news_headlines');
   assert.equal(missingLookup('shop project kholo', new Set()), undefined);
 });
+
+test('asking to remember is recognised in Hinglish and English', async () => {
+  const { asksToRemember } = await import('../src/agent/nudges/memory.ts');
+  for (const yes of ['Yaad rakhna: main Vyom ke liye gift la raha hoon', 'yaad rakho ki mera project KeylessRN hai', 'please remember that I prefer trains', 'note kar lo, meeting 5 baje hai']) assert.ok(asksToRemember(yes), yes);
+  for (const no of ['kya tumhe yaad hai?', 'mujhe yaad nahi', 'what do you remember about me?', 'fix the bug']) assert.ok(!asksToRemember(no), no);
+});

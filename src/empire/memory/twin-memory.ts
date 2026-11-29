@@ -1,0 +1,114 @@
+/**
+ * One twin's view of the shared memory table, behind the same port the agent
+ * and the remember tool already use. Reads go through the SQL access rule, so
+ * the twin never sees the other twin's vault or anything kept from it. A fact
+ * the owner says "sirf tumhe" or "Vyom ko mat batana" goes to this twin's
+ * private vault, kept from the other twin; any other fact is shared.
+ */
+import { resolve } from 'node:path';
+import { looksSecret, MAX_MEMORY_CHARS, MemoryStore, type MemoryEntry, type MemoryPort } from '../../storage/memory-store.ts';
+import { MemoryItemStore, type MemoryItem, type TwinId } from '../../storage/memory-items.ts';
+import { resolveDate } from './dates.ts';
+import { secretFrom } from './secrets.ts';
+
+const LEGACY_IMPORTED = 'legacy-memories-imported';
+
+function toEntry(item: MemoryItem): MemoryEntry {
+  return { id: item.id, text: item.text, ...(item.project ? { project: item.project } : {}), createdAt: item.learnedAt };
+}
+
+/** Imports the old memories.json once as shared facts about the owner. The old file is left as it is. */
+export function importLegacyMemories(store: MemoryItemStore, dataDirectory: string): number {
+  if (store.getMeta(LEGACY_IMPORTED)) return 0;
+  const legacy = new MemoryStore(dataDirectory).list();
+  for (const entry of legacy) {
+    store.add({
+      kind: 'fact', owner: 'shared', subject: 'user', visibility: 'household', heardBy: ['vyom', 'vyomara'],
+      source: 'user_said', text: entry.text, importance: 7, ...(entry.project ? { project: entry.project } : {}),
+    });
+  }
+  store.setMeta(LEGACY_IMPORTED, new Date().toISOString());
+  return legacy.length;
+}
+
+export class TwinMemory implements MemoryPort {
+  readonly #store: MemoryItemStore;
+  readonly #twin: TwinId;
+  /** What the owner said this turn: decides secrecy and dates of what is remembered. */
+  readonly #utterance: string;
+
+  constructor(store: MemoryItemStore, twin: TwinId, utterance = '') {
+    this.#store = store;
+    this.#twin = twin;
+    this.#utterance = utterance;
+  }
+
+  /** This project's and general memories first, ones matching the request ahead of the rest, within a size budget. */
+  relevant(project: string | undefined, maxChars = 4_000, query = ''): MemoryEntry[] {
+    const root = project === undefined ? undefined : resolve(project);
+    const matched = query.trim() === '' ? [] : this.#store.search(this.#twin, query, 20);
+    const seen = new Set(matched.map(item => item.id));
+    const rest = this.#store.visibleTo(this.#twin).filter(item => !seen.has(item.id));
+    const ordered = [...matched, ...rest];
+    const byProject = [
+      ...ordered.filter(item => item.project === undefined || item.project === root),
+      ...ordered.filter(item => item.project !== undefined && item.project !== root),
+    ];
+    const chosen: MemoryEntry[] = [];
+    let used = 0;
+    for (const item of byProject) {
+      used += item.text.length + (item.project?.length ?? 0) + 20;
+      if (used > maxChars) break;
+      chosen.push(toEntry(item));
+    }
+    return chosen;
+  }
+
+  add(text: string, project?: string): { readonly entry: MemoryEntry; readonly duplicate: boolean } {
+    const clean = text.replace(/\s+/gu, ' ').trim();
+    if (clean === '') throw new Error('Nothing to remember.');
+    if (clean.length > MAX_MEMORY_CHARS) throw new Error(`Keep a memory under ${MAX_MEMORY_CHARS} characters.`);
+    if (looksSecret(clean) || looksSecret(this.#utterance)) throw new Error('Passwords, keys, and tokens are never remembered.');
+    const root = project === undefined ? undefined : resolve(project);
+    const existing = this.#store.visibleTo(this.#twin)
+      .find(item => item.text.toLowerCase() === clean.toLowerCase() && item.project === root);
+    if (existing) return { entry: toEntry(existing), duplicate: true };
+    const keptFrom = secretFrom(this.#utterance, this.#twin);
+    const validFrom = resolveDate(this.#utterance);
+    const item = this.#store.add({
+      kind: 'fact',
+      owner: keptFrom.length > 0 ? this.#twin : 'shared',
+      subject: 'user',
+      visibility: keptFrom.length > 0 ? 'private' : 'household',
+      heardBy: [this.#twin],
+      source: 'user_said',
+      ...(keptFrom.length > 0 ? { secretFrom: keptFrom } : {}),
+      text: clean,
+      ...(this.#utterance.trim() !== '' ? { textRaw: this.#utterance.slice(0, 1_000) } : {}),
+      importance: 7,
+      ...(root === undefined ? {} : { project: root }),
+      ...(validFrom ? { validFrom } : {}),
+    });
+    return { entry: toEntry(item), duplicate: false };
+  }
+
+  list(): MemoryEntry[] {
+    return this.#store.visibleTo(this.#twin).map(toEntry);
+  }
+
+  remove(id: string): boolean {
+    if (!this.#store.visibleTo(this.#twin).some(item => item.id === id)) return false;
+    return this.#store.forget(id).length > 0;
+  }
+}
+
+/** Opens the memory for one twin and one request; close the returned store when the request ends. */
+export function openTwinMemory(dataDirectory: string, twin: TwinId, utterance = ''): { readonly memory: TwinMemory; readonly close: () => void } {
+  const store = new MemoryItemStore(dataDirectory);
+  try {
+    importLegacyMemories(store, dataDirectory);
+  } catch {
+    // The old file is unreadable: start without it rather than block the request.
+  }
+  return { memory: new TwinMemory(store, twin, utterance), close: () => store.close() };
+}

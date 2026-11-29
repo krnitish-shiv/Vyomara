@@ -6,7 +6,8 @@ import type { FileOperationApprovalPort } from '../desktop/contracts.ts';
 import { withPersistentAudit } from '../diagnostics/persistent-logger.ts';
 import { outcomeFor } from '../empire/ledger/index.ts';
 import { Session } from '../session/session.ts';
-import { MemoryStore } from '../storage/memory-store.ts';
+import { openTwinMemory } from '../empire/memory/twin-memory.ts';
+import { DEFAULT_PERSONA } from '../core/persona.ts';
 import { SqliteStore } from '../storage/sqlite-store.ts';
 import type { ActionToolPorts } from '../tools/actions/index.ts';
 import type { DelegatePort } from '../tools/agent/delegate.ts';
@@ -50,7 +51,8 @@ export interface RequestOptions {
  */
 export async function primeModel(config: AppConfig, logger: Logger, signal: AbortSignal, options: RequestOptions = {}): Promise<void> {
   if (config.provider !== 'ollama') return;
-  const memory = new MemoryStore(config.dataDirectory);
+  const { memory, close } = openTwinMemory(config.dataDirectory, options.persona ?? DEFAULT_PERSONA);
+  try {
   await primeAgent(signal, {
     provider: createProvider(config),
     tools: createTools(config, logger, memory, options),
@@ -60,6 +62,9 @@ export async function primeModel(config: AppConfig, logger: Logger, signal: Abor
     ...(options.character ? { character: options.character } : {}),
     memory,
   });
+  } finally {
+    close();
+  }
 }
 
 export async function runRequest(
@@ -70,12 +75,16 @@ export async function runRequest(
   options: RequestOptions = {},
 ): Promise<RequestResult> {
   const store = new SqliteStore(config.dataDirectory);
+  let closeMemory = (): void => undefined;
   try {
     const session = options.sessionId === undefined
       ? store.createSession()
       : store.getSession(options.sessionId);
     const taskLogger = withPersistentAudit(logger, store);
-    const memory = new MemoryStore(config.dataDirectory);
+    // This twin's view of memory; what the owner says now decides secrecy and dates of anything remembered.
+    const twinMemory = openTwinMemory(config.dataDirectory, options.persona ?? DEFAULT_PERSONA, prompt);
+    closeMemory = twinMemory.close;
+    const memory = twinMemory.memory;
     const explore: ExplorePort = {};
     const delegate: DelegatePort = {};
     const ledger = openLedger(config, {
@@ -160,6 +169,7 @@ export async function runRequest(
       sessionId: session.id,
     };
   } finally {
+    closeMemory();
     store.close();
   }
 }

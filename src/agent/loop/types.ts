@@ -4,7 +4,7 @@ import type { AppConfig } from '../../config/config.ts';
 import type { PersonaId } from '../../core/persona.ts';
 import type { ModelProvider } from '../../engines/llm/index.ts';
 import { Session } from '../../session/session.ts';
-import type { MemoryStore } from '../../storage/memory-store.ts';
+import type { MemoryPort } from '../../storage/memory-store.ts';
 import type { PlanStep } from '../../tools/agent/plan.ts';
 import { ToolExecutor } from '../../tools/executor.ts';
 import type { Logger } from '../../types.ts';
@@ -61,7 +61,7 @@ export interface AgentOptions {
   /** The spoken reply is read by a voice that handles Devanagari (the natural voice). */
   readonly devanagariVoice?: boolean;
   /** Lasting facts from earlier conversations, shown in the system prompt. */
-  readonly memory?: MemoryStore;
+  readonly memory?: MemoryPort;
   /** Overrides environment discovery (used by tests). */
   readonly environment?: AgentEnvironment;
 }
