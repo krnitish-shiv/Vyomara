@@ -43,7 +43,8 @@ notable results in [docs/ollama.md](./docs/ollama.md#how-well-it-works).
 - **No routing by regex.** The model decides which tool to use; the code
   validates and enforces. Heuristics on prompts or replies are allowed only as
   bounded nudges (see `announcesNextStep`). They must never block a request or
-  rewrite tool arguments.
+  rewrite tool arguments. The one allowed pre-model route is the bounded
+  talker route of ADR-0034 (doubt → worker).
 - **Truthful output.** Anything that says "done" must come from a tool result
   (see `verifiedAction` in `src/agent/agent.ts`). Errors are shown, never turned
   into success.

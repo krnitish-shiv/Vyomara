@@ -42,6 +42,8 @@ proposed decisions must not be presented as current implementation choices.
 | [0030](./0030-hinglish-hearing-and-live-speech.md) | Hinglish speech model and live spoken replies | Accepted |
 | [0031](./0031-speech-in-window-and-barge-in.md) | Speech plays in the window; the user can talk over the twin | Accepted |
 | [0032](./0032-full-control.md) | Full control, with a short list of steps that still ask | Accepted |
+| [0033](./0033-empire-architecture.md) | Empire architecture: desks, ledger, budgets, modes, breakers | Accepted |
+| [0034](./0034-talker-routing.md) | Bounded routing to the fast talker | Accepted |
 
 ## Open decisions
 
