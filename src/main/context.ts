@@ -7,6 +7,8 @@ import type { AppConfig } from '../config/config.ts';
 
 export interface MainContext {
   readonly config: () => AppConfig | undefined;
+  /** Replaces the live configuration (model switch, model settings). */
+  readonly setConfig: (config: AppConfig) => void;
   /** True while a chat request runs (exports and deletes wait for it). */
   readonly busy: () => boolean;
   readonly mainWindow: () => BrowserWindow | undefined;

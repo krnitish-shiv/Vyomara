@@ -7,16 +7,14 @@ import { personaFor } from '../core/persona.ts';
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Notification, screen, session, shell, systemPreferences } from 'electron';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import {
   readModelSettings,
-  saveModelSettings,
   withSavedModelSettings,
   primeModel,
   createTalkerProvider,
   runRequest,
-  saveSelectedModel,
 } from '../app/application.ts';
 import type { RequestOptions, SavedModelSettings } from '../app/application.ts';
 import type { DesktopFileOperationProposal, DesktopUndoResult, DesktopUndoStatus } from '../desktop/contracts.ts';
@@ -25,7 +23,6 @@ import { OllamaProvider } from '../engines/llm/index.ts';
 import { SqliteStore } from '../storage/sqlite-store.ts';
 import { UsageSampler } from '../connectors/mac/usage-sampler.ts';
 import { MAYA_ENGINE, NaturalVoice } from '../engines/tts/natural-voice.ts';
-import { ProviderError } from '../engines/llm/index.ts';
 import type { Logger } from '../types.ts';
 import type { AppConfig } from '../config/config.ts';
 import type { DiagnosticEvent } from '../diagnostics/logger.ts';
@@ -57,6 +54,8 @@ import { registerSessionIpc } from './ipc/sessions.ts';
 import { registerMemoryIpc } from './ipc/memory.ts';
 import { registerAssistantIpc } from './ipc/assistant.ts';
 import { registerPermissionIpc } from './ipc/permissions.ts';
+import { cancelModelPull, registerModelIpc } from './ipc/models.ts';
+import { ollamaProvider } from './services/models.ts';
 import { PermissionsService } from './services/permissions.ts';
 import { AssistantState } from './services/assistant-state.ts';
 import type { MainContext } from './context.ts';
@@ -79,7 +78,6 @@ let lastPipState: unknown;
 let activeRequest: AbortController | undefined;
 let activeFileOperationApproval: FileOperationApprovalManager | undefined;
 let activeActionApproval: ActionApprovalManager | undefined;
-let activeModelPull: AbortController | undefined;
 const shellCommandRunner = new ShellCommandRunner();
 /** The user's MCP servers (mcp.json in the data folder), started at launch. */
 const mcpManager = new McpManager();
@@ -621,18 +619,6 @@ function registerVoiceShortcut(): void {
   }
 }
 
-function providerStatus(current: AppConfig) {
-  return {
-    provider: current.provider,
-    model: current.ollamaModel,
-    contextTokens: current.ollamaNumCtx,
-  };
-}
-
-function ollamaProvider(current: AppConfig): OllamaProvider {
-  return new OllamaProvider({ baseUrl: current.ollamaBaseUrl, model: current.ollamaModel });
-}
-
 /** Chat requests get the whole Mac, not only the configured roots. */
 function desktopConfigFor(current: AppConfig): AppConfig {
   return { ...current, filesystemAllowedRoots: ['/'] };
@@ -700,146 +686,6 @@ function warmUpModel(current: AppConfig | undefined): void {
     .catch(() => undefined)
     .finally(() => { if (activePrime === controller) activePrime = undefined; });
 }
-
-ipcMain.handle('vyomara:provider-status', () => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  return providerStatus(config);
-});
-
-ipcMain.handle('vyomara:models-list', async () => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  const current = config;
-  const settings = { numCtx: current.ollamaNumCtx, think: current.ollamaThink };
-  const provider = ollamaProvider(current);
-  try {
-    const installed = await provider.listModels();
-    const models = await Promise.all(installed.map(async model => ({ ...model, ...await provider.showModel(model.name) })));
-    return { available: true, current: current.ollamaModel, models, settings };
-  } catch (error) {
-    if (error instanceof ProviderError && error.code === 'unavailable') {
-      return { available: false, current: current.ollamaModel, models: [], settings };
-    }
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-ipcMain.handle('vyomara:model-settings-set', (_event, input: unknown) => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  if (activeRequest) throw new Error('Wait for the current task to finish before changing model settings.');
-  const request = typeof input === 'object' && input !== null && !Array.isArray(input)
-    ? input as { readonly numCtx?: unknown; readonly think?: unknown }
-    : {};
-  const numCtx = request.numCtx;
-  const think = request.think;
-  if (numCtx !== undefined && (typeof numCtx !== 'number' || !Number.isSafeInteger(numCtx) || numCtx < 2_048 || numCtx > 262_144)) {
-    throw new Error('Context window must be between 2,048 and 262,144 tokens.');
-  }
-  if (think !== undefined && typeof think !== 'boolean') throw new Error('Thinking must be on or off.');
-  const settings = {
-    ...(numCtx === undefined ? {} : { numCtx }),
-    ...(think === undefined ? {} : { think }),
-  };
-  saveModelSettings(config, settings);
-  config = withSavedModelSettings(config, settings);
-  if (numCtx !== undefined) warmUpModel(config);
-  return providerStatus(config);
-});
-
-ipcMain.handle('vyomara:model-delete', async (_event, input: unknown) => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  if (activeRequest) throw new Error('Wait for the current task to finish before removing a model.');
-  const request = typeof input === 'object' && input !== null && !Array.isArray(input)
-    ? input as { readonly name?: unknown; readonly confirmation?: unknown }
-    : {};
-  if (typeof request.name !== 'string' || request.confirmation !== 'DELETE') {
-    throw new Error('Type DELETE to confirm removing this model.');
-  }
-  const name = validateOllamaModel(request.name);
-  if (name === config.ollamaModel) throw new Error('Switch to another model before removing the one in use.');
-  try {
-    await ollamaProvider(config).deleteModel(name);
-  } catch (error) {
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-ipcMain.handle('vyomara:ollama-start', async () => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  if (process.platform !== 'darwin') throw new Error('Starting Ollama from Vyomara is supported on macOS only.');
-  const opened = spawnSync('/usr/bin/open', ['-a', 'Ollama'], { stdio: 'ignore' });
-  if (opened.status !== 0) {
-    throw new Error('Ollama is not installed. Download it from ollama.com, then try again.');
-  }
-  const provider = ollamaProvider(config);
-  for (let attempt = 0; attempt < 30; attempt += 1) {
-    try {
-      await provider.checkConnection();
-      return;
-    } catch {
-      await new Promise(resolveDelay => setTimeout(resolveDelay, 500));
-    }
-  }
-  throw new Error('Ollama was opened but is not responding yet. Try again in a moment.');
-});
-
-ipcMain.handle('vyomara:model-select', async (_event, input: unknown) => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  if (activeRequest) throw new Error('Wait for the current task to finish before switching models.');
-  if (typeof input !== 'string') throw new Error('Choose a model by name.');
-  let model: string;
-  try {
-    model = validateOllamaModel(input);
-  } catch (error) {
-    throw new Error(error instanceof Error ? error.message : 'The model name is invalid.');
-  }
-  const candidate: AppConfig = { ...config, provider: 'ollama', ollamaModel: model };
-  try {
-    if (await ollamaProvider(candidate).checkModelAvailability() !== 'installed') {
-      throw new Error(`The model “${model}” is not installed. Pull it first.`);
-    }
-    saveSelectedModel(config, model);
-  } catch (error) {
-    throw new Error(error instanceof Error && !(error instanceof ProviderError) ? error.message : publicErrorMessage(error));
-  }
-  const previous = config;
-  config = candidate;
-  // Free the old model's memory right away (it would otherwise stay loaded for
-  // 30 minutes), then load the new one.
-  const next = config;
-  void (previous.provider === 'ollama' && previous.ollamaModel !== model
-    ? ollamaProvider(previous).unload()
-    : Promise.resolve()
-  ).then(() => warmUpModel(next));
-  return providerStatus(config);
-});
-
-ipcMain.handle('vyomara:model-pull', async (_event, input: unknown) => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  if (activeModelPull) throw new Error('A model download is already in progress.');
-  if (typeof input !== 'string') throw new Error('Enter a model name, for example qwen3:14b.');
-  let model: string;
-  try {
-    model = validateOllamaModel(input);
-  } catch (error) {
-    throw new Error(error instanceof Error ? error.message : 'The model name is invalid.');
-  }
-  const controller = new AbortController();
-  activeModelPull = controller;
-  try {
-    await ollamaProvider(config).pullModel(model, progress => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('vyomara:model-pull-progress', { model, ...progress });
-      }
-    }, controller.signal);
-  } catch (error) {
-    if (error instanceof ProviderError && error.code === 'model-not-found') {
-      throw new Error(`Ollama could not download “${model}”. Check the name on ollama.com/library.`);
-    }
-    throw new Error(publicErrorMessage(error));
-  } finally {
-    activeModelPull = undefined;
-  }
-});
 
 ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
   if (!config) throw new Error('Application configuration is unavailable.');
@@ -1064,6 +910,9 @@ ipcMain.handle('vyomara:chat-cancel', () => {
 
 const mainContext: MainContext = {
   config: () => config,
+  setConfig: next => {
+    config = next;
+  },
   busy: () => activeRequest !== undefined,
   mainWindow: () => mainWindow,
 };
@@ -1071,6 +920,7 @@ registerTaskIpc(mainContext);
 registerSessionIpc(mainContext);
 registerMemoryIpc(mainContext);
 registerPermissionIpc(mainContext, permissions);
+registerModelIpc(mainContext, warmUpModel);
 registerAssistantIpc(mainContext, assistant, persona => {
   if (pipWindow && !pipWindow.isDestroyed()) pipWindow.setTitle(personaFor(persona).name);
 });
@@ -1327,7 +1177,9 @@ app.on('will-quit', event => {
   if (!modelReleased && config?.provider === 'ollama') {
     modelReleased = true;
     event.preventDefault();
-    void ollamaProvider(config).unload(AbortSignal.timeout(2_000)).finally(() => app.quit());
+    // The talker too: otherwise it would stay loaded for hours after Vyomara quits.
+    const talker = config.talkerModel === undefined ? Promise.resolve() : createTalkerProvider(config, config.talkerModel).unload(AbortSignal.timeout(2_000));
+    void Promise.allSettled([ollamaProvider(config).unload(AbortSignal.timeout(2_000)), talker]).finally(() => app.quit());
     return;
   }
   globalShortcut.unregisterAll();
@@ -1338,7 +1190,7 @@ app.on('before-quit', () => {
   quitting = true;
   pipWindow?.destroy();
   activeRequest?.abort();
-  activeModelPull?.abort();
+  cancelModelPull();
   activePrime?.abort();
   shellCommandRunner.stopAll();
   mcpManager.stopAll();
