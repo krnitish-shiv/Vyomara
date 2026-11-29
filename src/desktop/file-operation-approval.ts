@@ -11,7 +11,7 @@ import type {
   FileOperationRequest,
   FileOperationResult,
 } from './contracts.ts';
-import { resolveSafeFilesystemPath } from '../tools/filesystem-tools.ts';
+import { resolveSafeFilesystemPath } from '../tools/filesystem/index.ts';
 import { sha256, type JournalEntry } from './change-journal.ts';
 import { replaceText } from '../core/text/text-replace.ts';
 

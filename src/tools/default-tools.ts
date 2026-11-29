@@ -1,6 +1,6 @@
 import { ToolRegistry } from './contracts.ts';
 import type { AppConfig } from '../config/config.ts';
-import { registerFilesystemTools } from './filesystem-tools.ts';
+import { registerFilesystemTools } from './filesystem/index.ts';
 import type { FileOperationApprovalPort } from '../desktop/contracts.ts';
 import { registerActionTools, registerWebTools } from './action-tools.ts';
 import type { ActionToolPorts } from './action-tools.ts';

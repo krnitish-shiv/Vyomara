@@ -7,7 +7,7 @@ import { expandSlashCommand, hooksFor } from '../src/agent/project-extras.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { FileOperationApprovalManager } from '../src/desktop/file-operation-approval.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
-import { registerFilesystemTools } from '../src/tools/filesystem-tools.ts';
+import { registerFilesystemTools } from '../src/tools/filesystem/index.ts';
 
 test('slash commands expand from the project, the home folder, or the built-ins', async t => {
   const home = await realpath(await mkdtemp(join(tmpdir(), 'vyomara-home-')));

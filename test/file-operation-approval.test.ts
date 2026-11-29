@@ -10,7 +10,7 @@ import { FileOperationApprovalManager } from '../src/desktop/file-operation-appr
 import { ToolRegistry } from '../src/tools/contracts.ts';
 import { ToolExecutionError, ToolExecutor } from '../src/tools/executor.ts';
 import { PolicyGateway } from '../src/tools/policy.ts';
-import { registerFilesystemTools } from '../src/tools/filesystem-tools.ts';
+import { registerFilesystemTools } from '../src/tools/filesystem/index.ts';
 
 async function fixture(t: TestContext, autoApproveRepeatedProposal = false) {
   const parent = await mkdtemp(join(tmpdir(), 'vyomara-review-'));

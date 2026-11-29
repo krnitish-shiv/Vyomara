@@ -9,7 +9,7 @@ import { FileOperationApprovalManager } from '../src/desktop/file-operation-appr
 import type { ActionProposal, ActionToolPorts } from '../src/tools/action-tools.ts';
 import { ShellCommandRunner } from '../src/tools/command-runner.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
-import { registerFilesystemTools } from '../src/tools/filesystem-tools.ts';
+import { registerFilesystemTools } from '../src/tools/filesystem/index.ts';
 import { registerGitTools } from '../src/tools/git-tools.ts';
 import { detectChecks, parseProblems } from '../src/tools/problems-tool.ts';
 
@@ -229,7 +229,7 @@ test('the github tool reads without approval and shows every write first', async
 });
 
 test('a path typed in a different case is the same folder on macOS, not a link', { skip: process.platform !== 'darwin' }, async t => {
-  const { resolveSafeFilesystemPath } = await import('../src/tools/filesystem-tools.ts');
+  const { resolveSafeFilesystemPath } = await import('../src/tools/filesystem/index.ts');
   const root = await folder(t);
   await mkdir(join(root, 'Projects', 'Shop'), { recursive: true });
   const resolved = await resolveSafeFilesystemPath(join(root, 'projects', 'shop'), configFor(root), 'directory', signal);

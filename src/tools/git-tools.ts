@@ -3,7 +3,7 @@ import { dirname, isAbsolute } from 'node:path';
 import type { AppConfig } from '../config/config.ts';
 import type { ActionToolPorts } from './action-tools.ts';
 import { ToolFailure, type Tool, type ToolRegistry } from './contracts.ts';
-import { resolveSafeFilesystemPath } from './filesystem-tools.ts';
+import { resolveSafeFilesystemPath } from './filesystem/index.ts';
 
 /**
  * Git without a shell: `git_info` runs read-only git commands (status, diff,

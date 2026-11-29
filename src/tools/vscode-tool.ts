@@ -5,7 +5,7 @@ import type { AppConfig } from '../config/config.ts';
 import { VSCODE_CLI } from '../desktop/vscode-diff.ts';
 import { ToolFailure, type Tool, type ToolRegistry } from './contracts.ts';
 import type { ActionToolPorts } from './action-tools.ts';
-import { resolveSafeFilesystemPath } from './filesystem-tools.ts';
+import { resolveSafeFilesystemPath } from './filesystem/index.ts';
 
 const APPLICATION = 'Visual Studio Code';
 const ACTIONS = ['open', 'diff', 'add_folder', 'install_extension', 'list_extensions'];

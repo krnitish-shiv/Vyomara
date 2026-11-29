@@ -4,16 +4,16 @@ import type { Dir, Dirent, Stats } from 'node:fs';
 import type { FileHandle } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { homedir } from 'node:os';
-import type { AppConfig } from '../config/config.ts';
+import type { AppConfig } from '../../config/config.ts';
 import type {
   FileOperationApprovalPort,
   FileOperationKind,
   FileOperationRequest,
-} from '../desktop/contracts.ts';
-import { ToolFailure } from './contracts.ts';
-import type { Tool, ToolArgumentSchema } from './contracts.ts';
-import type { ToolRegistry } from './contracts.ts';
-import type { ToolFailureCode } from './contracts.ts';
+} from '../../desktop/contracts.ts';
+import { ToolFailure } from '../contracts.ts';
+import type { Tool, ToolArgumentSchema } from '../contracts.ts';
+import type { ToolRegistry } from '../contracts.ts';
+import type { ToolFailureCode } from '../contracts.ts';
 
 type EntryType = 'file' | 'directory' | 'symlink' | 'other';
 
