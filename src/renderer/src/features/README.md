@@ -7,3 +7,4 @@ One folder per screen feature (docs/code-organisation.md §3.3, §5.3). Each hol
 - `activity/`: `ActivityPanel.tsx`, the task activity drawer (plan, tool steps, current task, voice status). Grows into Bahi-khata.
 - `navigation/`: `SideNav.tsx`, the left navigation (twin picker, panels, Mini toggle, New conversation).
 - `composer/`: `Composer.tsx` (message box, dictation, send, pictures, Plan first) and `attachments.ts`.
+- `chat/`: `ChatMessage.tsx`, one conversation message (reply, pictures, Go ahead, Undo) and the `ChatMessage` type.

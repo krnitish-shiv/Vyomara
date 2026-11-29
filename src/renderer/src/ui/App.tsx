@@ -18,12 +18,12 @@ import { HistoryPanel } from '../features/history/HistoryPanel.tsx';
 import { ActivityPanel } from '../features/activity/ActivityPanel.tsx';
 import { SideNav } from '../features/navigation/SideNav.tsx';
 import { Composer } from '../features/composer/Composer.tsx';
+import { ChatMessageView, type ChatMessage } from '../features/chat/ChatMessage.tsx';
 import { readImage, MAX_ATTACHMENTS, type Attachment } from '../features/composer/attachments.ts';
 import { activityLabel } from './activity.ts';
 import { ActionApprovalCard, FileOperationCard } from './approvals.tsx';
 import { BrandMark, ThinkingMark, VoiceOrb } from './brand.tsx';
 import { MemoriesPanel } from './memories-panel.tsx';
-import { MessageContent } from './markdown.tsx';
 import { ModelsPanel } from './models-panel.tsx';
 import { PermissionsPanel } from './permissions-panel.tsx';
 import { appendVoiceDraft } from './voice-dictation.ts';
@@ -47,16 +47,6 @@ const ALLOW_BARGE_IN = false;
 const SPEECH_TAIL_MS = 600;
 import vyomaraWordmark from './assets/vyomara-wordmark.png';
 
-interface ChatMessage {
-  readonly id: number | string;
-  readonly role: 'user' | 'assistant';
-  readonly content: string;
-  readonly failed?: boolean;
-  /** Pictures sent with a user message (data URLs, shown as thumbnails). */
-  readonly images?: readonly string[];
-  /** A reply written in plan mode: offers "Go ahead". */
-  readonly plan?: boolean;
-}
 
 
 export function App() {
@@ -1479,44 +1469,14 @@ export function App() {
                 </p>
               </div>
             ) : messages.map(message => (
-              <article
-                className={`message message-${message.role}${message.failed ? ' message-failed' : ''}`}
+              <ChatMessageView
                 key={message.id}
-              >
-                <div className="message-avatar" aria-hidden="true">
-                  {message.role === 'user' ? 'Y' : 'V'}
-                </div>
-                <div className="message-content">
-                  {message.images && message.images.length > 0 && (
-                    <div className="message-images">
-                      {message.images.map((image, index) => <img key={index} src={image} alt={`Attached picture ${index + 1}`} />)}
-                    </div>
-                  )}
-                  {message.role === 'assistant' && !message.failed
-                    ? <MessageContent text={message.content} />
-                    : <p className="message-text">{message.content}</p>}
-                  {message.plan && !message.failed && message.id === messages.at(-1)?.id && !requestPending && (
-                    <div className="plan-actions">
-                      <button type="button" className="plan-go" onClick={() => void submitPrompt('Go ahead with the plan.')}>
-                        <span aria-hidden="true">▶</span> Go ahead
-                      </button>
-                      <small>or type what to change in the plan</small>
-                    </div>
-                  )}
-                  {undoStatus.available && undoStatus.requestId === message.id && !requestPending && (
-                    <button
-                      type="button"
-                      className="undo-button"
-                      onClick={() => void undoLastChange()}
-                      disabled={undoing}
-                      title={undoStatus.paths.map(path => path.split('/').at(-1) ?? path).join(', ')}
-                    >
-                      <span aria-hidden="true">↶</span> Undo these changes
-                      <small>{undoStatus.paths.length} file{undoStatus.paths.length === 1 ? '' : 's'} · or say “undo karo”</small>
-                    </button>
-                  )}
-                </div>
-              </article>
+                message={message}
+                isLast={message.id === messages.at(-1)?.id}
+                requestPending={requestPending}
+                onGoAhead={() => void submitPrompt('Go ahead with the plan.')}
+                undo={undoStatus.available && undoStatus.requestId === message.id ? { paths: undoStatus.paths, busy: undoing, onUndo: () => void undoLastChange() } : undefined}
+              />
             ))}
             {requestPending && (
               <div className="pending-state" role="status" aria-live="polite">
