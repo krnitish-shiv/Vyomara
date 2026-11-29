@@ -14,7 +14,7 @@ import { registerDelegateTool, type DelegatePort } from './delegate-tool.ts';
 import { registerMcpTools } from './mcp-tools.ts';
 import { registerSystemTool } from './system-tool.ts';
 import { registerVscodeTool } from './vscode-tool.ts';
-import { MAX_MODEL_TOOLS } from '../providers/provider.ts';
+import { MAX_MODEL_TOOLS } from '../engines/llm/ollama/client.ts';
 import type { MemoryStore } from '../storage/memory-store.ts';
 
 export interface ToolRegistryOptions {

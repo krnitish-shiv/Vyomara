@@ -3,7 +3,7 @@ import test from 'node:test';
 import { describeToolCall, runAgent, runTeamMember, type ToolActivity } from '../src/agent/agent.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
-import type { ModelProvider } from '../src/providers/provider.ts';
+import type { ModelProvider } from '../src/engines/llm/ollama/client.ts';
 import { Session, type SessionMessage } from '../src/session/session.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
 import { registerDelegateTool, type DelegatePort } from '../src/tools/delegate-tool.ts';

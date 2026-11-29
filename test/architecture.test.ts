@@ -21,7 +21,6 @@ const LAYERS: Readonly<Record<string, number>> = {
   session: 1,
   storage: 1,
   engines: 1,
-  providers: 1, // legacy → engines/llm (R3)
   connectors: 1,
   tasks: 1,
   desktop: 1, // legacy, mixed → engines, connectors, voice, governance, main/ipc
@@ -48,7 +47,7 @@ const ALLOWED_VIOLATIONS = new Set<string>([
   'src/desktop/mac-application-launcher.ts -> tools',
   'src/desktop/mac-speech.ts -> voice',
   'src/desktop/mac-system-control.ts -> tools',
-  'src/providers/provider.ts -> tools',
+  'src/engines/llm/ollama/client.ts -> tools',
   'src/renderer/src/ui/App.tsx -> desktop',
   'src/renderer/src/ui/activity.ts -> desktop',
   'src/renderer/src/ui/activity.ts -> diagnostics',

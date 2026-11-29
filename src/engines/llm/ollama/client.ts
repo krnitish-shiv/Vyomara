@@ -1,5 +1,5 @@
-import type { SessionMessage } from '../session/session.ts';
-import type { ModelToolDefinition } from '../tools/contracts.ts';
+import type { SessionMessage } from '../../../session/session.ts';
+import type { ModelToolDefinition } from '../../../tools/contracts.ts';
 
 export type ProviderResponse =
   | { readonly kind: 'final'; readonly text: string }
