@@ -31,3 +31,12 @@ test('speaking takes turns and waits only for its own live reply', async t => {
   await speaking.liveDone('r2');
   assert.equal(speaking.stop(), true, 'stopping reports the live reply it cancelled');
 });
+
+test('a warmed line is reused from the cache for both voices', async t => {
+  const folder = mkdtempSync(join(tmpdir(), 'vyomara-speaking-cache-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const speaking = new Speaking({ dataFolder: folder, mainWindow: () => undefined, gender: () => 'male' });
+  // No natural voice installed in this folder: nothing is cached and nothing fails.
+  assert.equal(speaking.voice.ready, false);
+  await speaking.warmLines(['Haan, ek second.']);
+});

@@ -19,3 +19,9 @@ test('progress lines say what is happening, for the twin or a team member', asyn
   assert.equal(progressLineFor('run_command', 'Running `pnpm test`', 'male'), 'Abhi command chala raha hoon.');
   assert.equal(progressLineFor('mystery_tool', 'Doing x', 'female'), 'Abhi kaam kar rahi hoon.');
 });
+
+test('a spoken task hears a short line at once; small talk does not', async () => {
+  const { requestAcknowledgement } = await import('../src/voice/shared/acknowledgement.ts');
+  assert.equal(requestAcknowledgement(false), 'Haan, ek second.');
+  assert.equal(requestAcknowledgement(true), undefined);
+});

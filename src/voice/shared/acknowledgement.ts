@@ -3,6 +3,18 @@
  * before the first tool runs, so the user hears that the request landed
  * instead of waiting in silence ("speak first, then work"). Pure code.
  */
+/**
+ * The line said the moment a spoken task arrives, before the model has read
+ * it (spec §14: acknowledgement < 1 s). Small talk gets none: the talker
+ * answers it in well under a second anyway. Neutral on purpose: it fits a
+ * lookup, an app to open, or a joke.
+ */
+export const REQUEST_ACKNOWLEDGEMENT = 'Haan, ek second.';
+
+export function requestAcknowledgement(smallTalk: boolean): string | undefined {
+  return smallTalk ? undefined : REQUEST_ACKNOWLEDGEMENT;
+}
+
 /** Looks up a helper's display name by id (e.g. "khoj" → "Khoj"); undefined when unknown. */
 export type HelperName = (id: string) => string | undefined;
 

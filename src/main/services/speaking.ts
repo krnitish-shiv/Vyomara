@@ -9,8 +9,9 @@
  * cannot play it, afplay plays the file, so a reply is never silent.
  */
 import { spawn } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { copyFile, mkdir, readFile, rename, rm } from 'node:fs/promises';
+import { extname, join } from 'node:path';
 import type { BrowserWindow } from 'electron';
 import { MacSpeechRunner, type PreparedSpeech } from '../../engines/tts/mac-speech.ts';
 import { MAYA_ENGINE, NaturalVoice } from '../../engines/tts/natural-voice.ts';
@@ -51,6 +52,8 @@ export class Speaking {
   #sequence = 0;
   /** One speaker at a time: clauses of a live reply and one-off lines take turns. */
   #turn: Promise<unknown> = Promise.resolve();
+  /** Fixed lines synthesized once ("Haan, ek second."), by "gender:text" → audio file. */
+  readonly #cache = new Map<string, string>();
 
   constructor(deps: SpeakingDeps) {
     this.#deps = deps;
@@ -90,7 +93,7 @@ export class Speaking {
       lastSpokenAt: 0,
       clauses: new ClauseStream(),
       queue: new SpeechQueue<PreparedSpeech>({
-        prepare: text => this.runner.prepare(text, gender),
+        prepare: text => this.#prepare(text, gender),
         play: prepared => this.inTurn(() => this.runner.play(prepared)),
         discard: prepared => this.runner.discard(prepared),
       }, speaking => {
@@ -124,6 +127,38 @@ export class Speaking {
   async liveDone(requestId: unknown): Promise<void> {
     const live = this.live;
     if (live && live.requestId === requestId) await live.queue.close();
+  }
+
+  /**
+   * Synthesizes fixed lines once, so saying them later costs a file copy
+   * instead of ~0.8 s of synthesis (the spoken acknowledgement must start
+   * within a second). Best effort: a line that fails is synthesized live.
+   */
+  async warmLines(lines: readonly string[]): Promise<void> {
+    if (!this.voice.ready) return;
+    const folder = join(this.#deps.dataFolder, 'speech-cache');
+    // Last launch's files are stale (names are random per launch).
+    await rm(folder, { recursive: true, force: true });
+    await mkdir(folder, { recursive: true, mode: 0o700 });
+    for (const gender of ['female', 'male'] as const) {
+      for (const text of lines) {
+        const prepared = await this.runner.prepare(text, gender).catch(() => undefined);
+        if (prepared?.kind !== 'file') continue;
+        const kept = join(folder, `${gender}-${randomUUID()}${extname(prepared.file)}`);
+        await rename(prepared.file, kept).then(() => this.#cache.set(`${gender}:${text}`, kept)).catch(() => undefined);
+      }
+    }
+  }
+
+  /** A copy of a cached line (play deletes what it plays), or a fresh synthesis. */
+  async #prepare(text: string, gender: 'male' | 'female'): Promise<PreparedSpeech | undefined> {
+    const cached = this.#cache.get(`${gender}:${text}`);
+    if (cached) {
+      const copy = `${cached}.${randomUUID()}${extname(cached)}`;
+      const copied = await copyFile(cached, copy).then(() => true, () => false);
+      if (copied) return { kind: 'file', file: copy };
+    }
+    return this.runner.prepare(text, gender);
   }
 
   #playInWindow(file: string): { done: Promise<{ status: 'completed' | 'cancelled' }>; stop: () => void } | undefined {

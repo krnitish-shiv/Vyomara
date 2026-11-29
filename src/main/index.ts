@@ -37,6 +37,7 @@ import { McpManager, readMcpConfig } from '../connectors/mcp/client.ts';
 import { ShellCommandRunner } from '../connectors/shell/runner.ts';
 import { HttpWebClient } from '../connectors/web/client.ts';
 import { FullControlApproval } from '../desktop/full-control.ts';
+import { isSmallTalk } from '../agent/index.ts';
 import { teamMemberName } from '../agent/team.ts';
 import { registerTaskIpc } from './ipc/tasks.ts';
 import { registerSessionIpc } from './ipc/sessions.ts';
@@ -57,7 +58,7 @@ import { PermissionsService } from './services/permissions.ts';
 import { AssistantState } from './services/assistant-state.ts';
 import type { MainContext } from './context.ts';
 import { publicErrorMessage } from './errors.ts';
-import { acknowledgementFor, progressLineFor } from '../voice/shared/acknowledgement.ts';
+import { acknowledgementFor, progressLineFor, REQUEST_ACKNOWLEDGEMENT, requestAcknowledgement } from '../voice/shared/acknowledgement.ts';
 
 /** At most one spoken progress update this often during a long job. */
 const PROGRESS_SPACING_MS = 9_000;
@@ -281,6 +282,14 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
   };
   // Voice requests are read aloud clause by clause while the reply is written.
   const live = request.voice ? speaking.startLive(request.requestId) : undefined;
+  // Speak first, then work: a task hears "Haan, ek second." at once, not after the model's first step.
+  const opening = live ? requestAcknowledgement(isSmallTalk(request.prompt)) : undefined;
+  if (live && opening) {
+    live.spoke = true;
+    live.lastSpokenAt = Date.now();
+    speaking.echo.noteSpoken(opening);
+    live.queue.enqueue(opening);
+  }
   try {
     const result = await runRequest(
       undoNote === undefined ? request.prompt : `${undoNote}\n\n${request.prompt}`,
@@ -452,10 +461,15 @@ app.whenReady().then(async () => {
     });
   warmUpModel(config);
   // Maya loads a 3.3 GB model (~25 s): load it now, not on the first reply.
+  // Then the fixed acknowledgement is synthesized once per voice, so it plays at once.
   if (speaking.voice.engine === 'maya' && speaking.voice.ready) {
     void speaking.voice.synthesize('हाँ।', 'female', AbortSignal.timeout(180_000))
       .then(file => rm(file, { force: true }))
+      .catch(() => undefined)
+      .then(() => speaking.warmLines([REQUEST_ACKNOWLEDGEMENT]))
       .catch(() => undefined);
+  } else {
+    void speaking.warmLines([REQUEST_ACKNOWLEDGEMENT]).catch(() => undefined);
   }
   // MCP servers start in the background; their tools change the prompt, so prime again once they are ready.
   const startupConfig = config;
