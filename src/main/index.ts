@@ -43,6 +43,7 @@ import { registerTaskIpc } from './ipc/tasks.ts';
 import { registerSessionIpc } from './ipc/sessions.ts';
 import { registerMemoryIpc } from './ipc/memory.ts';
 import { registerAssistantIpc } from './ipc/assistant.ts';
+import { registerIdentityIpc } from './ipc/identity.ts';
 import { registerPermissionIpc } from './ipc/permissions.ts';
 import { cancelModelPull, registerModelIpc } from './ipc/models.ts';
 import { registerPipIpc } from './ipc/pip.ts';
@@ -56,6 +57,7 @@ import { createMainWindow } from './windows/main-window.ts';
 import { ollamaProvider } from './services/models.ts';
 import { PermissionsService } from './services/permissions.ts';
 import { AssistantState } from './services/assistant-state.ts';
+import { IdentityStore } from './services/identity-store.ts';
 import type { MainContext } from './context.ts';
 import { publicErrorMessage } from './errors.ts';
 import { acknowledgementFor, progressLineFor, REQUEST_ACKNOWLEDGEMENT, requestAcknowledgement } from '../voice/shared/acknowledgement.ts';
@@ -222,6 +224,7 @@ function warmUpModel(current: AppConfig | undefined): void {
     .then(() => controller.signal.aborted ? undefined : primeModel(desktopConfig, createDesktopLogger(), AbortSignal.any([controller.signal, AbortSignal.timeout(180_000)]), {
       persona: assistant.persona,
       ...(assistant.character === undefined ? {} : { character: assistant.character }),
+      twinDataFolder: app.getPath('userData'),
       ...desktopToolOptions(
         desktopConfig,
         new FileOperationApprovalManager({ config: desktopConfig, onProposal: refuse, moveToTrash: refuse }),
@@ -303,6 +306,7 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
         ...(request.images ? { images: request.images } : {}),
         persona: assistant.persona,
         ...(assistant.character === undefined ? {} : { character: assistant.character }),
+        twinDataFolder: app.getPath('userData'),
         ...(speaking.runner.naturalVoiceReady ? { devanagariVoice: true } : {}),
         onText: text => {
           send('vyomara:chat-text', { requestId: request.requestId, text });
@@ -381,6 +385,7 @@ registerApprovalIpc(mainContext, {
 registerAssistantIpc(mainContext, assistant, persona => {
   pip.setTitle(personaFor(persona).name);
 });
+registerIdentityIpc(mainContext, new IdentityStore(app.getPath('userData')));
 
 app.whenReady().then(async () => {
   if (!hasSingleInstanceLock) return;

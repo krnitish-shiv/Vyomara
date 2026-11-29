@@ -24,6 +24,7 @@ import { activityLabel } from '../features/activity/activity.ts';
 import { ActionApprovalCard, FileOperationCard } from '../features/approvals/ApprovalCards.tsx';
 import { BrandMark, ThinkingMark, VoiceOrb } from './brand.tsx';
 import { MemoriesPanel } from '../features/panels/MemoriesPanel.tsx';
+import { IdentityPanel } from '../features/identity/IdentityPanel.tsx';
 import { ModelsPanel } from '../features/panels/ModelsPanel.tsx';
 import { PermissionsPanel } from '../features/panels/PermissionsPanel.tsx';
 import { appendVoiceDraft } from '../features/voice/voice-dictation.ts';
@@ -66,6 +67,7 @@ export function App() {
   const [modelsOpen, setModelsOpen] = useState(false);
   const [permissionsOpen, setPermissionsOpen] = useState(false);
   const [memoriesOpen, setMemoriesOpen] = useState(false);
+  const [identityOpen, setIdentityOpen] = useState(false);
   /** Whether the mini window (PiP) may appear over other apps. */
   const [pipEnabled, setPipEnabledState] = useState(false);
   const [fileOperationConfirmations, setFileOperationConfirmations] = useState<Record<string, string>>({});
@@ -175,6 +177,8 @@ export function App() {
   const permissionsTrigger = useRef<HTMLButtonElement>(null);
   const memoriesTrigger = useRef<HTMLButtonElement>(null);
   const memoriesHeading = useRef<HTMLHeadingElement>(null);
+  const identityTrigger = useRef<HTMLButtonElement>(null);
+  const identityHeading = useRef<HTMLHeadingElement>(null);
   const permissionsHeading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -472,11 +476,15 @@ export function App() {
         setMemoriesOpen(false);
         memoriesTrigger.current?.focus();
       }
+      if (identityOpen) {
+        setIdentityOpen(false);
+        identityTrigger.current?.focus();
+      }
     }
 
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
-  }, [historyOpen, modelsOpen, permissionsOpen, memoriesOpen]);
+  }, [historyOpen, modelsOpen, permissionsOpen, memoriesOpen, identityOpen]);
 
   async function addAttachments(files: readonly File[]): Promise<void> {
     const room = MAX_ATTACHMENTS - attachments.length;
@@ -1091,6 +1099,7 @@ export function App() {
     setHistoryOpen(false);
     setPermissionsOpen(false);
     setMemoriesOpen(false);
+    setIdentityOpen(false);
     setModelsOpen(true);
   }
 
@@ -1102,6 +1111,7 @@ export function App() {
     setHistoryOpen(false);
     setModelsOpen(false);
     setMemoriesOpen(false);
+    setIdentityOpen(false);
     setPermissionsOpen(true);
   }
 
@@ -1113,7 +1123,20 @@ export function App() {
     setHistoryOpen(false);
     setModelsOpen(false);
     setPermissionsOpen(false);
+    setIdentityOpen(false);
     setMemoriesOpen(true);
+  }
+
+  function toggleIdentity(): void {
+    if (identityOpen) {
+      setIdentityOpen(false);
+      return;
+    }
+    setHistoryOpen(false);
+    setModelsOpen(false);
+    setPermissionsOpen(false);
+    setMemoriesOpen(false);
+    setIdentityOpen(true);
   }
 
   async function toggleHistory(): Promise<void> {
@@ -1125,6 +1148,7 @@ export function App() {
     setModelsOpen(false);
     setPermissionsOpen(false);
     setMemoriesOpen(false);
+    setIdentityOpen(false);
     setHistoryOpen(true);
     setHistoryLoading(true);
     setHistoryError(undefined);
@@ -1409,6 +1433,9 @@ export function App() {
           memoriesOpen={memoriesOpen}
           memoriesTriggerRef={memoriesTrigger}
           onToggleMemories={toggleMemories}
+          identityOpen={identityOpen}
+          identityTriggerRef={identityTrigger}
+          onToggleIdentity={toggleIdentity}
           historyOpen={historyOpen}
           historyTriggerRef={historyTrigger}
           onToggleHistory={() => void toggleHistory()}
@@ -1561,7 +1588,13 @@ export function App() {
           </p>
         </section>
 
-        {memoriesOpen ? (
+        {identityOpen ? (
+          <IdentityPanel
+            initialTwin={persona}
+            headingRef={identityHeading}
+            onClose={() => { setIdentityOpen(false); identityTrigger.current?.focus(); }}
+          />
+        ) : memoriesOpen ? (
           <MemoriesPanel
             assistantName={assistantName}
             headingRef={memoriesHeading}

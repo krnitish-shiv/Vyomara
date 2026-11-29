@@ -8,6 +8,7 @@ One file per feature registers its `ipcMain` handlers (`register<Feature>Ipc`). 
 
 Handlers get a `MainContext` (`../context.ts`) instead of reading globals; safe error text comes from `../errors.ts`.
 - `assistant.ts`: choose the twin, edit characters (uses `services/assistant-state.ts`).
+- `identity.ts`: identity cards for the Pehchaan panel (get, preview, save, reset; uses `services/identity-store.ts`). Save and reset wait while a request runs.
 - `permissions.ts`: list, grant, revoke, full control.
 - `models.ts`: Models panel (status, list, settings, select, pull, delete, start Ollama).
 - `pip.ts`: Mini Vyom on/off, state from the main window, commands from the mini window.

@@ -42,6 +42,10 @@ All notable changes to Vyomara are listed here. Versions follow
   the window (up to 1.75×) and returns to normal on the laptop screen; narrow
   windows turn the task panel into a drawer, and very narrow ones show the
   navigation as a row of icons. Small labels are easier to read.
+- **Pehchaan** (side navigation → Identity cards): edit each twin's identity
+  card (age feel, backstory, values, strengths, tastes, way of talking,
+  example exchanges), see exactly what the twin reads, save or reset to the
+  default. The next message uses it; name, voice and honesty rules stay fixed.
 
 ### Memory
 - Memories that match what you ask come first, however they are spelled

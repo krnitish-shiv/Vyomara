@@ -10,6 +10,7 @@ One folder per screen feature (docs/code-organisation.md §3.3, §5.3). Each hol
 - `chat/`: `ChatMessage.tsx`, one conversation message (reply, pictures, Go ahead, Undo) and the `ChatMessage` type.
 - `approvals/`: `ApprovalCards.tsx`, file-change and action approval cards.
 - `panels/`: `ModelsPanel`, `PermissionsPanel`, `MemoriesPanel` (become the Saltanat page and Yaad-khana).
+- `identity/`: `IdentityPanel.tsx` + CSS, the Pehchaan-patra editor (twin switch, card fields, Save, Reset to default, preview of the rendered card).
 - `pip/`: `PipView.tsx`, the Mini window.
 - `voice/`: `voice-capture`, `voice-dictation`, `speech-player` (microphone, dictation, playback).
 - `activity/activity.ts`: labels and icons for tool activity.

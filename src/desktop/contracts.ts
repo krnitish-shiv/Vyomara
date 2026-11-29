@@ -326,6 +326,14 @@ export interface VyomaraDesktopApi {
   getCharacters(): Promise<Partial<Record<PersonaId, string>>>;
   /** Save one assistant's character; an empty string clears it. Returns all characters. */
   setCharacter(id: PersonaId, character: string): Promise<Partial<Record<PersonaId, string>>>;
+  /** A twin's identity card (the owner's edited copy, else the default), for the Pehchaan panel. */
+  getIdentity(id: PersonaId): Promise<DesktopIdentityView>;
+  /** What a draft card would render to, or why it cannot be saved. */
+  previewIdentity(id: PersonaId, card: DesktopIdentityCard): Promise<DesktopIdentityPreview>;
+  /** Save the owner's card; rejects with a reason when a field is empty or too long. */
+  saveIdentity(id: PersonaId, card: DesktopIdentityCard): Promise<DesktopIdentityView>;
+  /** Drop the owner's edits; the default card is used again. */
+  resetIdentity(id: PersonaId): Promise<DesktopIdentityView>;
   onActivity(listener: (event: DiagnosticEvent) => void): () => void;
 }
 
@@ -341,6 +349,38 @@ export interface DesktopUndoResult {
   /** Files the assistant had created; undoing moved them to the Trash. */
   readonly movedToTrash: readonly string[];
   readonly skipped: readonly { readonly path: string; readonly reason: string }[];
+}
+
+/** A twin's identity card (spec §3.1); mirrors `IdentityCard` in empire/twins. */
+export interface DesktopIdentityCard {
+  readonly id: PersonaId;
+  readonly name: string;
+  readonly gender: 'male' | 'female';
+  readonly ageFeel: string;
+  readonly voice: { readonly engine: string; readonly speaker: string };
+  readonly backstoryAnchors: readonly string[];
+  readonly coreValues: readonly string[];
+  readonly tastes: Readonly<Record<string, readonly string[]>>;
+  readonly strengths: readonly string[];
+  readonly speechStyle: {
+    readonly markers: readonly string[];
+    readonly sentenceLength: string;
+    readonly never: readonly string[];
+  };
+  readonly fewShot: readonly { readonly user: string; readonly twin: string }[];
+}
+
+export interface DesktopIdentityView {
+  readonly card: DesktopIdentityCard;
+  /** True when the owner's edited copy is in use. */
+  readonly edited: boolean;
+  /** The card as the twin reads it each turn. */
+  readonly preview: string;
+}
+
+export interface DesktopIdentityPreview {
+  readonly preview?: string;
+  readonly problem?: string;
 }
 
 export interface DesktopMemory {

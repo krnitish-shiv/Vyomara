@@ -1,0 +1,19 @@
+/* Pehchaan-patra editor: each twin's identity card. */
+.identity-twins { margin-bottom: 12px; }
+.identity-form { display: grid; gap: 12px; }
+.identity-form .history-message { margin: 0; }
+.identity-field { display: grid; gap: 5px; min-width: 0; margin: 0; padding: 0; border: 0; color: #c4cbd5; font-size: 10px; }
+.identity-field > span, .identity-field legend { padding: 0; margin-bottom: 5px; color: #e0d9eb; font-size: 10px; font-weight: 700; }
+.identity-field small { color: var(--text-muted); font-size: 9px; }
+.identity-field input, .identity-field textarea { width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1px solid #303846; border-radius: 7px; outline: 0; background: #10161e; color: #e7eaf0; font: inherit; font-size: 11px; line-height: 1.5; }
+.identity-field textarea { resize: vertical; }
+.identity-field input:focus-visible, .identity-field textarea:focus-visible { outline: 2px solid #c8a9ff; outline-offset: 2px; }
+.identity-sentence .model-segmented { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.identity-examples { display: grid; gap: 8px; margin: 0 0 6px; padding: 0; list-style: none; }
+.identity-example { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; }
+.identity-actions { display: flex; gap: 8px; }
+.identity-actions .model-use { padding: 8px 14px; }
+.identity-preview { max-height: 220px; }
+@media (max-width: 720px) {
+  .identity-example { grid-template-columns: 1fr; }
+}

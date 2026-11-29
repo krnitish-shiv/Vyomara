@@ -755,6 +755,28 @@ try {
   }, 'the Memories panel');
   assert(memoriesText.includes('Vyomara’s private vault') && memoriesText.includes('kept from Vyom'), 'Memories shows each twin’s private vault and who a memory is kept from');
 
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Pehchaan')).click()`);
+  const identity = await waitFor(async () => {
+    const state = await evaluate(`(() => {
+      const panel = document.querySelector('#identity-panel');
+      if (!panel || !panel.querySelector('.identity-preview')) return undefined;
+      return {
+        twins: [...panel.querySelectorAll('[role=radiogroup][aria-label=Twin] [role=radio]')].map(button => button.textContent),
+        save: [...panel.querySelectorAll('button')].some(button => button.textContent === 'Save'),
+        headingFocused: document.activeElement === panel.querySelector('h2'),
+        preview: panel.querySelector('.identity-preview').textContent,
+      };
+    })()`);
+    return state?.preview ? state : undefined;
+  }, 'the identity card panel');
+  assert(
+    identity.twins.includes('Vyom') && identity.twins.includes('Vyomara') && identity.save && identity.headingFocused,
+    'Pehchaan opens with both twins, a Save button and focus on its heading',
+  );
+  await evaluate(`[...document.querySelectorAll('#identity-panel [role=radio]')].find(button => button.textContent === 'Vyomara').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#identity-panel .identity-preview')?.textContent ?? ''`)).includes('Vyomara, female') || undefined, 'Vyomara’s card');
+  assert(true, 'switching to Vyomara shows her card in the preview');
+
   console.log('Desktop UI accessibility smoke checks: PASS');
   checks.forEach((check, index) => console.log(`${index + 1}. PASS ${check}`));
 } finally {

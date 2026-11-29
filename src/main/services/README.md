@@ -3,6 +3,7 @@
 Main-process state and services with one owner each (Step R6 replaces module-level globals with these).
 
 - `assistant-state.ts`: `AssistantState`, which twin answers and each twin's character (`assistant.json`).
+- `identity-store.ts`: `IdentityStore`, the owner's edited identity cards (`twins/<id>.json`): validated save with a clear reason on rejection, reset, render preview. Name, voice and honesty rails always come from the default card.
 - `permissions.ts`: `PermissionsService`, standing grants and full control (`permissions.json`).
 - `models.ts`: worker status and an Ollama client for it (`providerStatus`, `ollamaProvider`).
 - `speaking.ts`: `Speaking`, the voice engine, playback in the window, one speaker at a time, live replies, self-echo guard.

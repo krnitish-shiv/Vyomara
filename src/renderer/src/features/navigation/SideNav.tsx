@@ -1,6 +1,6 @@
 /**
  * The left navigation: the twin picker, Tasks & Activity, Approvals, the
- * panels (Models, Permissions, Memories, History), the Mini toggle and New
+ * panels (Models, Permissions, Memories, Pehchaan, History), the Mini toggle and New
  * conversation. The redesign replaces it with the rail (code-organisation §5.4).
  */
 import type { Dispatch, RefObject, SetStateAction } from 'react';
@@ -28,6 +28,9 @@ export function SideNav(props: {
   readonly memoriesOpen: boolean;
   readonly memoriesTriggerRef: RefObject<HTMLButtonElement | null>;
   readonly onToggleMemories: () => void;
+  readonly identityOpen: boolean;
+  readonly identityTriggerRef: RefObject<HTMLButtonElement | null>;
+  readonly onToggleIdentity: () => void;
   readonly historyOpen: boolean;
   readonly historyTriggerRef: RefObject<HTMLButtonElement | null>;
   readonly onToggleHistory: () => void;
@@ -141,6 +144,17 @@ export function SideNav(props: {
           aria-controls={props.memoriesOpen ? 'memories-panel' : undefined}
         >
           <span aria-hidden="true">✦</span> <span className="side-nav-text">Memories</span>
+        </button>
+        <button
+          ref={props.identityTriggerRef}
+          className="side-nav-item"
+          type="button"
+          onClick={props.onToggleIdentity}
+          aria-expanded={props.identityOpen}
+          aria-controls={props.identityOpen ? 'identity-panel' : undefined}
+          title="Identity cards"
+        >
+          <span aria-hidden="true">❖</span> <span className="side-nav-text">Pehchaan</span>
         </button>
         <button
           ref={props.historyTriggerRef}

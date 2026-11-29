@@ -64,8 +64,8 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 |---|---|
 | `src/main/context.ts` | `MainContext`: what IPC handlers may read (config, setConfig, busy, mainWindow). |
 | `src/main/errors.ts` | `publicErrorMessage`: the only error text the renderer sees. |
-| `src/main/ipc/` | One file per feature: `sessions`, `memory`, `tasks`, `assistant`, `permissions`, `models`, `pip`, `approvals`, `speaking`, `hearing`. |
-| `src/main/services/` | State with one owner each: `assistant-state` (twin + characters), `permissions` (grants, full control), `models` (status, Ollama client), `speaking` (voice out), `hearing` (voice in). |
+| `src/main/ipc/` | One file per feature: `sessions`, `memory`, `tasks`, `assistant`, `identity`, `permissions`, `models`, `pip`, `approvals`, `speaking`, `hearing`. |
+| `src/main/services/` | State with one owner each: `assistant-state` (twin + characters), `identity-store` (the owner's edited identity cards), `permissions` (grants, full control), `models` (status, Ollama client), `speaking` (voice out), `hearing` (voice in). |
 | `src/main/windows/` | `main-window.ts`, `pip-window.ts` (Mini Vyom), `renderer.ts` (loading, animation pause). |
 
 ### Renderer (R7 in progress, 2026-11-29)
@@ -73,7 +73,7 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 | Path | What it holds |
 |---|---|
 | `src/renderer/src/ui/App.tsx` | ~1620 lines: state, voice and request logic, layout. Topbar, welcome card and conversation list still inline. |
-| `src/renderer/src/features/` | `history/`, `activity/`, `navigation/` (SideNav), `composer/`, `chat/` (one message), `ledger/` (Continue banner), `approvals/`, `panels/` (Models, Permissions, Memories), `pip/`, `voice/` (capture, dictation, playback). README lists each. |
+| `src/renderer/src/features/` | `history/`, `activity/`, `navigation/` (SideNav), `composer/`, `chat/` (one message), `ledger/` (Continue banner), `approvals/`, `panels/` (Models, Permissions, Memories), `identity/` (Pehchaan-patra editor), `pip/`, `voice/` (capture, dictation, playback). README lists each. |
 | `src/renderer/src/styles/` | `index.css` imports, in cascade order: `base`, `composer-voice`, `agent`, `pip`, `nav-panels`, `orb`, `chat-extras`, `glass`, `responsive`, `permissions`. The built CSS is identical to the old single file. |
 
 ### Empire, padaav 0 (built 2026-11-29)
@@ -99,6 +99,7 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 | `test/memory-privacy.test.ts` | The privacy-leak suite (phase 1 acceptance: 0 leaks). |
 | `src/tools/agent/twin-ask.ts`, `src/app/twin-ask.ts` | `ask_twin` (spec §3.4): the other twin answers in a line from what both twins may know (no vault, no secrets, no tools, silent); both remember the exchange as an episode. |
 | `data/twins/{vyom,vyomara}.json`, `src/empire/twins/identity.ts` | Identity cards (spec §3.1): backstory anchors, values, tastes, strengths, speech style, style few-shots. Rendered into the per-turn context (`AgentOptions.identity`), byte-stable per twin. |
+| `src/main/services/identity-store.ts`, `src/main/ipc/identity.ts`, renderer `features/identity/` | The Pehchaan-patra editor: the owner edits each card (age feel, backstory, values, strengths, tastes, speech markers, sentence length, examples), sees the rendered text, saves (validated, `<userData>/twins/<id>.json`, mode 600) or resets. Name, voice and the honesty rails stay fixed. The desktop passes `twinDataFolder`, so the next turn uses the edit. |
 
 ### Desktop (main-process services) and voice
 

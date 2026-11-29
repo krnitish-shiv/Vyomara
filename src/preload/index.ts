@@ -4,6 +4,7 @@ import type {
   DesktopActionProposal,
   DesktopChatRequest,
   DesktopFileOperationProposal,
+  DesktopIdentityCard,
   DesktopModelPullProgress,
   DesktopPipCommand,
   DesktopPipState,
@@ -229,6 +230,18 @@ const api: VyomaraDesktopApi = {
   },
   setCharacter(id: PersonaId, character: string) {
     return ipcRenderer.invoke('vyomara:character-set', { persona: id, character });
+  },
+  getIdentity(id: PersonaId) {
+    return ipcRenderer.invoke('vyomara:identity-get', id);
+  },
+  previewIdentity(id: PersonaId, card: DesktopIdentityCard) {
+    return ipcRenderer.invoke('vyomara:identity-preview', { id, card });
+  },
+  saveIdentity(id: PersonaId, card: DesktopIdentityCard) {
+    return ipcRenderer.invoke('vyomara:identity-save', { id, card });
+  },
+  resetIdentity(id: PersonaId) {
+    return ipcRenderer.invoke('vyomara:identity-reset', id);
   },
   onActivity(listener: (event: DiagnosticEvent) => void) {
     const handler = (_event: Electron.IpcRendererEvent, activity: DiagnosticEvent): void => {
