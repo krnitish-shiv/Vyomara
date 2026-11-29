@@ -1,0 +1,119 @@
+/**
+ * The task ledger (spec §7): every request becomes a task row, every tool step
+ * an event, and the final state is recorded honestly. Tasks that never reach a
+ * final state (crash, quit, Ollama gone) are listed for "continue".
+ *
+ * Ledger failures never break a request: the ledger is a record, not a gate.
+ */
+import { randomUUID } from 'node:crypto';
+import {
+  FINAL_TASK_STATES,
+  LedgerStore,
+  type LedgerEvent,
+  type LedgerTask,
+  type LedgerTaskState,
+} from '../../storage/ledger.ts';
+
+export { FINAL_TASK_STATES, LedgerStore, type LedgerEvent, type LedgerTask, type LedgerTaskState };
+
+/** The subset of a tool activity event the ledger records. */
+export interface LedgerToolActivity {
+  readonly id: string;
+  readonly toolId: string;
+  readonly label: string;
+  readonly status: string;
+  readonly detail?: string;
+}
+
+export type LedgerOutcome =
+  | { readonly kind: 'completed' }
+  | { readonly kind: 'canceled' }
+  | { readonly kind: 'failed'; readonly code: string };
+
+export class TaskLedger {
+  readonly taskId: string;
+  readonly #store: LedgerStore;
+  readonly #startedAt: number;
+  readonly #now: () => Date;
+  #toolCalls = 0;
+  #finished = false;
+  #broken = false;
+
+  private constructor(store: LedgerStore, taskId: string, now: () => Date) {
+    this.#store = store;
+    this.taskId = taskId;
+    this.#now = now;
+    this.#startedAt = now().getTime();
+  }
+
+  /**
+   * Opens a task row in state `working` and takes ownership of `store` (closed by finish).
+   * Returns undefined, with the store closed, if the ledger cannot be written.
+   */
+  static start(
+    store: LedgerStore,
+    request: { twin: string; text: string; sessionId?: string },
+    now: () => Date = () => new Date(),
+  ): TaskLedger | undefined {
+    try {
+      const id = randomUUID();
+      store.createTask({ id, twin: request.twin, request: request.text, at: now().toISOString(), ...(request.sessionId ? { sessionId: request.sessionId } : {}) });
+      store.setState(id, 'working');
+      return new TaskLedger(store, id, now);
+    } catch {
+      try { store.close(); } catch { /* already closed */ }
+      return undefined;
+    }
+  }
+
+  /** Records a tool step. Each tool call counts once, when it starts running. */
+  tool(activity: LedgerToolActivity): void {
+    if (activity.status === 'running') this.#toolCalls += 1;
+    this.#write(() => {
+      this.#store.addEvent({
+        taskId: this.taskId,
+        stepId: activity.id,
+        at: this.#now().toISOString(),
+        kind: `tool.${activity.status}`,
+        payload: { toolId: activity.toolId, label: activity.label, ...(activity.detail ? { detail: activity.detail } : {}) },
+      });
+    });
+  }
+
+  /** Records a free-form step event (plan updates, hand-offs, mode switches). */
+  note(kind: string, payload: Readonly<Record<string, unknown>> = {}): void {
+    this.#write(() => {
+      this.#store.addEvent({ taskId: this.taskId, stepId: '-', at: this.#now().toISOString(), kind, payload });
+    });
+  }
+
+  finish(outcome: LedgerOutcome): void {
+    if (this.#finished) return;
+    this.#finished = true;
+    const state: LedgerTaskState = outcome.kind;
+    this.#write(() => {
+      this.#store.setSpent(this.taskId, {
+        toolCalls: this.#toolCalls,
+        wallSeconds: Math.round((this.#now().getTime() - this.#startedAt) / 1000),
+      });
+      if (outcome.kind === 'failed') this.note('task.failed', { code: outcome.code });
+      this.#store.setState(this.taskId, state);
+    });
+    try { this.#store.close(); } catch { /* already closed */ }
+  }
+
+  #write(action: () => void): void {
+    if (this.#broken) return;
+    try {
+      action();
+    } catch {
+      this.#broken = true;
+    }
+  }
+}
+
+/** Maps an error thrown by a request to a ledger outcome. */
+export function outcomeFor(error: unknown): LedgerOutcome {
+  const code = typeof error === 'object' && error !== null && 'code' in error ? String((error as { code: unknown }).code) : 'internal-error';
+  return code === 'cancelled' ? { kind: 'canceled' } : { kind: 'failed', code };
+}

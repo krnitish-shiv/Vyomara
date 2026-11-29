@@ -23,6 +23,7 @@ import type { PlanStep } from '../tools/agent/plan.ts';
 import { ToolExecutor } from '../tools/executor.ts';
 import { PolicyGateway } from '../tools/policy.ts';
 import { withPersistentAudit } from '../diagnostics/persistent-logger.ts';
+import { LedgerStore, outcomeFor, TaskLedger } from '../empire/ledger/index.ts';
 
 export interface RequestResult {
   readonly response: string;
@@ -165,6 +166,18 @@ export async function runRequest(
     const memory = new MemoryStore(config.dataDirectory);
     const explore: ExplorePort = {};
     const delegate: DelegatePort = {};
+    const ledger = openLedger(config, {
+      twin: options.persona ?? 'vyom',
+      text: prompt,
+      sessionId: session.id,
+    });
+    const onToolActivity = options.onToolActivity || ledger
+      ? (activity: ToolActivity) => {
+        ledger?.tool(activity);
+        options.onToolActivity?.(activity);
+      }
+      : undefined;
+    options = { ...options, ...(onToolActivity ? { onToolActivity } : {}) };
     const tools = createTools(config, taskLogger, memory, options, explore, delegate);
     const provider = createProvider(config);
     const helperOptions = {
@@ -202,6 +215,7 @@ export async function runRequest(
     } catch (error) {
       requestError = error;
     }
+    ledger?.finish(requestError === undefined ? { kind: 'completed' } : outcomeFor(requestError));
 
     let historyError: unknown;
     try {
@@ -224,6 +238,27 @@ export async function runRequest(
       response,
       sessionId: session.id,
     };
+  } finally {
+    store.close();
+  }
+}
+
+/** Opens this request's ledger row; a ledger that cannot be written never blocks the request. */
+function openLedger(config: AppConfig, request: { twin: string; text: string; sessionId: string }): TaskLedger | undefined {
+  let store: LedgerStore;
+  try {
+    store = new LedgerStore(config.dataDirectory);
+  } catch {
+    return undefined;
+  }
+  return TaskLedger.start(store, request);
+}
+
+/** Tasks that never finished (crash, quit, model gone), newest first, for "continue". */
+export function unfinishedTasks(config: AppConfig): ReturnType<LedgerStore['unfinished']> {
+  const store = new LedgerStore(config.dataDirectory);
+  try {
+    return store.unfinished();
   } finally {
     store.close();
   }
