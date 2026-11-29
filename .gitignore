@@ -15,3 +15,4 @@ coverage/
 eval-results.json
 release/
 
+.claude/worktrees/
