@@ -70,7 +70,9 @@ def parse_imports(header_lines, source):
 def strip_strings_and_comments(text):
     text = re.sub(r'/\*[\s\S]*?\*/', ' ', text)
     text = re.sub(r'//[^\n]*', ' ', text)
-    return text
+    text = re.sub(r"'(?:[^'\\\n]|\\.)*'", "''", text)
+    text = re.sub(r'"(?:[^"\\\n]|\\.)*"', '""', text)
+    return text.replace('...', ' ')
 
 
 def uses(text, name):
