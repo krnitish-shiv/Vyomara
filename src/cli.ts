@@ -23,6 +23,7 @@ import { createLogger } from './diagnostics/logger.ts';
 import { ProviderError } from './engines/llm/index.ts';
 import { PersistenceError, SqliteStore } from './storage/sqlite-store.ts';
 import { ToolExecutionError } from './tools/executor.ts';
+import { runTaskCommand, TASK_COMMANDS } from './cli/tasks.ts';
 
 /**
  * One shared line reader for the whole process, so answers piped on stdin
@@ -214,6 +215,8 @@ function printStorageUsage(): void {
     '  pnpm dev -- --session <session-id> "your next turn"',
     '  pnpm dev -- --sessions list|show <session-id>|delete <session-id> [--confirm]',
     '  pnpm dev -- --memory list|show <memory-id>|save "content" --confirm|delete <memory-id> --confirm',
+    '  pnpm dev -- --tasks [all]       (unfinished tasks, or the last 50)',
+    '  pnpm dev -- --trace <task-id>   (one task and its steps)',
   ].join('\n'));
 }
 
@@ -316,6 +319,17 @@ async function main(): Promise<void> {
 
   const args = process.argv.slice(2);
   if (args[0] === '--') args.shift();
+  if (TASK_COMMANDS.has(args[0] ?? '')) {
+    try {
+      if (!runTaskCommand(args, config.dataDirectory)) {
+        printStorageUsage();
+        process.exitCode = 1;
+      }
+    } finally {
+      terminal.close();
+    }
+    return;
+  }
   if (args[0] === '--sessions' || args[0] === '--memory') {
     try {
       await runStorageCommand(args, config.dataDirectory);
