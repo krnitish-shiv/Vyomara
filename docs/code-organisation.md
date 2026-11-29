@@ -1,6 +1,6 @@
 # Code organisation: today's map, the target layout, and the path to the empire
 
-Status: analysis and plan (2026-11-24). No code has moved yet.
+Status: Step R in progress. R1 done (2026-11-29): architecture test + folder READMEs.
 
 This document has three parts:
 1. **Where everything is today**, so anyone can find code.
@@ -259,7 +259,7 @@ Do this before any empire code, in small commits. After **every** commit:
 
 | # | Commit | Risk |
 |---|---|---|
-| R1 | Add `test/architecture.test.ts` (layer rule, initially allow-listing today's violations) and a `README.md` per top-level folder | none |
+| R1 ✅ | Add `test/architecture.test.ts` (layer rule, initially allow-listing today's violations) and a `README.md` per top-level folder | none |
 | R2 | Move `shared/*` → `core/` and `voice/shared/`; fix the `shared → agent` import | low |
 | R3 | Split `providers/provider.ts` → `engines/llm/*`; move STT and TTS files to `engines/` | low |
 | R4 | Split `tools/filesystem-tools.ts`, `action-tools.ts` and `utility-tools.ts` into groups; move clients to `connectors/` | medium (big files, but pure moves) |
