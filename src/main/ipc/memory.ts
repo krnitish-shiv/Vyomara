@@ -24,6 +24,8 @@ export function registerMemoryIpc(context: MainContext): void {
     text: item.text,
     ...(item.project ? { project: item.project } : {}),
     createdAt: item.learnedAt,
+    ...(item.visibility === 'private' && item.owner !== 'shared' ? { vault: item.owner } : {}),
+    ...(item.secretFrom && item.secretFrom.length > 0 ? { keptFrom: item.secretFrom } : {}),
   }));
 
   ipcMain.handle('vyomara:memories-list', event => {

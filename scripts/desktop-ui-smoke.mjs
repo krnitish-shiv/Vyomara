@@ -39,6 +39,19 @@ await new Promise((resolveClose, rejectClose) => {
   ledger.prepare('INSERT INTO task (id, twin, request, created_at, state) VALUES (?, ?, ?, ?, ?)')
     .run('7d1f0c52-3a0e-4f7e-9a51-2f4f3c6a9b10', 'vyom', 'Fix the failing cart test', '2026-01-01T00:00:00.000Z', 'working');
   ledger.close();
+  // A secret in Vyomara's vault, kept from Vyom, so the Memories panel shows vaults.
+  const memory = new DatabaseSync(join(temporaryRoot, 'app-data', 'memory.db'));
+  memory.exec(`CREATE TABLE IF NOT EXISTS memory_item (
+    id TEXT PRIMARY KEY, kind TEXT NOT NULL, owner TEXT NOT NULL, subject TEXT NOT NULL, visibility TEXT NOT NULL,
+    heard_by TEXT NOT NULL, source TEXT NOT NULL, secret_from TEXT, text TEXT NOT NULL, text_raw TEXT, keywords TEXT,
+    importance INTEGER NOT NULL, valence REAL, project TEXT, valid_from TEXT, valid_to TEXT,
+    learned_at TEXT NOT NULL, last_accessed_at TEXT, access_count INTEGER NOT NULL DEFAULT 0,
+    supersedes_id TEXT, derived_from_ids TEXT,
+    user_pinned INTEGER NOT NULL DEFAULT 0, user_hidden INTEGER NOT NULL DEFAULT 0, deleted_at TEXT);
+    CREATE TABLE IF NOT EXISTS memory_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);`);
+  memory.prepare(`INSERT INTO memory_item (id, kind, owner, subject, visibility, heard_by, source, secret_from, text, importance, learned_at)
+    VALUES ('m1', 'fact', 'vyomara', 'user', 'private', '["vyomara"]', 'user_said', '["vyom"]', 'The user is planning a surprise gift for Vyom.', 7, '2026-11-01T00:00:00.000Z')`).run();
+  memory.close();
 }
 
 const child = spawn(
@@ -734,6 +747,13 @@ try {
   await evaluate(`document.querySelector('.unfinished-dismiss').click()`);
   await waitFor(async () => (await evaluate(`document.querySelector('.unfinished-task') === null`)) || undefined, 'the banner to close');
   assert(true, 'dismissing the unfinished task removes the banner');
+
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Memories')).click()`);
+  const memoriesText = await waitFor(async () => {
+    const text = await evaluate(`document.querySelector('#memories-panel')?.textContent ?? ''`);
+    return text.includes('surprise gift') ? text : undefined;
+  }, 'the Memories panel');
+  assert(memoriesText.includes('Vyomara’s private vault') && memoriesText.includes('kept from Vyom'), 'Memories shows each twin’s private vault and who a memory is kept from');
 
   console.log('Desktop UI accessibility smoke checks: PASS');
   checks.forEach((check, index) => console.log(`${index + 1}. PASS ${check}`));

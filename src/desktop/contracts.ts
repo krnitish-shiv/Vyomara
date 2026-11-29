@@ -349,4 +349,8 @@ export interface DesktopMemory {
   /** Project root, when the memory is about one project. */
   readonly project?: string;
   readonly createdAt: string;
+  /** Set when the memory is in one twin's private vault (the other twin cannot read it). */
+  readonly vault?: 'vyom' | 'vyomara';
+  /** Twins this memory is kept from ("Vyom ko mat batana"). */
+  readonly keptFrom?: readonly ('vyom' | 'vyomara')[];
 }

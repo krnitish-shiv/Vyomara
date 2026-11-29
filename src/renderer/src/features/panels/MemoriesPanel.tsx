@@ -34,15 +34,24 @@ export function MemoriesPanel({
     }
   }
 
-  const general = memories?.filter(memory => memory.project === undefined) ?? [];
+  const shared = memories?.filter(memory => memory.vault === undefined) ?? [];
+  const general = shared.filter(memory => memory.project === undefined);
+  const vaults = (['vyom', 'vyomara'] as const)
+    .map(twin => ({ twin, items: memories?.filter(memory => memory.vault === twin) ?? [] }))
+    .filter(vault => vault.items.length > 0);
   const byProject = new Map<string, DesktopMemory[]>();
-  for (const memory of memories ?? []) {
+  for (const memory of shared) {
     if (memory.project === undefined) continue;
     byProject.set(memory.project, [...(byProject.get(memory.project) ?? []), memory]);
   }
   const row = (memory: DesktopMemory) => (
     <li key={memory.id} className="permission-row memory-row">
-      <span>{memory.text}</span>
+      <span>
+        {memory.text}
+        {memory.keptFrom && memory.keptFrom.length > 0 && (
+          <small className="memory-kept-from"> · kept from {memory.keptFrom.map(twin => (twin === 'vyom' ? 'Vyom' : 'Vyomara')).join(' and ')}</small>
+        )}
+      </span>
       <button className="history-delete" type="button" onClick={() => void forget(memory.id)} aria-label={`Forget: ${memory.text}`}>
         Forget
       </button>
@@ -73,6 +82,12 @@ export function MemoriesPanel({
                 <ul className="permission-list">{general.map(row)}</ul>
               </>
             )}
+            {vaults.map(vault => (
+              <div key={vault.twin} className="memory-vault">
+                <p className="history-review-title">{vault.twin === 'vyom' ? 'Vyom' : 'Vyomara'}’s private vault</p>
+                <ul className="permission-list">{vault.items.map(row)}</ul>
+              </div>
+            ))}
             {[...byProject.entries()].map(([project, items]) => (
               <div key={project}>
                 <p className="history-review-title" title={project}>{project.split('/').at(-1) ?? project}</p>
@@ -82,7 +97,7 @@ export function MemoriesPanel({
           </>
         )}
         {error && <p className="history-message history-error" role="alert">{error}</p>}
-        <p className="planned-note">Memories stay on this Mac. Passwords and keys are never saved.</p>
+        <p className="planned-note">Memories stay on this Mac. Passwords and keys are never saved. You can open both twins’ vaults; the twins cannot read each other’s.</p>
       </div>
     </aside>
   );
