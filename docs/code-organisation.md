@@ -237,7 +237,7 @@ src/
   renderer/src/
     app/      App.tsx (layout + providers only, <200 lines)  store.ts (useReducer or context)
     features/ chat/ composer/ history/ voice/ persona/ approvals/ plan/ activity/
-              panels/{models,permissions,memories}/  pip/  (later: memory-viewer/ ledger/ identity-editor/ mood/)
+              panels/{models,permissions,memories}/  pip/  (later: memory-viewer/ mood/; built: ledger/ identity/)
     ui/       brand.tsx markdown.tsx earcon.ts
     styles/   tokens.css glass.css layout.css + one css file per feature
 data/                       desks/<id>/{desk.yaml,skills/*/SKILL.md}  twins/<id>/identity.yaml
