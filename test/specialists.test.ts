@@ -3,7 +3,7 @@ import test from 'node:test';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildSystemPrompt } from '../src/agent/system-prompt.ts';
+import { buildSystemPrompt } from '../src/agent/prompt/system-prompt.ts';
 import { isPersonaId, PERSONAS, personaFor } from '../src/core/persona.ts';
 import { isTeamMemberId, TEAM, type TeamMemberId } from '../src/agent/team.ts';
 import { parseFrontAppName, parseIdleSeconds, UsageSampler } from '../src/connectors/mac/usage-sampler.ts';
@@ -29,7 +29,7 @@ test('only the twins are personas; the specialists are the inner team', () => {
 });
 
 test('the twin knows their twin and the user\'s character reaches the turn context', async () => {
-  const { buildTurnContext } = await import('../src/agent/system-prompt.ts');
+  const { buildTurnContext } = await import('../src/agent/prompt/system-prompt.ts');
   const vyom = buildTurnContext(environment, { persona: 'vyom' });
   assert.match(vyom, /You are Vyom \(male/);
   assert.match(vyom, /Your twin is Vyomara/);
@@ -108,7 +108,7 @@ test('screen_time sums the recorded days and is registered only with a usage por
 });
 
 test('the spoken-request note keeps replies in Roman letters for every voice', async () => {
-  const { spokenRequestNote } = await import('../src/agent/system-prompt.ts');
+  const { spokenRequestNote } = await import('../src/agent/prompt/system-prompt.ts');
   // The owner reads Roman Hinglish: replies are never written in Devanagari, whatever the voice.
   for (const note of [spokenRequestNote('vyom', { devanagariVoice: true }), spokenRequestNote('vyomara')]) {
     assert.match(note, /Never write Devanagari/);

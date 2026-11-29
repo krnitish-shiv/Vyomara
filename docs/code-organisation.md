@@ -1,6 +1,6 @@
 # Code organisation: today's map, the target layout, and the path to the empire
 
-Status: Step R in progress. R1–R4 done (2026-11-29). §1 reflects moved files.
+Status: Step R in progress. R1–R5 done (2026-11-29). §1 reflects moved files.
 
 This document has three parts:
 1. **Where everything is today**, so anyone can find code.
@@ -24,16 +24,16 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 | `src/renderer/src/ui/App.tsx` | 2075 | The whole main window UI in one component: chat, composer, history, voice, persona, approvals, plan, activity drawer, panels. It has 51 `useState` and 17 `useEffect` calls. |
 | `src/cli.ts` | 470 | The terminal app (`pnpm dev`), with terminal approvals and storage commands. |
 
-### Agent (the brain today)
+### Agent (after R5)
 
-| File | Lines | What it holds |
-|---|---|---|
-| `src/agent/agent.ts` | 1132 | `runAgent` and the 370-line `runAgentTask` loop. Also: about 20 prompt/reply heuristics (`isSmallTalk`, `asksForCurrentInfo`, `claimsActionDone`, `missingLookup`, …) with their nudge texts, `describeToolCall`, `verifiedAction`, `runExplorer`, `runTeamMember`, `summarizeEarlierTurns`, `prepareTurn` and `primeAgent`. |
-| `src/agent/system-prompt.ts` | 379 | The static system prompt and `buildTurnContext` (persona, character, per-turn facts). |
-| `src/agent/context.ts` | 97 | Fits history into the context window. |
-| `src/agent/project-extras.ts` | — | Project conveniences (project notes, hooks), as in Claude Code. |
-| `src/agent/team.ts` | — | The four inner team members: khoj, yatra, kavach and lipi. |
-| `src/agent/talker.ts` | 91 | **Untracked draft.** The fast talker (`routeRequest`, `runTalker`). |
+| Path | What it holds |
+|---|---|
+| `src/agent/index.ts` | Public API (re-exports). |
+| `src/agent/loop/` | `run.ts` (`runAgent` + the ~370-line `runAgentTask`), `turn.ts` (`prepareTurn`, `primeAgent`), `summary.ts` (`summarizeEarlierTurns`), `hooks.ts`, `provider-io.ts`, `verified-actions.ts`, `types.ts` (`AgentError`, `AgentOptions`, `ToolActivity`). |
+| `src/agent/nudges/` | `changes`, `plan`, `language`, `lookup`, `claims`, `small-talk`: the prompt/reply heuristics and their nudge texts. |
+| `src/agent/prompt/system-prompt.ts` | The static system prompt and `buildTurnContext`. |
+| `src/agent/describe-tool-call.ts`, `subagents.ts` | Tool labels; `runExplorer`, `runTeamMember`. |
+| `src/agent/context.ts`, `project-extras.ts`, `team.ts` | History fitting, project notes and hooks, the four inner team members. |
 
 ### Tools (after R4)
 
@@ -260,7 +260,7 @@ Do this before any empire code, in small commits. After **every** commit:
 | R2 ✅ | Move `shared/*` → `core/` and `voice/shared/`; fix the `shared → agent` import | low |
 | R3 ✅ | Split `providers/provider.ts` → `engines/llm/*`; move STT and TTS files to `engines/` | low |
 | R4 ✅ | Split `tools/filesystem-tools.ts`, `action-tools.ts` and `utility-tools.ts` into groups; move clients to `connectors/` | medium (big files, but pure moves) |
-| R5 | Split `agent/agent.ts` into `loop/`, `nudges/`, `prompt/` and `describe-tool-call.ts` | medium |
+| R5 ✅ | Split `agent/agent.ts` into `loop/`, `nudges/`, `prompt/` and `describe-tool-call.ts` | medium |
 | R6 | Split `main/index.ts`: `state.ts`, `windows/`, `ipc/*` (one file per feature), `services/` | medium |
 | R7 | Split `App.tsx` into `features/*` with one reducer store; split the CSS | medium (run the UI smoke test and do a manual check) |
 | R8 | Split `sqlite-store.ts`, `cli.ts` and `application.ts`; move the evals to `evals/`; mirror the tests | low |

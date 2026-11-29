@@ -1,0 +1,67 @@
+/** Agent errors, tool activity events and run options. */
+import type { AgentEnvironment } from '../prompt/system-prompt.ts';
+import type { AppConfig } from '../../config/config.ts';
+import type { PersonaId } from '../../core/persona.ts';
+import type { ModelProvider } from '../../engines/llm/index.ts';
+import { Session } from '../../session/session.ts';
+import type { MemoryStore } from '../../storage/memory-store.ts';
+import type { PlanStep } from '../../tools/agent/plan.ts';
+import { ToolExecutor } from '../../tools/executor.ts';
+import type { Logger } from '../../types.ts';
+
+export class AgentError extends Error {
+  readonly code: 'invalid-request' | 'timeout' | 'cancelled' | 'iteration-limit' | 'tool-limit' | 'policy-denied' | 'tool-failed' | 'invalid-provider-response';
+
+  constructor(
+    message: string,
+    code: AgentError['code'],
+  ) {
+    super(message);
+    this.name = 'AgentError';
+    this.code = code;
+  }
+}
+
+/** A live, human-readable description of one tool call, for the UI or terminal. */
+export interface ToolActivity {
+  readonly id: string;
+  readonly toolId: string;
+  readonly label: string;
+  readonly status: 'running' | 'done' | 'failed' | 'rejected';
+  readonly detail?: string;
+}
+
+export interface AgentOptions {
+  readonly provider: ModelProvider;
+  readonly tools: ToolExecutor;
+  readonly config: AppConfig;
+  readonly session: Session;
+  readonly logger: Logger;
+  readonly onText?: (text: string) => void;
+  readonly onToolActivity?: (activity: ToolActivity) => void;
+  /** Receives the agent's checklist whenever it calls update_plan. */
+  readonly onPlan?: (steps: readonly PlanStep[]) => void;
+  /** Spoken request: ask for a short reply (fewer tokens, faster, and pleasant to hear). */
+  readonly voice?: boolean;
+  /** Plan mode: look around with read-only tools and reply with a plan; nothing is changed or run. */
+  readonly planOnly?: boolean;
+  /** Pictures attached to this request (base64), sent with it to a vision model. */
+  readonly images?: readonly string[];
+  /**
+   * Only these tools may run (a helper such as explore). The model still sees
+   * the full tool list, so the cached prompt matches; others are refused.
+   */
+  readonly allowedTools?: ReadonlySet<string>;
+  /** How a helper refers to itself when it asks for a tool outside allowedTools. */
+  readonly helperRole?: string;
+  /** Which assistant (name, gender, focus) answers. */
+  readonly persona?: PersonaId;
+  /** User-written character for that assistant, woven into the system prompt. */
+  readonly character?: string;
+  /** The spoken reply is read by a voice that handles Devanagari (the natural voice). */
+  readonly devanagariVoice?: boolean;
+  /** Lasting facts from earlier conversations, shown in the system prompt. */
+  readonly memory?: MemoryStore;
+  /** Overrides environment discovery (used by tests). */
+  readonly environment?: AgentEnvironment;
+}

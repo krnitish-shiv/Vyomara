@@ -2,10 +2,10 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir, release } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
-import type { SessionMessage } from '../session/session.ts';
-import { personaFor, type PersonaId } from '../core/persona.ts';
-import { TEAM, TEAM_IDS } from './team.ts';
-import type { ModelToolDefinition } from '../tools/contracts.ts';
+import type { SessionMessage } from '../../session/session.ts';
+import { personaFor, type PersonaId } from '../../core/persona.ts';
+import { TEAM, TEAM_IDS } from '../team.ts';
+import type { ModelToolDefinition } from '../../tools/contracts.ts';
 
 export interface AgentEnvironment {
   readonly date: string;

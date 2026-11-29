@@ -7,10 +7,10 @@ import { join } from 'node:path';
 import { runAgent } from '../src/agent/index.ts';
 import type { ToolActivity } from '../src/agent/index.ts';
 import { fitMessagesToBudget } from '../src/agent/context.ts';
-import { buildSystemPrompt, buildTurnContext, carriesProjectInstructions, gitSummary } from '../src/agent/system-prompt.ts';
+import { buildSystemPrompt, buildTurnContext, carriesProjectInstructions, gitSummary } from '../src/agent/prompt/system-prompt.ts';
 import { parsePlan } from '../src/tools/agent/plan.ts';
 import type { PlanStep } from '../src/tools/agent/plan.ts';
-import type { AgentEnvironment } from '../src/agent/system-prompt.ts';
+import type { AgentEnvironment } from '../src/agent/prompt/system-prompt.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
 import { ActionApprovalManager } from '../src/desktop/action-approval.ts';
@@ -881,7 +881,7 @@ test('control_application: standing app grants cover window actions, but quittin
 });
 
 test('project discovery lists projects nested inside grouping folders', async t => {
-  const { discoverProjectFolders } = await import('../src/agent/system-prompt.ts');
+  const { discoverProjectFolders } = await import('../src/agent/prompt/system-prompt.ts');
   const home = await realpath(await mkdtemp(join(tmpdir(), 'vyomara-home-')));
   t.after(() => rm(home, { recursive: true, force: true }));
   await mkdir(join(home, 'Projects', 'openSpace', 'KeylessRN'), { recursive: true });
@@ -894,10 +894,10 @@ test('project discovery lists projects nested inside grouping folders', async t 
 });
 
 test('the system prompt names the chosen assistant and its grammatical gender', async () => {
-  const { buildSystemPrompt } = await import('../src/agent/system-prompt.ts');
+  const { buildSystemPrompt } = await import('../src/agent/prompt/system-prompt.ts');
   const environment = { date: '2026-11-06', osRelease: 'test', home: '/Users/test', projectFolders: [] } as unknown as Parameters<typeof buildSystemPrompt>[0];
-  const { spokenRequestNote } = await import('../src/agent/system-prompt.ts');
-  const { buildTurnContext } = await import('../src/agent/system-prompt.ts');
+  const { spokenRequestNote } = await import('../src/agent/prompt/system-prompt.ts');
+  const { buildTurnContext } = await import('../src/agent/prompt/system-prompt.ts');
   // Both twins share one system prompt (it stays cached when the user switches); the turn says who speaks.
   assert.equal(buildSystemPrompt(environment, [], { persona: 'vyomara' }), buildSystemPrompt(environment, [], { persona: 'vyom' }));
   const female = buildTurnContext(environment, { persona: 'vyomara' });
@@ -911,7 +911,7 @@ test('the system prompt names the chosen assistant and its grammatical gender', 
 });
 
 test('the active project comes from the user\'s message, and its agent notes are loaded', async t => {
-  const { activeProjectFromSession, readProjectInstructions } = await import('../src/agent/system-prompt.ts');
+  const { activeProjectFromSession, readProjectInstructions } = await import('../src/agent/prompt/system-prompt.ts');
   const home = await realpath(await mkdtemp(join(tmpdir(), 'vyomara-home-')));
   t.after(() => rm(home, { recursive: true, force: true }));
   const shop = join(home, 'Projects', 'shop');

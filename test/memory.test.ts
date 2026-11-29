@@ -3,7 +3,7 @@ import test, { type TestContext } from 'node:test';
 import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildSystemPrompt, buildTurnContext } from '../src/agent/system-prompt.ts';
+import { buildSystemPrompt, buildTurnContext } from '../src/agent/prompt/system-prompt.ts';
 import { looksSecret, MemoryStore } from '../src/storage/memory-store.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
 import { registerMemoryTool } from '../src/tools/agent/memory.ts';
