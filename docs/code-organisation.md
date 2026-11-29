@@ -108,7 +108,7 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 ### Empire scaffold (2026-11-29)
 
 Every module the empire still needs exists as a placeholder: a doc comment (what it does, spec section, padaav) and `export {}`. Search for "Placeholder (empire scaffold)" to list them:
-`src/empire/{door,twins,memory,ledger,desks,governance}/…`, `src/engines/{modes,embed}.ts`, `src/agent/verifier.ts`, `evals/suites/*/README.md`, renderer `features/{twin-stage,saltanat,onboarding,palette,visual,mood}/README.md`, and `data/desks-planned.md` for desks 4, 5, 6, 8, 9.
+`src/empire/{door,twins,memory,ledger,desks,governance}/…`, `src/engines/{modes,embed}.ts`, `src/agent/verifier.ts`, `evals/suites/*/README.md`, renderer `features/{twin-stage,saltanat,onboarding,palette,visual,mood}/README.md`, and all ten desks under `data/desks/` (planned ones have `"status": "planned"`), each with its six spec skills as `SKILL.md` folders.
 
 ### Desktop (main-process services) and voice
 

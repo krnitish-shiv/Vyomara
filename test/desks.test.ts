@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { loadConfig } from '../src/config/config.ts';
@@ -14,7 +14,15 @@ const DATA = resolve(import.meta.dirname, '..', 'data', 'desks');
 test('the registry loads the five desks of padaav 1 from data/desks, in spec order', () => {
   assert.deepEqual(deskIds, ['vishwa', 'khoj', 'sandesh', 'yatra', 'kavach']);
   assert.deepEqual(DESKS.map(desk => desk.number), [1, 2, 3, 7, 10]);
-  assert.deepEqual(readdirSync(DATA).sort(), [...deskIds].sort(), 'every desk folder is registered');
+  const folders = readdirSync(DATA).filter(name => existsSync(join(DATA, name, 'desk.json')));
+  for (const id of deskIds) assert.ok(folders.includes(id), `${id} has a folder`);
+  // Folders not in the registry are the scaffold for later padaav: they must say so.
+  for (const id of folders.filter(name => !(deskIds as readonly string[]).includes(name))) {
+    const card = JSON.parse(readFileSync(join(DATA, id, 'desk.json'), 'utf8')) as { status?: string; delegable?: boolean };
+    assert.equal(card.status, 'planned', `${id} is a planned desk`);
+    assert.equal(card.delegable, false, `${id} is not delegable yet`);
+  }
+  assert.equal(folders.length, 10, 'all ten desks of the empire have a folder');
   for (const desk of DESKS) {
     assert.ok(isDeskId(desk.id));
     assert.equal(deskName(desk.id), desk.name);
