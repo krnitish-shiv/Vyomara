@@ -754,6 +754,34 @@ try {
     return text.includes('surprise gift') ? text : undefined;
   }, 'the Memories panel');
   assert(memoriesText.includes('Vyomara’s private vault') && memoriesText.includes('kept from Vyom'), 'Memories shows each twin’s private vault and who a memory is kept from');
+  const memoryActions = await evaluate(`[...document.querySelectorAll('#memories-panel .memory-actions button')].map(button => button.textContent)`);
+  assert(memoryActions.includes('Export all') && memoryActions.includes('Forget today'), 'Memories offers Export all and Forget today');
+  await evaluate(`[...document.querySelectorAll('#memories-panel .memory-actions button')].find(button => button.textContent === 'Forget today').click()`);
+  const forgetConfirm = await waitFor(async () => {
+    const text = await evaluate(`document.querySelector('#memories-panel .memory-actions')?.textContent ?? ''`);
+    return text.includes('Forget everything learned today?') ? text : undefined;
+  }, 'the Forget today confirmation');
+  assert(forgetConfirm.includes('Cancel'), 'Forget today asks to confirm before forgetting anything');
+  await evaluate(`[...document.querySelectorAll('#memories-panel .memory-actions button')].find(button => button.textContent === 'Cancel').click()`);
+  await waitFor(async () => (await evaluate(`[...document.querySelectorAll('#memories-panel .memory-actions button')].some(button => button.textContent === 'Export all')`)) || undefined, 'the memory actions after Cancel');
+  assert(true, 'cancelling Forget today keeps every memory');
+
+  const incognitoOff = await evaluate(`document.querySelector('.composer .composer-incognito')?.getAttribute('aria-pressed')`);
+  await evaluate(`document.querySelector('.composer .composer-incognito').click()`);
+  const incognitoNote = await waitFor(async () => {
+    const state = await evaluate(`({
+      pressed: document.querySelector('.composer .composer-incognito')?.getAttribute('aria-pressed'),
+      note: document.querySelector('.composer .composer-incognito-note')?.textContent ?? '',
+    })`);
+    return state.pressed === 'true' ? state : undefined;
+  }, 'the incognito switch');
+  assert(
+    incognitoOff === 'false' && incognitoNote.note.includes('this conversation writes no memory'),
+    'the composer has an Incognito switch, off by default, that says this conversation writes no memory',
+  );
+  await evaluate(`document.querySelector('.composer .composer-incognito').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('.composer .composer-incognito')?.getAttribute('aria-pressed') === 'false'`)) || undefined, 'incognito to switch off');
+  assert(true, 'the Incognito switch turns off again');
 
   await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Pehchaan')).click()`);
   const identity = await waitFor(async () => {

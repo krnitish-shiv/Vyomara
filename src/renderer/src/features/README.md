@@ -6,10 +6,10 @@ One folder per screen feature (docs/code-organisation.md §3.3, §5.3). Each hol
 - `history/`: `HistoryPanel.tsx` (saved conversations: groups, search, two-click delete) and `sessions.ts` (pure helpers).
 - `activity/`: `ActivityPanel.tsx`, the task activity drawer (plan, tool steps, current task, voice status). Grows into Bahi-khata.
 - `navigation/`: `SideNav.tsx`, the left navigation (twin picker, panels, Mini toggle, New conversation).
-- `composer/`: `Composer.tsx` (message box, dictation, send, pictures, Plan first) and `attachments.ts`.
+- `composer/`: `Composer.tsx` (message box, dictation, send, pictures, Plan first, Incognito: this conversation writes no memory; the state lives in `App.tsx` and resets on a new or opened conversation) and `attachments.ts`.
 - `chat/`: `ChatMessage.tsx`, one conversation message (reply, pictures, Go ahead, Undo) and the `ChatMessage` type.
 - `approvals/`: `ApprovalCards.tsx`, file-change and action approval cards.
-- `panels/`: `ModelsPanel`, `PermissionsPanel`, `MemoriesPanel` (become the Saltanat page and Yaad-khana).
+- `panels/`: `ModelsPanel`, `PermissionsPanel`, `MemoriesPanel` (forget, Export all, two-click Forget today) (become the Saltanat page and Yaad-khana).
 - `identity/`: `IdentityPanel.tsx` + CSS, the Pehchaan-patra editor (twin switch, card fields, Save, Reset to default, preview of the rendered card).
 - `pip/`: `PipView.tsx`, the Mini window.
 - `voice/`: `voice-capture`, `voice-dictation`, `speech-player` (microphone, dictation, playback).

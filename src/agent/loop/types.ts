@@ -65,6 +65,8 @@ export interface AgentOptions {
   readonly devanagariVoice?: boolean;
   /** Lasting facts from earlier conversations, shown in the system prompt. */
   readonly memory?: MemoryPort;
+  /** Incognito: this conversation writes no memory. Said in the per-turn context only. */
+  readonly incognito?: boolean;
   /**
    * The desks the twin may delegate to (from data/desks, fixed per process).
    * Named in the system prompt when the delegate tool is present; pass the

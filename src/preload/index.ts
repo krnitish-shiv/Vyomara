@@ -210,6 +210,12 @@ const api: VyomaraDesktopApi = {
   forgetMemory(id: string) {
     return ipcRenderer.invoke('vyomara:memory-forget', id);
   },
+  forgetMemoriesToday() {
+    return ipcRenderer.invoke('vyomara:memories-forget-today');
+  },
+  exportMemories() {
+    return ipcRenderer.invoke('vyomara:memories-export');
+  },
   openFileDiff(id: string) {
     return ipcRenderer.invoke('vyomara:file-diff-open', id);
   },

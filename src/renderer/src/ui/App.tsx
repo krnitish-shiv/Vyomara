@@ -56,6 +56,8 @@ export function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [planMode, setPlanMode] = useState(false);
+  // Incognito: this conversation writes no memory. Per conversation, so a new or opened one starts off.
+  const [incognito, setIncognito] = useState(false);
   const imageInput = useRef<HTMLInputElement>(null);
   /** The newest request's file changes that can still be undone. */
   const [undoStatus, setUndoStatus] = useState<DesktopUndoStatus>({ available: false, paths: [] });
@@ -540,6 +542,7 @@ export function App() {
         ...(targetSession ? { sessionId: targetSession } : {}),
         ...(speakResponse ? { voice: true } : {}),
         ...(planOnly ? { planOnly: true } : {}),
+        ...(incognito ? { incognito: true } : {}),
         ...(sentImages.length > 0 ? { images: sentImages.map(image => image.base64) } : {}),
       });
       setSessionId(result.sessionId);
@@ -1003,6 +1006,7 @@ export function App() {
   function startNewChat(): void {
     if (requestPending) return;
     setSessionId(undefined);
+    setIncognito(false);
     setMessages([]);
     setPrompt('');
     setActivity([]);
@@ -1168,6 +1172,7 @@ export function App() {
     try {
       const saved = await window.vyomara.loadSession(id);
       setSessionId(saved.sessionId);
+      setIncognito(false);
       setMessages(saved.messages.map((message, index) => ({
         id: index,
         role: message.role,
@@ -1203,6 +1208,7 @@ export function App() {
       setSessions(await window.vyomara.listSessions());
       if (sessionId !== undefined && ids.includes(sessionId)) {
         setSessionId(undefined);
+        setIncognito(false);
         setMessages([]);
         setActivity([]);
         setRequestError(undefined);
@@ -1580,6 +1586,8 @@ export function App() {
             imageInputRef={imageInput}
             planMode={planMode}
             setPlanMode={setPlanMode}
+            incognito={incognito}
+            setIncognito={setIncognito}
           />
           <p className={`privacy-note${messages.length === 0 && !requestError && !speechError ? ' visually-hidden' : ''}`} role={requestError || speechError ? 'alert' : 'status'}>
             {requestError

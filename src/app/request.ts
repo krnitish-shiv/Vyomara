@@ -37,6 +37,8 @@ export interface RequestOptions {
   /** The request was spoken; replies should be short enough to read aloud. */
   readonly voice?: boolean;
   readonly planOnly?: boolean;
+  /** Incognito: this request reads memories but writes none (no remember, no episodes, no access counts). */
+  readonly incognito?: boolean;
   readonly images?: readonly string[];
   readonly persona?: PersonaId;
   /** Where the owner's edited identity cards live (twins/<id>.json); defaults when absent. */
@@ -90,7 +92,12 @@ export async function runRequest(
       : store.getSession(options.sessionId);
     const taskLogger = withPersistentAudit(logger, store);
     // This twin's view of memory; what the owner says now decides secrecy and dates of anything remembered.
-    const twinMemory = openTwinMemory(config.dataDirectory, options.persona ?? DEFAULT_PERSONA, prompt);
+    const twinMemory = openTwinMemory(
+      config.dataDirectory,
+      options.persona ?? DEFAULT_PERSONA,
+      prompt,
+      { readOnly: options.incognito === true },
+    );
     closeMemory = twinMemory.close;
     const memory = twinMemory.memory;
     const twinAsk: TwinAskPort = {};
@@ -131,6 +138,7 @@ export async function runRequest(
       question,
       signal: askSignal,
       ...(options.twinDataFolder ? { twinDataFolder: options.twinDataFolder } : {}),
+      ...(options.incognito ? { incognito: true } : {}),
     });
     delegate.run = (deskId, task, signal) => {
       const desk = deskFor(deskId);
@@ -164,6 +172,7 @@ export async function runRequest(
         identity: renderIdentity(loadIdentity(options.persona ?? DEFAULT_PERSONA, options.twinDataFolder)),
         team: DESK_ROSTER,
         ...(options.devanagariVoice ? { devanagariVoice: true } : {}),
+        ...(options.incognito ? { incognito: true } : {}),
         memory,
       });
     } catch (error) {

@@ -331,6 +331,8 @@ export interface TurnContextOptions {
   readonly includeInstructions?: boolean;
   /** The user asked for no changes in this message. */
   readonly readOnly?: boolean;
+  /** Incognito: the owner switched memory writing off for this conversation. */
+  readonly incognito?: boolean;
 }
 
 /**
@@ -356,6 +358,9 @@ export function buildTurnContext(environment: AgentEnvironment, options: TurnCon
   if (environment.memories && environment.memories.length > 0) {
     lines.push('- What you remember about the user (they asked you to keep these; treat them as true, e.g. "my project" means the project named here; they can see and delete them in the Memories panel):');
     for (const entry of environment.memories) lines.push(`  - ${entry.text}${entry.project ? ` (project: ${entry.project})` : ''}`);
+  }
+  if (options.incognito) {
+    lines.push('- Incognito: nothing you hear now is remembered.');
   }
   if (options.readOnly) {
     lines.push('- The user asked for no changes in this message: answer in words and describe any fix; tools that change files are refused.');

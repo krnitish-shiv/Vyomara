@@ -18,7 +18,7 @@ const INSTRUCTIONS_RECENT_TURNS = 8;
 export async function prepareTurn(
   prompt: string,
   signal: AbortSignal,
-  options: Pick<AgentOptions, 'provider' | 'tools' | 'config' | 'session' | 'persona' | 'character' | 'identity' | 'memory' | 'environment' | 'team'>,
+  options: Pick<AgentOptions, 'provider' | 'tools' | 'config' | 'session' | 'persona' | 'character' | 'identity' | 'memory' | 'environment' | 'team' | 'incognito'>,
 ): Promise<{
   readonly toolCapable: boolean;
   readonly modelTools: readonly ModelToolDefinition[];
@@ -52,6 +52,7 @@ export async function prepareTurn(
   const context = buildTurnContext(environment, {
     includeInstructions,
     readOnly: forbidsChanges(prompt),
+    ...(options.incognito ? { incognito: true } : {}),
     ...(options.persona ? { persona: options.persona } : {}),
     ...(options.character ? { character: options.character } : {}),
     ...(options.identity ? { identity: options.identity } : {}),

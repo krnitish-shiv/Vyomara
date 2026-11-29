@@ -12,6 +12,8 @@ export interface DesktopChatRequest {
   readonly planOnly?: boolean;
   /** Attached pictures (screenshots, photos) as base64 PNG/JPEG/WebP, for vision models. */
   readonly images?: readonly string[];
+  /** Incognito: this conversation writes no memory (reading memories still works). */
+  readonly incognito?: boolean;
 }
 
 export interface DesktopChatTextChunk {
@@ -313,6 +315,10 @@ export interface VyomaraDesktopApi {
   /** What the assistant remembers across conversations. */
   listMemories(): Promise<readonly DesktopMemory[]>;
   forgetMemory(id: string): Promise<readonly DesktopMemory[]>;
+  /** Forgets everything learned since local midnight (cascades like forget). */
+  forgetMemoriesToday(): Promise<readonly DesktopMemory[]>;
+  /** Saves every memory item of both twins to a new JSON file the owner chooses; never overwrites. */
+  exportMemories(): Promise<DesktopSessionExportResult>;
   /** Show a file change waiting for review as a diff in VS Code. */
   openFileDiff(id: string): Promise<void>;
   /** The newest request's file changes that can still be undone. */

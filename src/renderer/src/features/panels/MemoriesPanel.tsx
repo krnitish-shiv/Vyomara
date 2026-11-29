@@ -4,7 +4,9 @@ import type { DesktopMemory } from '../../../../desktop/contracts.ts';
 
 /**
  * What the assistant remembers across conversations. Each memory can be
- * removed; nothing here is a secret (those are never saved).
+ * removed, everything learned today can be forgotten (two clicks), and every
+ * item of both twins can be exported to a new JSON file. Nothing here is a
+ * secret (those are never saved).
  */
 export function MemoriesPanel({
   headingRef,
@@ -17,6 +19,9 @@ export function MemoriesPanel({
 }) {
   const [memories, setMemories] = useState<readonly DesktopMemory[]>();
   const [error, setError] = useState<string>();
+  const [notice, setNotice] = useState<string>();
+  const [confirmToday, setConfirmToday] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -31,6 +36,38 @@ export function MemoriesPanel({
       setMemories(await window.vyomara.forgetMemory(id));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The memory could not be removed.');
+    }
+  }
+
+  async function forgetToday(): Promise<void> {
+    setError(undefined);
+    setNotice(undefined);
+    setBusy(true);
+    try {
+      const before = memories?.length ?? 0;
+      const after = await window.vyomara.forgetMemoriesToday();
+      setMemories(after);
+      const count = Math.max(0, before - after.length);
+      setNotice(count === 1 ? 'Forgot 1 memory from today.' : `Forgot ${count} memories from today.`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Today’s memories could not be forgotten.');
+    } finally {
+      setConfirmToday(false);
+      setBusy(false);
+    }
+  }
+
+  async function exportAll(): Promise<void> {
+    setError(undefined);
+    setNotice(undefined);
+    setBusy(true);
+    try {
+      const result = await window.vyomara.exportMemories();
+      if (result.status === 'exported') setNotice('Memories exported.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The memories could not be exported.');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -96,6 +133,27 @@ export function MemoriesPanel({
             ))}
           </>
         )}
+        {memories && memories.length > 0 && (
+          <div className="history-clear memory-actions">
+            {confirmToday ? (
+              <>
+                <span>Forget everything learned today?</span>
+                <button className="history-danger" type="button" onClick={() => void forgetToday()} disabled={busy}>Forget today</button>
+                <button className="file-operation-reject" type="button" onClick={() => setConfirmToday(false)}>Cancel</button>
+              </>
+            ) : (
+              <>
+                <button className="history-close" type="button" onClick={() => void exportAll()} disabled={busy} title="Save every memory of both twins to a new JSON file">
+                  Export all
+                </button>
+                <button className="history-clear-button" type="button" onClick={() => setConfirmToday(true)} disabled={busy} title="Forget everything either twin learned today">
+                  Forget today
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        {notice && <p className="history-notice" role="status">{notice}</p>}
         {error && <p className="history-message history-error" role="alert">{error}</p>}
         <p className="planned-note">Memories stay on this Mac. Passwords and keys are never saved. You can open both twins’ vaults; the twins cannot read each other’s.</p>
       </div>

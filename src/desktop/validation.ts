@@ -81,8 +81,9 @@ export function parseDesktopChatRequest(
   const record = value as Record<string, unknown>;
   const keys = Object.keys(record);
   if (
-    keys.some(key => !['prompt', 'sessionId', 'requestId', 'voice', 'planOnly', 'images'].includes(key)) ||
+    keys.some(key => !['prompt', 'sessionId', 'requestId', 'voice', 'planOnly', 'images', 'incognito'].includes(key)) ||
     (record.voice !== undefined && typeof record.voice !== 'boolean') ||
+    (record.incognito !== undefined && typeof record.incognito !== 'boolean') ||
     (record.planOnly !== undefined && typeof record.planOnly !== 'boolean') ||
     (record.images !== undefined && !validImages(record.images)) ||
     typeof record.prompt !== 'string' ||
@@ -102,6 +103,7 @@ export function parseDesktopChatRequest(
     ...(record.sessionId === undefined ? {} : { sessionId: record.sessionId }),
     ...(record.voice === true ? { voice: true } : {}),
     ...(record.planOnly === true ? { planOnly: true } : {}),
+    ...(record.incognito === true ? { incognito: true } : {}),
     ...(Array.isArray(record.images) && record.images.length > 0 ? { images: record.images as string[] } : {}),
   };
 }

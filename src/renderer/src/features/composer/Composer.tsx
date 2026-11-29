@@ -1,4 +1,4 @@
-/** The message box: text, dictation, send, pictures (attach, paste, drop) and "Plan first". */
+/** The message box: text, dictation, send, pictures (attach, paste, drop), "Plan first" and "Incognito". */
 import type { Dispatch, FormEvent, RefObject, SetStateAction } from 'react';
 import { MAX_ATTACHMENTS, type Attachment } from './attachments.ts';
 
@@ -28,8 +28,11 @@ export function Composer(props: {
   readonly imageInputRef: RefObject<HTMLInputElement | null>;
   readonly planMode: boolean;
   readonly setPlanMode: Dispatch<SetStateAction<boolean>>;
+  /** This conversation writes no memory. */
+  readonly incognito: boolean;
+  readonly setIncognito: Dispatch<SetStateAction<boolean>>;
 }) {
-  const { prompt, requestPending, dictation, attachments, planMode } = props;
+  const { prompt, requestPending, dictation, attachments, planMode, incognito } = props;
   return (
       <form
         className={`composer${props.mood ? ` composer-${props.mood}` : ''}${props.hearing ? ' composer-hearing' : ''}`}
@@ -140,6 +143,17 @@ export function Composer(props: {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h11M8 12h11M8 18h11" /><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2" /></svg>
             Plan first
           </button>
+          <button
+            type="button"
+            className={`composer-tool composer-incognito${incognito ? ' composer-tool-active' : ''}`}
+            aria-pressed={incognito}
+            onClick={() => props.setIncognito(current => !current)}
+            disabled={requestPending}
+            title="Incognito: this conversation writes no memory. What is already remembered is still used."
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18M6 11l1.5-5h9L18 11" /><circle cx="7.5" cy="16" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /><path d="M10 16h4" /></svg>
+            Incognito
+          </button>
           {attachments.length > 0 && (
             <ul className="composer-attachments" aria-label="Attached pictures">
               {attachments.map(attachment => (
@@ -151,6 +165,9 @@ export function Composer(props: {
             </ul>
           )}
         </div>
+        {incognito && (
+          <p className="composer-voice-status composer-incognito-note" role="status">Incognito: this conversation writes no memory.</p>
+        )}
         {(props.voiceError || props.voiceDownloading) && (
           <p className={`composer-voice-status${props.voiceError ? ' composer-voice-error' : ''}`} role={props.voiceError ? 'alert' : 'status'}>
             {props.voiceError ?? `Downloading offline voice model… ${props.voiceDownloadProgress ?? 0}%`}

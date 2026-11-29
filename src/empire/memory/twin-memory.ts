@@ -13,6 +13,9 @@ import { secretFrom } from './secrets.ts';
 
 const LEGACY_IMPORTED = 'legacy-memories-imported';
 
+/** What the model sees when it tries to remember in an incognito conversation. */
+export const INCOGNITO_REFUSAL = 'Incognito is on: nothing is remembered in this conversation.';
+
 function toEntry(item: MemoryItem): MemoryEntry {
   return { id: item.id, text: item.text, ...(item.project ? { project: item.project } : {}), createdAt: item.learnedAt };
 }
@@ -36,17 +39,20 @@ export class TwinMemory implements MemoryPort {
   readonly #twin: TwinId;
   /** What the owner said this turn: decides secrecy and dates of what is remembered. */
   readonly #utterance: string;
+  /** Incognito: reading works, writing (remembering, access counts) does not. */
+  readonly readOnly: boolean;
 
-  constructor(store: MemoryItemStore, twin: TwinId, utterance = '') {
+  constructor(store: MemoryItemStore, twin: TwinId, utterance = '', options: { readonly readOnly?: boolean } = {}) {
     this.#store = store;
     this.#twin = twin;
     this.#utterance = utterance;
+    this.readOnly = options.readOnly === true;
   }
 
   /** This project's and general memories first, ones matching the request ahead of the rest, within a size budget. */
   relevant(project: string | undefined, maxChars = 4_000, query = ''): MemoryEntry[] {
     const root = project === undefined ? undefined : resolve(project);
-    const matched = query.trim() === '' ? [] : this.#store.search(this.#twin, query, 20);
+    const matched = query.trim() === '' ? [] : this.#store.search(this.#twin, query, 20, !this.readOnly);
     const seen = new Set(matched.map(item => item.id));
     const rest = this.#store.visibleTo(this.#twin).filter(item => !seen.has(item.id));
     const ordered = [...matched, ...rest];
@@ -65,6 +71,7 @@ export class TwinMemory implements MemoryPort {
   }
 
   add(text: string, project?: string): { readonly entry: MemoryEntry; readonly duplicate: boolean } {
+    if (this.readOnly) throw new Error(INCOGNITO_REFUSAL);
     const clean = text.replace(/\s+/gu, ' ').trim();
     if (clean === '') throw new Error('Nothing to remember.');
     if (clean.length > MAX_MEMORY_CHARS) throw new Error(`Keep a memory under ${MAX_MEMORY_CHARS} characters.`);
@@ -97,18 +104,22 @@ export class TwinMemory implements MemoryPort {
   }
 
   remove(id: string): boolean {
+    if (this.readOnly) throw new Error(INCOGNITO_REFUSAL);
     if (!this.#store.visibleTo(this.#twin).some(item => item.id === id)) return false;
     return this.#store.forget(id).length > 0;
   }
 }
 
-/** Opens the memory for one twin and one request; close the returned store when the request ends. */
-export function openTwinMemory(dataDirectory: string, twin: TwinId, utterance = ''): { readonly memory: TwinMemory; readonly store: MemoryItemStore; readonly close: () => void } {
+/**
+ * Opens the memory for one twin and one request; close the returned store when the request ends.
+ * `readOnly` (incognito) lets the twin read what it knows but remember nothing new.
+ */
+export function openTwinMemory(dataDirectory: string, twin: TwinId, utterance = '', options: { readonly readOnly?: boolean } = {}): { readonly memory: TwinMemory; readonly store: MemoryItemStore; readonly close: () => void } {
   const store = new MemoryItemStore(dataDirectory);
   try {
     importLegacyMemories(store, dataDirectory);
   } catch {
     // The old file is unreadable: start without it rather than block the request.
   }
-  return { memory: new TwinMemory(store, twin, utterance), store, close: () => store.close() };
+  return { memory: new TwinMemory(store, twin, utterance, options), store, close: () => store.close() };
 }

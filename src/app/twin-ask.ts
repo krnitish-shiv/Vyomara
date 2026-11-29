@@ -33,6 +33,8 @@ export async function askTwin(options: {
   readonly question: string;
   readonly signal: AbortSignal;
   readonly twinDataFolder?: string;
+  /** Incognito: the exchange is not remembered by either twin. */
+  readonly incognito?: boolean;
 }): Promise<string> {
   const { provider, store, asker, question, signal } = options;
   const answerer = otherTwin(asker);
@@ -54,6 +56,7 @@ export async function askTwin(options: {
   ) as { kind?: unknown; text?: unknown };
   const answer = response.kind === 'final' ? stripThinking(String(response.text ?? '')).trim().slice(0, MAX_ANSWER_CHARS) : '';
   const reply = answer === '' ? `${NAME[answerer]} did not answer.` : answer;
+  if (options.incognito) return reply;
   // Both remember the exchange (twin_shared: the twins may talk about it, the owner can see it).
   const base = { kind: 'episode' as const, subject: answerer, visibility: 'twin_shared' as const, heardBy: [asker, answerer], importance: 3 };
   store.add({ ...base, owner: asker, source: 'twin_said', text: `I asked ${NAME[answerer]} "${question}" and ${NAME[answerer]} said: ${reply}`.slice(0, 600) });

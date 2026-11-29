@@ -4,7 +4,7 @@ One file per feature registers its `ipcMain` handlers (`register<Feature>Ipc`). 
 
 - `tasks.ts`: unfinished tasks from the ledger (list, dismiss).
 - `sessions.ts`: saved conversations (list, open, export, delete).
-- `memory.ts`: saved memories (list, forget).
+- `memory.ts`: saved memories of both twins (list, forget one, forget everything learned since local midnight, export every item to a new JSON file via a save dialog; never overwrites).
 
 Handlers get a `MainContext` (`../context.ts`) instead of reading globals; safe error text comes from `../errors.ts`.
 - `assistant.ts`: choose the twin, edit characters (uses `services/assistant-state.ts`).

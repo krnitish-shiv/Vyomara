@@ -185,8 +185,11 @@ export class MemoryItemStore {
       .all({ me, other: otherTwin(me), limit }).map(rowToItem);
   }
 
-  /** Full-text search over what `me` may see; the access rule runs before ranking. */
-  search(me: TwinId, text: string, limit = 10): readonly MemoryItem[] {
+  /**
+   * Full-text search over what `me` may see; the access rule runs before ranking.
+   * Each hit's access count is bumped unless `touch` is false (incognito writes nothing).
+   */
+  search(me: TwinId, text: string, limit = 10, touch = true): readonly MemoryItem[] {
     const query = ftsQuery(text);
     if (!query) return [];
     const rows = this.#db.prepare(`SELECT memory_item.* FROM memory_fts
@@ -194,9 +197,10 @@ export class MemoryItemStore {
       WHERE memory_fts MATCH :query AND ${ACCESS_RULE.replace(/\b(deleted_at|user_hidden|owner|visibility|secret_from|valid_to)\b/gu, 'memory_item.$1')}
       ORDER BY bm25(memory_fts) LIMIT :limit`).all({ query, me, other: otherTwin(me), limit });
     const items = rows.map(rowToItem);
-    const touch = this.#db.prepare('UPDATE memory_item SET access_count = access_count + 1, last_accessed_at = ? WHERE id = ?');
+    if (!touch) return items;
+    const bump = this.#db.prepare('UPDATE memory_item SET access_count = access_count + 1, last_accessed_at = ? WHERE id = ?');
     const at = this.#now().toISOString();
-    for (const item of items) touch.run(at, item.id);
+    for (const item of items) bump.run(at, item.id);
     return items;
   }
 
@@ -233,6 +237,18 @@ export class MemoryItemStore {
       queue.push(...children.map(child => child.id));
     }
     return forgotten;
+  }
+
+  /** Forgets every item learned at or after `since` (ISO time), with the same cascade as `forget`. */
+  forgetLearnedSince(since: string): readonly string[] {
+    const rows = this.#db.prepare('SELECT id FROM memory_item WHERE deleted_at IS NULL AND learned_at >= ?')
+      .all(since) as { id: string }[];
+    const forgotten = new Set<string>();
+    for (const row of rows) {
+      if (forgotten.has(row.id)) continue;
+      for (const id of this.forget(row.id)) forgotten.add(id);
+    }
+    return [...forgotten];
   }
 
   /** Everything not deleted, for the owner's memory viewer (the owner may open both vaults). */

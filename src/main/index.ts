@@ -303,6 +303,7 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
         ...(request.sessionId === undefined ? {} : { sessionId: request.sessionId }),
         ...(request.voice ? { voice: true } : {}),
         ...(request.planOnly ? { planOnly: true } : {}),
+        ...(request.incognito ? { incognito: true } : {}),
         ...(request.images ? { images: request.images } : {}),
         persona: assistant.persona,
         ...(assistant.character === undefined ? {} : { character: assistant.character }),
