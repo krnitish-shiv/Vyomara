@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { RefObject } from 'react';
-import type { DesktopPermissions } from '../../../desktop/contracts.ts';
+import type { DesktopPermissions } from '../../../../desktop/contracts.ts';
 
 /** One-click grants for the apps people use most with Vyom. */
 const QUICK_GRANTS: readonly { readonly id: string; readonly label: string }[] = [

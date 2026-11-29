@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { RefObject } from 'react';
-import type { DesktopMemory } from '../../../desktop/contracts.ts';
+import type { DesktopMemory } from '../../../../desktop/contracts.ts';
 
 /**
  * What the assistant remembers across conversations. Each memory can be

@@ -6,7 +6,7 @@ import type {
   DesktopModelPullProgress,
   DesktopProviderStatus,
   DesktopSpeechSetupStatus,
-} from '../../../desktop/contracts.ts';
+} from '../../../../desktop/contracts.ts';
 
 const CONTEXT_OPTIONS = [4_096, 8_192, 16_384, 32_768, 65_536, 131_072, 262_144];
 

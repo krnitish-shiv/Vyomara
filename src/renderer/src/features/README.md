@@ -8,3 +8,10 @@ One folder per screen feature (docs/code-organisation.md §3.3, §5.3). Each hol
 - `navigation/`: `SideNav.tsx`, the left navigation (twin picker, panels, Mini toggle, New conversation).
 - `composer/`: `Composer.tsx` (message box, dictation, send, pictures, Plan first) and `attachments.ts`.
 - `chat/`: `ChatMessage.tsx`, one conversation message (reply, pictures, Go ahead, Undo) and the `ChatMessage` type.
+- `approvals/`: `ApprovalCards.tsx`, file-change and action approval cards.
+- `panels/`: `ModelsPanel`, `PermissionsPanel`, `MemoriesPanel` (become the Saltanat page and Yaad-khana).
+- `pip/`: `PipView.tsx`, the Mini window.
+- `voice/`: `voice-capture`, `voice-dictation`, `speech-player` (microphone, dictation, playback).
+- `activity/activity.ts`: labels and icons for tool activity.
+
+`ui/` keeps the shell: `App.tsx`, `brand.tsx`, `markdown.tsx`, `earcon.ts`, `styles.css`, assets.

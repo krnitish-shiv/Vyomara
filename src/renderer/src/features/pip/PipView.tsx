@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import type { DesktopPipCommand, DesktopPipState } from '../../../desktop/contracts.ts';
-import { VoiceOrb } from './brand.tsx';
-import { PERSONAS } from '../../../core/persona.ts';
+import type { DesktopPipCommand, DesktopPipState } from '../../../../desktop/contracts.ts';
+import { VoiceOrb } from '../../ui/brand.tsx';
+import { PERSONAS } from '../../../../core/persona.ts';
 
 function send(command: DesktopPipCommand): void {
   window.vyomara.sendPipCommand(command);

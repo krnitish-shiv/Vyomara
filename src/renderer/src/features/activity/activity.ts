@@ -1,5 +1,5 @@
-import type { DiagnosticEvent } from '../../../diagnostics/logger.ts';
-import type { DesktopToolActivity } from '../../../desktop/contracts.ts';
+import type { DiagnosticEvent } from '../../../../diagnostics/logger.ts';
+import type { DesktopToolActivity } from '../../../../desktop/contracts.ts';
 
 /** Task-level events worth showing; per-tool steps come from tool activity instead. */
 export function activityLabel(event: DiagnosticEvent): string | undefined {

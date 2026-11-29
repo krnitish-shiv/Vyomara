@@ -20,19 +20,19 @@ import { SideNav } from '../features/navigation/SideNav.tsx';
 import { Composer } from '../features/composer/Composer.tsx';
 import { ChatMessageView, type ChatMessage } from '../features/chat/ChatMessage.tsx';
 import { readImage, MAX_ATTACHMENTS, type Attachment } from '../features/composer/attachments.ts';
-import { activityLabel } from './activity.ts';
-import { ActionApprovalCard, FileOperationCard } from './approvals.tsx';
+import { activityLabel } from '../features/activity/activity.ts';
+import { ActionApprovalCard, FileOperationCard } from '../features/approvals/ApprovalCards.tsx';
 import { BrandMark, ThinkingMark, VoiceOrb } from './brand.tsx';
-import { MemoriesPanel } from './memories-panel.tsx';
-import { ModelsPanel } from './models-panel.tsx';
-import { PermissionsPanel } from './permissions-panel.tsx';
-import { appendVoiceDraft } from './voice-dictation.ts';
+import { MemoriesPanel } from '../features/panels/MemoriesPanel.tsx';
+import { ModelsPanel } from '../features/panels/ModelsPanel.tsx';
+import { PermissionsPanel } from '../features/panels/PermissionsPanel.tsx';
+import { appendVoiceDraft } from '../features/voice/voice-dictation.ts';
 import { approvalQuestion, isGoodbye, isLikelyNoise, isUndoRequest, speechText, VoiceSession } from '../../../voice/shared/wake.ts';
 import { TurnCollector, turnPauseMs } from '../../../voice/shared/turn-taking.ts';
 import { DEFAULT_PERSONA, PERSONAS, type PersonaId } from '../../../core/persona.ts';
 import { playEarcon } from './earcon.ts';
-import { VoiceCapture } from './voice-capture.ts';
-import { SpeechPlayer } from './speech-player.ts';
+import { VoiceCapture } from '../features/voice/voice-capture.ts';
+import { SpeechPlayer } from '../features/voice/speech-player.ts';
 import { joinWavs } from '../../../voice/shared/phrase-detector.ts';
 
 /** The speech server accepts up to 16 s of audio per request (MAX_UTTERANCE_BYTES). */

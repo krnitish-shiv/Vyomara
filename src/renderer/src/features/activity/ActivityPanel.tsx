@@ -5,7 +5,7 @@
  */
 import type { RefObject } from 'react';
 import type { DesktopPlan, DesktopSpeechSetupStatus, DesktopToolActivity } from '../../../../desktop/contracts.ts';
-import { activityIcon } from '../../ui/activity.ts';
+import { activityIcon } from './activity.ts';
 
 export function ActivityPanel(props: {
   readonly headingRef: RefObject<HTMLHeadingElement | null>;

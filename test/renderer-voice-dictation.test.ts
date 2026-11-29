@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { appendVoiceDraft } from '../src/renderer/src/ui/voice-dictation.ts';
+import { appendVoiceDraft } from '../src/renderer/src/features/voice/voice-dictation.ts';
 
 test('dictation appends each finished phrase to the editable message text', () => {
   assert.equal(appendVoiceDraft('', 'first segment'), 'first segment');
