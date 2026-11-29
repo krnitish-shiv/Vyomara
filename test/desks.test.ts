@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import test from 'node:test';
+import { loadConfig } from '../src/config/config.ts';
+import {
+  checkDeskCard, DESK_ROSTER, deskCatalog, deskFor, deskHelper, deskIds, deskName, DESKS, isDeskId, loadSkill, skillSummary,
+} from '../src/empire/desks/index.ts';
+import type { ActionToolPorts } from '../src/tools/actions/index.ts';
+import { createDefaultToolRegistry } from '../src/tools/default-tools.ts';
+
+const DATA = resolve(import.meta.dirname, '..', 'data', 'desks');
+
+test('the registry loads the five desks of padaav 1 from data/desks, in spec order', () => {
+  assert.deepEqual(deskIds, ['vishwa', 'khoj', 'sandesh', 'yatra', 'kavach']);
+  assert.deepEqual(DESKS.map(desk => desk.number), [1, 2, 3, 7, 10]);
+  assert.deepEqual(readdirSync(DATA).sort(), [...deskIds].sort(), 'every desk folder is registered');
+  for (const desk of DESKS) {
+    assert.ok(isDeskId(desk.id));
+    assert.equal(deskName(desk.id), desk.name);
+    assert.deepEqual(deskHelper(desk.id), { name: desk.name, gender: desk.gender });
+    assert.ok(desk.brief.startsWith(`You are ${desk.name}, `), desk.id);
+    assert.match(desk.brief, /You work for the assistant who handed you this task/u, `${desk.id} keeps the report paragraph`);
+    assert.ok(desk.brief.length <= 1_200, `${desk.id} brief stays within about 250 tokens`);
+  }
+  assert.equal(deskName('lipi'), undefined);
+  assert.ok(!isDeskId('__proto__'));
+});
+
+test('every desk tool exists in the default tool registry', () => {
+  const config = loadConfig({ VYOM_PROVIDER: 'placeholder', VYOM_ALLOWED_ROOTS: '["/tmp"]', VYOM_DATA_DIR: '/tmp/vyomara-test-unused' });
+  const ports = {
+    approval: { request: async () => true },
+    commandRunner: { run: async () => ({}) },
+    launcher: { openApplication: async () => {}, openUrl: async () => {} },
+    web: { searchHost: undefined, fetch: async () => ({}), search: async () => [], fetchRaw: async () => '' },
+    browser: { perform: async () => ({}) },
+    system: {},
+    usage: { usage: () => [] },
+  } as unknown as ActionToolPorts;
+  const ids = new Set(createDefaultToolRegistry(config, {
+    includeFilesystemTools: true,
+    actions: ports,
+    fileOperationApproval: { request: async () => true } as never,
+  }).modelTools().map(tool => tool.id));
+  for (const desk of DESKS) {
+    for (const tool of desk.tools) assert.ok(ids.has(tool), `${desk.id}: ${tool} is not a registered tool`);
+  }
+});
+
+test('the delegate roster keeps the old team order, with sandesh in lipi\'s place and vishwa off it', () => {
+  assert.deepEqual(DESK_ROSTER.map(entry => entry.id), ['khoj', 'yatra', 'kavach', 'sandesh']);
+  assert.deepEqual(DESK_ROSTER.find(entry => entry.id === 'sandesh')?.formerly, ['lipi']);
+  assert.ok(Object.isFrozen(DESK_ROSTER));
+});
+
+test('the catalog is one stable line per desk', () => {
+  const catalog = deskCatalog();
+  assert.equal(catalog.length, DESKS.length);
+  assert.deepEqual(deskCatalog(), catalog);
+  assert.ok(catalog.every(line => !line.includes('\n')));
+  assert.equal(catalog[0], `Vishwa (vishwa, Engineering): ${deskFor('vishwa')?.when}. Skills: coder, debugger, tester.`);
+});
+
+test('skills load on demand, and every listed skill has a SKILL.md', () => {
+  for (const desk of DESKS) {
+    assert.ok(desk.skills.length >= 2, desk.id);
+    for (const skill of desk.skills) {
+      assert.ok(existsSync(join(DATA, desk.id, 'skills', skill, 'SKILL.md')), `${desk.id}/${skill}`);
+      const body = loadSkill(desk.id, skill);
+      assert.match(body.split('\n')[0] ?? '', new RegExp(`^# ${skill} — \\S`, 'u'), `${desk.id}/${skill} starts with "# name — description"`);
+      assert.ok(skillSummary(desk.id, skill).startsWith(`${skill} — `));
+    }
+  }
+  assert.throws(() => loadSkill('khoj', 'coder'), /no skill/u);
+  assert.throws(() => loadSkill('nobody', 'web'), /Unknown desk/u);
+});
+
+test('a malformed desk card is refused with the reason', () => {
+  const good = { ...deskFor('khoj') };
+  assert.doesNotThrow(() => checkDeskCard(good));
+  assert.throws(() => checkDeskCard({ ...good, gender: 'other' }), /gender/u);
+  assert.throws(() => checkDeskCard({ ...good, tools: [...(good.tools ?? []), 'delegate'] }), /cannot delegate/u);
+  assert.throws(() => checkDeskCard({ ...good, brief: 'x'.repeat(2_000) }), /brief/u);
+  assert.throws(() => checkDeskCard({ ...good, when: 'two\nlines' }), /one line/u);
+  assert.throws(() => checkDeskCard({ ...good, skills: ['Web Search'] }), /skills/u);
+});

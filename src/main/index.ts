@@ -38,7 +38,7 @@ import { ShellCommandRunner } from '../connectors/shell/runner.ts';
 import { HttpWebClient } from '../connectors/web/client.ts';
 import { FullControlApproval } from '../desktop/full-control.ts';
 import { isSmallTalk } from '../agent/index.ts';
-import { teamMemberName } from '../agent/team.ts';
+import { deskHelper } from '../empire/desks/index.ts';
 import { registerTaskIpc } from './ipc/tasks.ts';
 import { registerSessionIpc } from './ipc/sessions.ts';
 import { registerMemoryIpc } from './ipc/memory.ts';
@@ -323,13 +323,13 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
           if (live && !live.spoke && activity.status === 'running') {
             live.spoke = true;
             live.lastSpokenAt = Date.now();
-            const line = acknowledgementFor(activity.toolId, activity.label, personaFor(assistant.persona).gender, teamMemberName);
+            const line = acknowledgementFor(activity.toolId, activity.label, personaFor(assistant.persona).gender, deskHelper);
             speaking.echo.noteSpoken(line);
             live.queue.enqueue(line);
           } else if (live && activity.status === 'running' && !live.queue.busy && Date.now() - live.lastSpokenAt > PROGRESS_SPACING_MS) {
             // A long job: a short spoken update instead of silence.
             live.lastSpokenAt = Date.now();
-            const line = progressLineFor(activity.toolId, activity.label, personaFor(assistant.persona).gender, teamMemberName);
+            const line = progressLineFor(activity.toolId, activity.label, personaFor(assistant.persona).gender, deskHelper);
             speaking.echo.noteSpoken(line);
             live.queue.enqueue(line);
           }

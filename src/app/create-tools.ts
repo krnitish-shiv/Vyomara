@@ -1,5 +1,6 @@
 /** The tool executor for a request: registry, policy and approvals. */
 import type { AppConfig } from '../config/config.ts';
+import { DESK_ROSTER } from '../empire/desks/index.ts';
 import type { MemoryPort } from '../storage/memory-store.ts';
 import type { DelegatePort } from '../tools/agent/delegate.ts';
 import type { ExplorePort } from '../tools/agent/explore.ts';
@@ -11,6 +12,8 @@ import type { RequestOptions } from './request.ts';
 import type { TwinAskPort } from '../tools/agent/twin-ask.ts';
 
 export function createTools(config: AppConfig, logger: Logger, memory: MemoryPort, options: RequestOptions, explore: ExplorePort = {}, delegate: DelegatePort = {}, twinAsk: TwinAskPort = {}): ToolExecutor {
+  // The desks are fixed per process; priming and every request get the same roster, so the delegate text never changes.
+  delegate.roster ??= DESK_ROSTER;
   return new ToolExecutor({
     registry: createDefaultToolRegistry(config, {
       explore,

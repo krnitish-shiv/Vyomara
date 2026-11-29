@@ -58,7 +58,6 @@ const ALLOWED_VIOLATIONS = new Set<string>([
   'src/engines/llm/placeholder.ts -> tools',
   'src/engines/llm/provider.ts -> tools',
   'src/renderer/src/features/activity/activity.ts -> diagnostics',
-  'src/tools/agent/delegate.ts -> agent',
   'src/types.ts -> diagnostics',
 ]);
 

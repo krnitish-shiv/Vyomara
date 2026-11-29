@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildSystemPrompt } from '../src/agent/prompt/system-prompt.ts';
 import { isPersonaId, PERSONAS, personaFor } from '../src/core/persona.ts';
-import { isTeamMemberId, TEAM, type TeamMemberId } from '../src/agent/team.ts';
+import { DESK_ROSTER, deskFor, isDeskId } from '../src/empire/desks/index.ts';
 import { parseFrontAppName, parseIdleSeconds, UsageSampler } from '../src/connectors/mac/usage-sampler.ts';
 import { SqliteStore } from '../src/storage/sqlite-store.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
@@ -16,15 +16,17 @@ const environment = { date: '2026-11-15', osRelease: 'test', home: '/Users/test'
 
 test('only the twins are personas; the specialists are the inner team', () => {
   assert.deepEqual(Object.keys(PERSONAS), ['vyom', 'vyomara']);
-  for (const id of ['kavach', 'yatra', 'khoj', 'lipi']) {
+  for (const id of ['vishwa', 'kavach', 'yatra', 'khoj', 'sandesh']) {
     assert.ok(!isPersonaId(id), `${id} is not user-facing`);
-    assert.ok(isTeamMemberId(id));
-    assert.ok(TEAM[id as TeamMemberId].brief.length > 100);
-    assert.ok(TEAM[id as TeamMemberId].tools.size > 0);
-    assert.ok(!TEAM[id as TeamMemberId].tools.has('delegate'), 'members cannot delegate further');
+    assert.ok(isDeskId(id));
+    const desk = deskFor(id);
+    assert.ok(desk && desk.brief.length > 100);
+    assert.ok(desk.tools.length > 0);
+    assert.ok(!desk.tools.includes('delegate'), 'desks cannot delegate further');
   }
   assert.ok(!isPersonaId('toString'));
-  assert.ok(!isTeamMemberId('constructor'));
+  assert.ok(!isDeskId('constructor'));
+  assert.ok(!isDeskId('lipi'), 'lipi is now the sandesh desk');
   assert.equal(personaFor(undefined).id, 'vyom');
 });
 
@@ -41,8 +43,10 @@ test('the twin knows their twin and the user\'s character reaches the turn conte
   assert.match(system, /Vyom \(male\) and Vyomara \(female\)/);
   assert.doesNotMatch(system, /Call me boss/, 'the character stays out of the cached system prompt');
   assert.doesNotMatch(system, /inner team/, 'no team guidance without the delegate tool');
-  const withTeam = buildSystemPrompt(environment, [{ id: 'delegate', description: 'd', parameters: { type: 'object', properties: {}, additionalProperties: false } }], { persona: 'vyom' });
-  assert.match(withTeam, /inner team[\s\S]*Khoj \(khoj\)[\s\S]*Lipi \(lipi\)/);
+  const delegateTool = [{ id: 'delegate', description: 'd', parameters: { type: 'object' as const, properties: {}, additionalProperties: false as const } }];
+  const withTeam = buildSystemPrompt(environment, delegateTool, { persona: 'vyom', team: DESK_ROSTER });
+  assert.match(withTeam, /inner team[\s\S]*Khoj \(khoj\)[\s\S]*Sandesh \(sandesh\)/);
+  assert.doesNotMatch(withTeam, /Vishwa/, 'the twin does coding work itself; Vishwa is not on the delegate roster yet');
 });
 
 test('the usage sampler parses macOS probes and nudges once per threshold', () => {

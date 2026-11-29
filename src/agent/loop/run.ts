@@ -278,7 +278,7 @@ async function runAgentTask(
       const attempt = (callCounts.get(signature) ?? 0) + 1;
       callCounts.set(signature, attempt);
       const context = task.context(toolCallId, attempt);
-      const label = describeToolCall(call.toolId, call.arguments);
+      const label = describeToolCall(call.toolId, call.arguments, options.team);
       logger.emit({
         event: 'tool.requested',
         ...context,

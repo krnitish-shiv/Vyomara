@@ -1,5 +1,4 @@
-/** Read-only explorer and inner team member runs (padaav 1 moves these to desks). */
-import { TEAM, type TeamMemberId } from './team.ts';
+/** The read-only explorer run. Desk runs live in empire/desks/run.ts. */
 import { Session } from '../session/session.ts';
 import { runAgent } from './loop/run.ts';
 import type { AgentOptions } from './loop/types.ts';
@@ -20,7 +19,7 @@ const EXPLORE_BRIEF = 'You are a read-only research helper for another assistant
 export async function runExplorer(
   task: string,
   signal: AbortSignal,
-  options: Pick<AgentOptions, 'provider' | 'tools' | 'config' | 'logger' | 'persona' | 'character' | 'environment' | 'onToolActivity'>,
+  options: Pick<AgentOptions, 'provider' | 'tools' | 'config' | 'logger' | 'persona' | 'character' | 'environment' | 'onToolActivity' | 'team'>,
 ): Promise<string> {
   const config = { ...options.config, maxAgentIterations: Math.min(options.config.maxAgentIterations, 16), maxToolCalls: Math.min(options.config.maxToolCalls, 30) };
   const report = await runAgent(`${EXPLORE_BRIEF}\n\nTask: ${task}`, signal, {
@@ -33,39 +32,10 @@ export async function runExplorer(
     ...(options.persona ? { persona: options.persona } : {}),
     // The twin's character is part of the system prompt: keep it so the cached prefix matches.
     ...(options.character ? { character: options.character } : {}),
+    // The roster is named in the system prompt too: keep it for the same reason.
+    ...(options.team ? { team: options.team } : {}),
     ...(options.environment ? { environment: options.environment } : {}),
     ...(options.onToolActivity ? { onToolActivity: activity => options.onToolActivity?.({ ...activity, label: `Explorer: ${activity.label}` }) } : {}),
-  });
-  return stripAppFooters(report).slice(0, 8_000);
-}
-
-/**
- * Run a member of the twins' inner team on a standalone task, in its own
- * context, and return its report. The member keeps the twin's system prompt
- * and tool list (so the cached prefix holds); its role comes in the first
- * message and its whitelist is enforced. Effects still ask the user.
- */
-export async function runTeamMember(
-  memberId: TeamMemberId,
-  task: string,
-  signal: AbortSignal,
-  options: Pick<AgentOptions, 'provider' | 'tools' | 'config' | 'logger' | 'persona' | 'character' | 'environment' | 'onToolActivity' | 'memory'>,
-): Promise<string> {
-  const member = TEAM[memberId];
-  const config = { ...options.config, maxAgentIterations: Math.min(options.config.maxAgentIterations, 20), maxToolCalls: Math.min(options.config.maxToolCalls, 40) };
-  const report = await runAgent(`${member.brief}\n\nTask: ${task}`, signal, {
-    provider: options.provider,
-    tools: options.tools,
-    config,
-    session: new Session(),
-    logger: options.logger,
-    allowedTools: member.tools,
-    helperRole: `${member.name}, the ${member.role} specialist`,
-    ...(options.persona ? { persona: options.persona } : {}),
-    ...(options.character ? { character: options.character } : {}),
-    ...(options.memory ? { memory: options.memory } : {}),
-    ...(options.environment ? { environment: options.environment } : {}),
-    ...(options.onToolActivity ? { onToolActivity: activity => options.onToolActivity?.({ ...activity, label: `${member.name}: ${activity.label}` }) } : {}),
   });
   return stripAppFooters(report).slice(0, 8_000);
 }

@@ -1,9 +1,10 @@
 /** One request end to end: talker or worker, tools, ledger, saved history; and priming. */
-import { primeAgent, runAgent, runExplorer, runTeamMember, type ToolActivity } from '../agent/index.ts';
+import { primeAgent, runAgent, runExplorer, type ToolActivity } from '../agent/index.ts';
 import type { AppConfig } from '../config/config.ts';
 import type { PersonaId } from '../core/persona.ts';
 import type { FileOperationApprovalPort } from '../desktop/contracts.ts';
 import { withPersistentAudit } from '../diagnostics/persistent-logger.ts';
+import { DESK_ROSTER, deskFor, runDesk } from '../empire/desks/index.ts';
 import { outcomeFor } from '../empire/ledger/index.ts';
 import { Session } from '../session/session.ts';
 import { openTwinMemory } from '../empire/memory/twin-memory.ts';
@@ -66,6 +67,7 @@ export async function primeModel(config: AppConfig, logger: Logger, signal: Abor
     ...(options.persona ? { persona: options.persona } : {}),
     ...(options.character ? { character: options.character } : {}),
     identity: renderIdentity(loadIdentity(options.persona ?? DEFAULT_PERSONA, options.twinDataFolder)),
+    team: DESK_ROSTER,
     memory,
   });
   } finally {
@@ -118,6 +120,7 @@ export async function runRequest(
       logger: taskLogger,
       ...(options.persona ? { persona: options.persona } : {}),
       ...(options.character ? { character: options.character } : {}),
+      team: DESK_ROSTER,
       ...(options.onToolActivity ? { onToolActivity: options.onToolActivity } : {}),
     };
     explore.run = (task, signal) => runExplorer(task, signal, helperOptions);
@@ -129,7 +132,11 @@ export async function runRequest(
       signal: askSignal,
       ...(options.twinDataFolder ? { twinDataFolder: options.twinDataFolder } : {}),
     });
-    delegate.run = (member, task, signal) => runTeamMember(member, task, signal, { ...helperOptions, memory });
+    delegate.run = (deskId, task, signal) => {
+      const desk = deskFor(deskId);
+      if (!desk) throw new Error(`Unknown desk: ${deskId}`);
+      return runDesk(desk, task, signal, { ...helperOptions, memory });
+    };
 
     let response: string | undefined;
     let requestError: unknown;
@@ -155,6 +162,7 @@ export async function runRequest(
         ...(options.persona ? { persona: options.persona } : {}),
         ...(options.character ? { character: options.character } : {}),
         identity: renderIdentity(loadIdentity(options.persona ?? DEFAULT_PERSONA, options.twinDataFolder)),
+        team: DESK_ROSTER,
         ...(options.devanagariVoice ? { devanagariVoice: true } : {}),
         memory,
       });

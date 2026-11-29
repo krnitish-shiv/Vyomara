@@ -1,7 +1,7 @@
 /**
  * The twins. Vyom (male) and Vyomara (female) are the only assistants the
  * user talks to; specialists work behind them as an inner team they delegate
- * to (src/agent/team.ts, ADR-0029). The persona sets the name, the
+ * to (the desks in data/desks, src/empire/desks; ADR-0029). The persona sets the name, the
  * grammatical gender used in Hindi/Hinglish replies, and the speaking voice.
  */
 export type PersonaId = 'vyom' | 'vyomara';

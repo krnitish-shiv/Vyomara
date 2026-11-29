@@ -15,24 +15,24 @@ export function requestAcknowledgement(smallTalk: boolean): string | undefined {
   return smallTalk ? undefined : REQUEST_ACKNOWLEDGEMENT;
 }
 
-/** Looks up a helper's display name by id (e.g. "khoj" → "Khoj"); undefined when unknown. */
-export type HelperName = (id: string) => string | undefined;
+/** Looks up a desk by id (e.g. "khoj" → Khoj, male); undefined when unknown. */
+export type HelperLookup = (id: string) => { readonly name: string; readonly gender: 'male' | 'female' } | undefined;
 
 /**
  * `label` is the tool activity label, e.g. "Handing to Khoj: …" for delegate.
- * `helperName` comes from the caller so this file stays free of agent code.
+ * `helper` comes from the caller (the desk registry) so this file stays free of empire code.
  */
 export function acknowledgementFor(
   toolId: string,
   label: string,
   gender: 'male' | 'female',
-  helperName: HelperName = () => undefined,
+  helper: HelperLookup = () => undefined,
 ): string {
   const verb = gender === 'female' ? 'rahi' : 'raha';
   switch (toolId) {
     case 'delegate': {
       const id = /^Handing to (\w+)/u.exec(label)?.[1]?.toLowerCase();
-      const name = id ? helperName(id) : undefined;
+      const name = id ? helper(id)?.name : undefined;
       return name ? `${name} ko de ${verb} hoon.` : `Team ko de ${verb} hoon.`;
     }
     case 'web_search':
@@ -81,16 +81,11 @@ export function progressLineFor(
   toolId: string,
   label: string,
   gender: 'male' | 'female',
-  helperName: HelperName = () => undefined,
+  helper: HelperLookup = () => undefined,
 ): string {
   const doing = DOING[toolId] ?? 'kaam kar';
   const member = /^(\w+): /u.exec(label)?.[1];
-  if (member && helperName(member.toLowerCase())) {
-    const memberGender = TEAM_GENDER[member.toLowerCase()] ?? 'male';
-    return `${member} abhi ${doing} ${memberGender === 'female' ? 'rahi' : 'raha'} hai.`;
-  }
+  const desk = member ? helper(member.toLowerCase()) : undefined;
+  if (member && desk) return `${member} abhi ${doing} ${desk.gender === 'female' ? 'rahi' : 'raha'} hai.`;
   return `Abhi ${doing} ${gender === 'female' ? 'rahi' : 'raha'} hoon.`;
 }
-
-/** The team members' grammatical gender, for "Yatra … rahi hai". */
-const TEAM_GENDER: Readonly<Record<string, 'male' | 'female'>> = { khoj: 'male', yatra: 'female', kavach: 'male', lipi: 'female' };

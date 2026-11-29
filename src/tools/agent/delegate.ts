@@ -1,20 +1,43 @@
 import { ToolFailure, type Tool, type ToolRegistry } from '../contracts.ts';
-import { isTeamMemberId, TEAM, TEAM_IDS, type TeamMemberId } from '../../agent/team.ts';
 
-/** Filled in per request with a runner for the inner team (see runTeamMember). */
-export interface DelegatePort {
-  run?: (member: TeamMemberId, task: string, signal: AbortSignal) => Promise<string>;
+/** One desk the twin may hand work to (the app fills these from data/desks). */
+export interface DeskRosterEntry {
+  readonly id: string;
+  readonly name: string;
+  /** One line for the twin: when to hand work to this desk. */
+  readonly when: string;
+  /** Old member ids that now mean this desk (e.g. "lipi" → sandesh). */
+  readonly formerly?: readonly string[];
 }
 
-interface Input { readonly member: TeamMemberId; readonly task: string }
+/**
+ * Filled in by the app: the roster (fixed per process, so the tool text never
+ * changes between requests) and, per request, a runner for a desk.
+ */
+export interface DelegatePort {
+  roster?: readonly DeskRosterEntry[];
+  run?: (deskId: string, task: string, signal: AbortSignal) => Promise<string>;
+}
+
+interface Input { readonly member: string; readonly task: string }
+
+/** The roster entry a model-written member names: id or old id, any case ("Lipi" → sandesh). */
+export function findRosterEntry(roster: readonly DeskRosterEntry[] | undefined, member: unknown): DeskRosterEntry | undefined {
+  if (typeof member !== 'string') return undefined;
+  const key = member.trim().toLowerCase();
+  return roster?.find(entry => entry.id === key || entry.formerly?.includes(key));
+}
 
 /**
- * `delegate` hands a self-contained task to a member of the twins' inner team.
- * The member works in its own context with its own tool whitelist (effects
- * still need the user's approval) and returns a report for the twin to pass on.
+ * `delegate` hands a self-contained task to one of the twins' desks. The desk
+ * works in its own context with its own tool whitelist (effects still need
+ * the user's approval) and returns a report for the twin to pass on.
  */
 export function registerDelegateTool(registry: ToolRegistry, port: DelegatePort): void {
-  const roster = TEAM_IDS.map(id => `${id} (${TEAM[id].when})`).join('; ');
+  // Read once: the description and schema must stay byte-identical for the whole process.
+  const team = port.roster ?? [];
+  const ids = team.map(entry => entry.id);
+  const roster = team.map(entry => `${entry.id} (${entry.when})`).join('; ');
   const tool: Tool<Input, Record<string, unknown>> = {
     id: 'delegate',
     effect: 'read',
@@ -23,26 +46,28 @@ export function registerDelegateTool(registry: ToolRegistry, port: DelegatePort)
     parameters: {
       type: 'object',
       properties: {
-        member: { type: 'string', pattern: `^(?:${TEAM_IDS.join('|')})$`, description: `Who takes the task: ${TEAM_IDS.join(', ')}.`, maxLength: 16 },
+        member: { type: 'string', pattern: `^(?:${ids.join('|')})$`, description: `Who takes the task: ${ids.join(', ')}.`, maxLength: 16 },
         task: { type: 'string', description: 'The complete, standalone task with all details and what to report.', maxLength: 3_000 },
       },
       required: ['member', 'task'],
       additionalProperties: false,
     },
-    // Models sometimes write the name as shown ("Khoj"); accept any case.
-    normalizeInput: value => typeof value === 'object' && value !== null && typeof (value as { member?: unknown }).member === 'string'
-      ? { ...value, member: (value as { member: string }).member.trim().toLowerCase() }
-      : value,
+    // Models sometimes write the name as shown ("Khoj") or an old member id ("lipi"); accept both.
+    normalizeInput: value => {
+      if (typeof value !== 'object' || value === null || typeof (value as { member?: unknown }).member !== 'string') return value;
+      const member = (value as { member: string }).member;
+      return { ...value, member: findRosterEntry(team, member)?.id ?? member.trim().toLowerCase() };
+    },
     validateInput: (value): value is Input => typeof value === 'object' && value !== null
-      && isTeamMemberId((value as { member?: unknown }).member)
+      && ids.includes((value as { member?: unknown }).member as string)
       && typeof (value as { task?: unknown }).task === 'string' && (value as { task: string }).task.trim().length >= 10
       && Object.keys(value).every(key => key === 'member' || key === 'task'),
-    inputError: () => `member must be one of ${TEAM_IDS.join(', ')}, and task a complete request of at least a few words.`,
+    inputError: () => `member must be one of ${ids.join(', ')}, and task a complete request of at least a few words.`,
     validateOutput: (value): value is Record<string, unknown> => typeof value === 'object' && value !== null,
     async run(input, signal) {
       if (!port.run) throw new ToolFailure('The inner team is not available here; do the task yourself with your own tools.', 'unsupported-operation');
       const report = await port.run(input.member, input.task.trim(), signal);
-      return { member: TEAM[input.member].name, report };
+      return { member: findRosterEntry(team, input.member)?.name ?? input.member, report };
     },
   };
   registry.register(tool);

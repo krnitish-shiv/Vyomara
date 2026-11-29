@@ -1,6 +1,6 @@
 /** Short human labels for tool calls ("Reading cart.js"). */
 import { homedir } from 'node:os';
-import { isTeamMemberId, TEAM, type TeamMemberId } from './team.ts';
+import { findRosterEntry, type DeskRosterEntry } from '../tools/agent/delegate.ts';
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -21,7 +21,7 @@ export function clip(text: string, max = 80): string {
 }
 
 /** Human-readable label for a tool call, e.g. "Reading ~/Projects/app/src/index.ts". */
-export function describeToolCall(toolId: string, args: Readonly<Record<string, unknown>>): string {
+export function describeToolCall(toolId: string, args: Readonly<Record<string, unknown>>, team?: readonly DeskRosterEntry[]): string {
   switch (toolId) {
     case 'read_file': {
       const range = typeof args.offset === 'number' ? ` (from line ${args.offset})` : '';
@@ -69,7 +69,7 @@ export function describeToolCall(toolId: string, args: Readonly<Record<string, u
     case 'explore':
       return `Asking a helper: ${clip(String(args.task ?? ''), 60)}`;
     case 'delegate': {
-      const member = isTeamMemberId(String(args.member ?? '').toLowerCase()) ? TEAM[String(args.member).toLowerCase() as TeamMemberId].name : 'the team';
+      const member = findRosterEntry(team, args.member)?.name ?? 'the team';
       return `Handing to ${member}: ${clip(String(args.task ?? ''), 60)}`;
     }
     case 'command_output':

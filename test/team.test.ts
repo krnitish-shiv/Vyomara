@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { describeToolCall, runAgent, runTeamMember, type ToolActivity } from '../src/agent/index.ts';
+import { describeToolCall, runAgent, type ToolActivity } from '../src/agent/index.ts';
+import { DESK_ROSTER, deskFor, runDesk } from '../src/empire/desks/index.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
 import type { ModelProvider } from '../src/engines/llm/index.ts';
@@ -26,7 +27,7 @@ function recordingTool(id: string, calls: string[]): Parameters<ToolRegistry['re
   };
 }
 
-test('a team member works with its own whitelist, labels its activity, and reports back', async () => {
+test('a desk works with its own whitelist, labels its activity, and reports back', async () => {
   const calls: string[] = [];
   const registry = new ToolRegistry();
   registry.register(recordingTool('web_search', calls));
@@ -44,7 +45,9 @@ test('a team member works with its own whitelist, labels its activity, and repor
     },
   };
   const activity: ToolActivity[] = [];
-  const report = await runTeamMember('yatra', 'Plan 3 days in Goa in December for two, budget 30k.', AbortSignal.timeout(5_000), {
+  const yatra = deskFor('yatra');
+  assert.ok(yatra);
+  const report = await runDesk(yatra, 'Plan 3 days in Goa in December for two, budget 30k.', AbortSignal.timeout(5_000), {
     provider, tools, config, logger, environment, persona: 'vyomara', onToolActivity: item => activity.push(item),
   });
   assert.equal(report, 'Goa is warm in December (sources: a, b).');
@@ -58,7 +61,8 @@ test('the twin hands a task to the team through delegate and gets the report', a
   const registry = new ToolRegistry();
   const handed: string[] = [];
   const port: DelegatePort = {
-    async run(member, task) { handed.push(`${member}:${task}`); return 'Three sources agree: Node 24 is the current LTS.'; },
+    roster: DESK_ROSTER,
+    async run(deskId, task) { handed.push(`${deskId}:${task}`); return 'Three sources agree: Node 24 is the current LTS.'; },
   };
   registerDelegateTool(registry, port);
   const tools = new ToolExecutor({ registry, policy: new PolicyGateway(), config, logger });
@@ -73,22 +77,50 @@ test('the twin hands a task to the team through delegate and gets the report', a
       return { kind: 'final', text: 'Khoj ne check kiya: Node 24 LTS hai.' };
     },
   };
-  const reply = await runAgent('Node ka latest LTS kaunsa hai?', AbortSignal.timeout(5_000), { provider, tools, config, session: new Session(), logger, environment });
+  const activity: ToolActivity[] = [];
+  const reply = await runAgent('Node ka latest LTS kaunsa hai?', AbortSignal.timeout(5_000), {
+    provider, tools, config, session: new Session(), logger, environment, team: DESK_ROSTER, onToolActivity: item => activity.push(item),
+  });
   assert.match(reply, /Node 24 LTS/u);
   assert.deepEqual(handed, ['khoj:Find the current Node.js LTS version, with sources.'], 'member name is accepted in any case');
   assert.match(JSON.stringify(seen[1]), /Three sources agree/u);
+  assert.ok(activity.some(item => item.label.startsWith('Handing to Khoj: ')));
+});
+
+test('an old member id reaches its desk: lipi is now sandesh', async () => {
+  const registry = new ToolRegistry();
+  const handed: string[] = [];
+  registerDelegateTool(registry, { roster: DESK_ROSTER, async run(deskId) { handed.push(deskId); return 'Draft: …'; } });
+  const tools = new ToolExecutor({ registry, policy: new PolicyGateway(), config, logger });
+  let step = 0;
+  const provider: ModelProvider = {
+    id: 'scripted',
+    async complete() {
+      step += 1;
+      if (step === 1) return { kind: 'tool-calls', calls: [{ toolId: 'delegate', arguments: { member: 'Lipi', task: 'Draft a short leave email to my manager.' } }] };
+      return { kind: 'final', text: 'Draft ready.' };
+    },
+  };
+  await runAgent('leave email likh do', AbortSignal.timeout(5_000), { provider, tools, config, session: new Session(), logger, environment, team: DESK_ROSTER });
+  assert.deepEqual(handed, ['sandesh']);
+  const tool = registry.get('delegate');
+  assert.ok(tool?.normalizeInput);
+  assert.deepEqual(tool.normalizeInput({ member: ' LIPI ', task: 'x' }), { member: 'sandesh', task: 'x' });
+  assert.deepEqual(tool.normalizeInput({ member: 'Yatra', task: 'x' }), { member: 'yatra', task: 'x' });
 });
 
 test('delegate refuses unknown members and short tasks, and labels the hand-off', async () => {
   const registry = new ToolRegistry();
-  registerDelegateTool(registry, {});
+  registerDelegateTool(registry, { roster: DESK_ROSTER });
   const tool = registry.get('delegate');
   assert.ok(tool);
   assert.equal(tool.validateInput({ member: 'stonic', task: 'Do something useful please.' }), false);
   assert.equal(tool.validateInput({ member: 'khoj', task: 'hi' }), false);
   assert.equal(tool.validateInput({ member: 'khoj', task: 'Find the Node LTS version.', extra: 1 }), false);
   await assert.rejects(tool.run({ member: 'khoj', task: 'Find the Node LTS version.' }, AbortSignal.timeout(1_000)), /not available here/u);
-  assert.equal(describeToolCall('delegate', { member: 'Lipi', task: 'Draft a leave email to my manager' }), 'Handing to Lipi: Draft a leave email to my manager');
+  assert.equal(tool.validateInput({ member: 'vishwa', task: 'Fix the failing cart test.' }), false, 'Vishwa is not on the delegate roster yet');
+  assert.equal(describeToolCall('delegate', { member: 'Lipi', task: 'Draft a leave email to my manager' }, DESK_ROSTER), 'Handing to Sandesh: Draft a leave email to my manager');
+  assert.equal(describeToolCall('delegate', { member: 'khoj', task: 'x' }), 'Handing to the team: x', 'no roster, no names');
   assert.match(tool.description, /khoj \(questions that need looking things up/u);
 });
 

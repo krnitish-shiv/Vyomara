@@ -5,6 +5,7 @@ import type { PersonaId } from '../../core/persona.ts';
 import type { ModelProvider } from '../../engines/llm/index.ts';
 import { Session } from '../../session/session.ts';
 import type { MemoryPort } from '../../storage/memory-store.ts';
+import type { DeskRosterEntry } from '../../tools/agent/delegate.ts';
 import type { PlanStep } from '../../tools/agent/plan.ts';
 import { ToolExecutor } from '../../tools/executor.ts';
 import type { Logger } from '../../types.ts';
@@ -64,6 +65,12 @@ export interface AgentOptions {
   readonly devanagariVoice?: boolean;
   /** Lasting facts from earlier conversations, shown in the system prompt. */
   readonly memory?: MemoryPort;
+  /**
+   * The desks the twin may delegate to (from data/desks, fixed per process).
+   * Named in the system prompt when the delegate tool is present; pass the
+   * same roster to every run so the cached prompt prefix holds.
+   */
+  readonly team?: readonly DeskRosterEntry[];
   /** Overrides environment discovery (used by tests). */
   readonly environment?: AgentEnvironment;
 }

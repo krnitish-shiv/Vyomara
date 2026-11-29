@@ -18,7 +18,7 @@ const INSTRUCTIONS_RECENT_TURNS = 8;
 export async function prepareTurn(
   prompt: string,
   signal: AbortSignal,
-  options: Pick<AgentOptions, 'provider' | 'tools' | 'config' | 'session' | 'persona' | 'character' | 'identity' | 'memory' | 'environment'>,
+  options: Pick<AgentOptions, 'provider' | 'tools' | 'config' | 'session' | 'persona' | 'character' | 'identity' | 'memory' | 'environment' | 'team'>,
 ): Promise<{
   readonly toolCapable: boolean;
   readonly modelTools: readonly ModelToolDefinition[];
@@ -41,6 +41,7 @@ export async function prepareTurn(
     chatOnly: !toolCapable,
     ...(options.persona ? { persona: options.persona } : {}),
     ...(options.character ? { character: options.character } : {}),
+    ...(options.team ? { team: options.team } : {}),
   });
   // Project instructions are long: send them once per project, and again once they left the recent turns.
   const project = detected.activeProject;
@@ -66,7 +67,7 @@ export async function prepareTurn(
  */
 export async function primeAgent(
   signal: AbortSignal,
-  options: Pick<AgentOptions, 'provider' | 'tools' | 'config' | 'session' | 'persona' | 'character' | 'identity' | 'memory' | 'environment'>,
+  options: Pick<AgentOptions, 'provider' | 'tools' | 'config' | 'session' | 'persona' | 'character' | 'identity' | 'memory' | 'environment' | 'team'>,
 ): Promise<void> {
   if (!options.provider.prime) return;
   const { modelTools, system } = await prepareTurn('', signal, options);

@@ -10,4 +10,4 @@ export { isMostlyDevanagari, isRomanHinglish } from './nudges/language.ts';
 export { asksForBrowser, asksForCurrentInfo, claimsNoWebAccess, offersToLookItUp } from './nudges/lookup.ts';
 export { announcesNextStep, isUnfinishedPlan } from './nudges/plan.ts';
 export { isSmallTalk, missingLookup } from './nudges/small-talk.ts';
-export { EXPLORE_TOOLS, runExplorer, runTeamMember } from './subagents.ts';
+export { EXPLORE_TOOLS, runExplorer } from './subagents.ts';

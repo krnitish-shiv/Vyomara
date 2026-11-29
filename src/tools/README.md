@@ -9,5 +9,5 @@ Tool contracts (`contracts.ts`), the registry, the executor, the effect policy a
 - `git/`, `mcp/`, `system/`, `problems/`, `vscode/`
 - `agent/` (plan, memory, explore, delegate: tools the agent uses on itself)
 
-Import a group only through its `index.ts`. May import layers 0–1; `agent/delegate.ts → agent` is allow-listed until padaav 1.
+Import a group only through its `index.ts`. May import layers 0–1. `agent/delegate.ts` knows no desks: the app fills `DelegatePort.roster` (from `empire/desks`) and `run`.
 Known cycle: `actions/validation.ts` ↔ `web/register.ts` (functions only, safe at runtime); it goes away when URL checks move to one place.

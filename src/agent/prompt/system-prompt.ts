@@ -4,8 +4,8 @@ import { homedir, release } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import type { SessionMessage } from '../../session/session.ts';
 import { personaFor, type PersonaId } from '../../core/persona.ts';
-import { TEAM, TEAM_IDS } from '../team.ts';
 import type { ModelToolDefinition } from '../../tools/contracts.ts';
+import type { DeskRosterEntry } from '../../tools/agent/delegate.ts';
 
 export interface AgentEnvironment {
   readonly date: string;
@@ -211,7 +211,7 @@ export function detectEnvironment(messages: readonly SessionMessage[]): AgentEnv
 export function buildSystemPrompt(
   environment: AgentEnvironment,
   tools: readonly ModelToolDefinition[],
-  options: { readonly chatOnly?: boolean; readonly persona?: PersonaId; readonly character?: string } = {},
+  options: { readonly chatOnly?: boolean; readonly persona?: PersonaId; readonly character?: string; readonly team?: readonly DeskRosterEntry[] } = {},
 ): string {
   // Which twin is speaking, and their character, travel in each turn's context
   // (buildTurnContext), so both twins share one cached system prompt and
@@ -219,6 +219,7 @@ export function buildSystemPrompt(
   void options.persona;
   void options.character;
   const has = (id: string): boolean => tools.some(tool => tool.id === id);
+  const team = options.team ?? [];
   const canEdit = has('edit_file');
   const canRun = has('run_command');
   const canOpen = has('open_application') || has('open_url');
@@ -252,7 +253,7 @@ ${projects}
 - Never guess a path and give up. If a path is not found, search for the name with find_files (omit path to search the whole Mac) and continue with the real location.
 - ${has('explore') ? 'For broad questions that need many searches across a codebase ("how does auth work here?", "find everything that touches the cart"), call explore with a clear task and the project path: a helper does the searching and reports back with path:line references. Then read only the files you need. ' : ''}Explore efficiently: directory_tree on the project root for structure, search_text to find code (definitions, usages, error messages), find_files for file names, read_file for contents. A function, class, or variable name is not a file name: find it with search_text (e.g. pattern "cartTotal"), never by guessing "cartTotal.js".
 - Questions about code ("is there a bug in X?", "what does Y do?") need the code: read it before answering, even when the user asks you not to change anything. Read the README and package manifest when you need an overview. You may call several read-only tools at once.
-${has('delegate') ? `- You have an inner team you can hand work to with delegate: ${TEAM_IDS.map(id => `${TEAM[id].name} (${id}) for ${TEAM[id].when}`).join('; ')}. Delegate when a task clearly fits a specialist and takes several steps; answer quick things and coding work yourself. Give the member a complete, standalone task with every detail the user gave. The user never talks to the team: tell them briefly who is on it ("Khoj ko research de diya"), then pass the report on in your own words and voice.
+${has('delegate') && team.length > 0 ? `- You have an inner team you can hand work to with delegate: ${team.map(entry => `${entry.name} (${entry.id}) for ${entry.when}`).join('; ')}. Delegate when a task clearly fits a specialist and takes several steps; answer quick things and coding work yourself. Give the member a complete, standalone task with every detail the user gave. The user never talks to the team: tell them briefly who is on it ("Khoj ko research de diya"), then pass the report on in your own words and voice.
 ` : ''}- For a task with three or more steps, first call update_plan with a short checklist, then update it as steps finish (mark the current step "[>]"). Skip the plan for quick questions.
 - Work step by step until the task is fully done. Do not stop to ask for permission for read-only steps. Never end your turn by announcing what you will do next ("Let me search…"): either call the tool now or give your final answer.`,
   ];
