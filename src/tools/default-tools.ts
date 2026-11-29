@@ -12,6 +12,7 @@ import { registerGitTools } from './git/index.ts';
 import { registerProblemsTool } from './problems/index.ts';
 import { registerExploreTool, type ExplorePort } from './agent/explore.ts';
 import { registerDelegateTool, type DelegatePort } from './agent/delegate.ts';
+import { registerTwinAskTool, type TwinAskPort } from './agent/twin-ask.ts';
 import { registerMcpTools } from './mcp/index.ts';
 import { registerSystemTool } from './system/index.ts';
 import { registerVscodeTool } from './vscode/index.ts';
@@ -30,6 +31,8 @@ export interface ToolRegistryOptions {
   readonly explore?: ExplorePort;
   /** Enables delegate: the twins' inner team; `run` is filled in once the request's provider exists. */
   readonly delegate?: DelegatePort;
+  /** Enables ask_twin (the quiet ask); `ask` is filled in once the request's provider exists. */
+  readonly twinAsk?: TwinAskPort;
 }
 
 export function createDefaultToolRegistry(
@@ -53,6 +56,7 @@ export function createDefaultToolRegistry(
     if (options.actions.system) registerSystemTool(registry, options.actions.system, options.actions.approval);
   }
   if (options.delegate) registerDelegateTool(registry, options.delegate);
+  if (options.twinAsk) registerTwinAskTool(registry, options.twinAsk);
   // Clock, calculator, units, dates, and Mac status always; weather, rates, and versions with web access.
   registerUtilityTools(registry, options.actions);
   // MCP tools last, in whatever room the tool limit leaves.

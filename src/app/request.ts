@@ -8,6 +8,8 @@ import { outcomeFor } from '../empire/ledger/index.ts';
 import { Session } from '../session/session.ts';
 import { openTwinMemory } from '../empire/memory/twin-memory.ts';
 import { loadIdentity, renderIdentity } from '../empire/twins/index.ts';
+import type { TwinAskPort } from '../tools/agent/twin-ask.ts';
+import { askTwin } from './twin-ask.ts';
 import { DEFAULT_PERSONA } from '../core/persona.ts';
 import { SqliteStore } from '../storage/sqlite-store.ts';
 import type { ActionToolPorts } from '../tools/actions/index.ts';
@@ -58,7 +60,7 @@ export async function primeModel(config: AppConfig, logger: Logger, signal: Abor
   try {
   await primeAgent(signal, {
     provider: createProvider(config),
-    tools: createTools(config, logger, memory, options),
+    tools: createTools(config, logger, memory, options, {}, {}, {}),
     config,
     session: new Session(),
     ...(options.persona ? { persona: options.persona } : {}),
@@ -89,6 +91,7 @@ export async function runRequest(
     const twinMemory = openTwinMemory(config.dataDirectory, options.persona ?? DEFAULT_PERSONA, prompt);
     closeMemory = twinMemory.close;
     const memory = twinMemory.memory;
+    const twinAsk: TwinAskPort = {};
     const explore: ExplorePort = {};
     const delegate: DelegatePort = {};
     const ledger = openLedger(config, {
@@ -106,7 +109,7 @@ export async function runRequest(
       }
       : undefined;
     options = { ...options, ...(onToolActivity ? { onToolActivity } : {}) };
-    const tools = createTools(config, taskLogger, memory, options, explore, delegate);
+    const tools = createTools(config, taskLogger, memory, options, explore, delegate, twinAsk);
     const provider = createProvider(config);
     const helperOptions = {
       provider,
@@ -118,6 +121,14 @@ export async function runRequest(
       ...(options.onToolActivity ? { onToolActivity: options.onToolActivity } : {}),
     };
     explore.run = (task, signal) => runExplorer(task, signal, helperOptions);
+    twinAsk.ask = (question, askSignal) => askTwin({
+      provider,
+      store: twinMemory.store,
+      asker: options.persona ?? DEFAULT_PERSONA,
+      question,
+      signal: askSignal,
+      ...(options.twinDataFolder ? { twinDataFolder: options.twinDataFolder } : {}),
+    });
     delegate.run = (member, task, signal) => runTeamMember(member, task, signal, { ...helperOptions, memory });
 
     let response: string | undefined;

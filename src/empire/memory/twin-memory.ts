@@ -103,12 +103,12 @@ export class TwinMemory implements MemoryPort {
 }
 
 /** Opens the memory for one twin and one request; close the returned store when the request ends. */
-export function openTwinMemory(dataDirectory: string, twin: TwinId, utterance = ''): { readonly memory: TwinMemory; readonly close: () => void } {
+export function openTwinMemory(dataDirectory: string, twin: TwinId, utterance = ''): { readonly memory: TwinMemory; readonly store: MemoryItemStore; readonly close: () => void } {
   const store = new MemoryItemStore(dataDirectory);
   try {
     importLegacyMemories(store, dataDirectory);
   } catch {
     // The old file is unreadable: start without it rather than block the request.
   }
-  return { memory: new TwinMemory(store, twin, utterance), close: () => store.close() };
+  return { memory: new TwinMemory(store, twin, utterance), store, close: () => store.close() };
 }
