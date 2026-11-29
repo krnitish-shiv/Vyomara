@@ -7,11 +7,11 @@ import test, { type TestContext } from 'node:test';
 import { loadConfig } from '../src/config/config.ts';
 import { FileOperationApprovalManager } from '../src/desktop/file-operation-approval.ts';
 import type { ActionProposal, ActionToolPorts } from '../src/tools/actions/index.ts';
-import { ShellCommandRunner } from '../src/tools/command-runner.ts';
+import { ShellCommandRunner } from '../src/connectors/shell/runner.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
 import { registerFilesystemTools } from '../src/tools/filesystem/index.ts';
-import { registerGitTools } from '../src/tools/git-tools.ts';
-import { detectChecks, parseProblems } from '../src/tools/problems-tool.ts';
+import { registerGitTools } from '../src/tools/git/index.ts';
+import { detectChecks, parseProblems } from '../src/tools/problems/index.ts';
 
 const signal = new AbortController().signal;
 

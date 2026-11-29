@@ -1,9 +1,9 @@
 import { execFile } from 'node:child_process';
 import { dirname, isAbsolute } from 'node:path';
-import type { AppConfig } from '../config/config.ts';
-import type { ActionToolPorts } from './actions/index.ts';
-import { ToolFailure, type Tool, type ToolRegistry } from './contracts.ts';
-import { resolveSafeFilesystemPath } from './filesystem/index.ts';
+import type { AppConfig } from '../../config/config.ts';
+import type { ActionToolPorts } from '../actions/index.ts';
+import { ToolFailure, type Tool, type ToolRegistry } from '../contracts.ts';
+import { resolveSafeFilesystemPath } from '../filesystem/index.ts';
 
 /**
  * Git without a shell: `git_info` runs read-only git commands (status, diff,

@@ -6,7 +6,7 @@ import { createLogger } from '../src/diagnostics/logger.ts';
 import type { ModelProvider } from '../src/engines/llm/index.ts';
 import { Session, type SessionMessage } from '../src/session/session.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
-import { registerDelegateTool, type DelegatePort } from '../src/tools/delegate-tool.ts';
+import { registerDelegateTool, type DelegatePort } from '../src/tools/agent/delegate.ts';
 import { ToolExecutor } from '../src/tools/executor.ts';
 import { PolicyGateway } from '../src/tools/policy.ts';
 

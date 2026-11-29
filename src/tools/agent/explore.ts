@@ -1,4 +1,4 @@
-import { ToolFailure, type Tool, type ToolRegistry } from './contracts.ts';
+import { ToolFailure, type Tool, type ToolRegistry } from '../contracts.ts';
 
 /** Filled in per request with a helper agent that only looks (see runExplorer). */
 export interface ExplorePort {

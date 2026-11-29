@@ -1,6 +1,6 @@
 /** Ports the action tools use to reach the outside world (shell, launcher, usage, browser). */
-import type { McpPort } from '../mcp-client.ts';
-import type { SystemControlPort } from '../system-tool.ts';
+import type { McpPort } from '../../connectors/mcp/client.ts';
+import type { SystemControlPort } from '../system/index.ts';
 import { type ActionApprovalPort, ApprovalMemory } from './approvals-memory.ts';
 import type { WebClientPort } from '../web/index.ts';
 

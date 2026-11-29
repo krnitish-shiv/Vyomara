@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { buildSystemPrompt } from '../src/agent/system-prompt.ts';
 import { isPersonaId, PERSONAS, personaFor } from '../src/core/persona.ts';
 import { isTeamMemberId, TEAM, type TeamMemberId } from '../src/agent/team.ts';
-import { parseFrontAppName, parseIdleSeconds, UsageSampler } from '../src/desktop/usage-sampler.ts';
+import { parseFrontAppName, parseIdleSeconds, UsageSampler } from '../src/connectors/mac/usage-sampler.ts';
 import { SqliteStore } from '../src/storage/sqlite-store.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
 import { registerUtilityTools } from '../src/tools/utility/index.ts';

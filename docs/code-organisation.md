@@ -1,6 +1,6 @@
 # Code organisation: today's map, the target layout, and the path to the empire
 
-Status: Step R in progress. R1–R3 done (2026-11-29). §1 reflects moved files.
+Status: Step R in progress. R1–R4 done (2026-11-29). §1 reflects moved files.
 
 This document has three parts:
 1. **Where everything is today**, so anyone can find code.
@@ -35,20 +35,18 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 | `src/agent/team.ts` | — | The four inner team members: khoj, yatra, kavach and lipi. |
 | `src/agent/talker.ts` | 91 | **Untracked draft.** The fast talker (`routeRequest`, `runTalker`). |
 
-### Tools
+### Tools (after R4)
 
-| File | Lines | What it holds |
-|---|---|---|
-| `src/tools/contracts.ts`, `executor.ts`, `policy.ts`, `default-tools.ts` | ~550 | The registry, executor (validation, timeouts, `coerceToSchema`), effect policy, and default registration. |
-| `src/tools/filesystem-tools.ts` | 1621 | Path safety, plus list, read, tree, search, text search and edit tools, all in one file. |
-| `src/tools/action-tools.ts` | 1124 | Approval memory and grants, the shell, apps, URLs, browser, web search and news. Ports and tools are mixed together. |
-| `src/tools/utility-tools.ts` | 719 | Time zones, calculator, units, dates, system info, weather, currency and package versions. |
-| `src/tools/git-tools.ts` | 474 | Git tools. |
-| `mcp-client.ts`, `mcp-tools.ts` | 419 | MCP servers. |
-| `command-runner.ts` | 263 | The shell runner. |
-| `web-client.ts` | 235 | The HTTP client for web tools. |
-| `plan-tool.ts`, `memory-tool.ts`, `explore-tool.ts`, `delegate-tool.ts` | — | Agent-internal tools. |
-| `system-tool.ts`, `problems-tool.ts`, `vscode-tool.ts` | — | Mac and IDE tools. |
+| Path | What it holds |
+|---|---|
+| `src/tools/contracts.ts`, `executor.ts`, `policy.ts`, `default-tools.ts` | The registry, executor (validation, timeouts, `coerceToSchema`), effect policy, and default registration. |
+| `src/tools/filesystem/` | `shared.ts` (types, errors, protected paths), `paths.ts` (path safety), `list`, `read`, `tree`, `search` (find_files), `text-search` (search_text), `schema.ts` (argument checks, `defineTool`), `outputs.ts`, `register.ts`. |
+| `src/tools/actions/` | `approvals-memory.ts` (proposals, grants, `ApprovalMemory`), `ports.ts`, `validation.ts`, `register.ts` (shell, apps, URLs, browser, usage). |
+| `src/tools/web/` | `ports.ts`, `register.ts` (fetch_url, web_search, news; private-host block), `search.ts` (built-in Wikipedia + News search). |
+| `src/tools/utility/` | `time`, `calc`, `units`, `dates`, `system-info`, `lookups` (weather, rates, versions), `shared`, `register`. |
+| `src/tools/{git,mcp,system,problems,vscode}/index.ts` | Those tool groups. |
+| `src/tools/agent/` | `plan.ts`, `memory.ts`, `explore.ts`, `delegate.ts`: tools the agent uses on itself. |
+| `src/connectors/` | `mcp/client.ts`, `web/client.ts`, `shell/runner.ts`, `mac/{launcher,system-control,usage-sampler}.ts`, `chrome.ts`, `vscode/diff.ts`. |
 
 ### Providers, storage, app service
 
@@ -65,7 +63,6 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 | Area | Files |
 |---|---|
 | Approvals and safety | `action-approval.ts`, `file-operation-approval.ts`, `full-control.ts`, `change-journal.ts`, `vscode-diff.ts` |
-| Mac connectors | `mac-application-launcher.ts`, `mac-system-control.ts`, `chrome-browser.ts`, `usage-sampler.ts` |
 | Hearing (STT) | `src/engines/stt/`: `local-whisper.ts`, `whisper-server.ts`, `hinglish-model.ts` (R3) |
 | Speaking (TTS) | `src/engines/tts/`: `mac-speech.ts`, `natural-voice.ts`; `src/voice/`: `speech-queue.ts`, `self-echo.ts` (R3); Devanagari→Roman in `src/core/hinglish/roman.ts` |
 | IPC | `contracts.ts` (339 lines; every desktop type in one file), `validation.ts`, `session-export.ts`, `ui-scale.ts` |
@@ -262,7 +259,7 @@ Do this before any empire code, in small commits. After **every** commit:
 | R1 ✅ | Add `test/architecture.test.ts` (layer rule, initially allow-listing today's violations) and a `README.md` per top-level folder | none |
 | R2 ✅ | Move `shared/*` → `core/` and `voice/shared/`; fix the `shared → agent` import | low |
 | R3 ✅ | Split `providers/provider.ts` → `engines/llm/*`; move STT and TTS files to `engines/` | low |
-| R4 | Split `tools/filesystem-tools.ts`, `action-tools.ts` and `utility-tools.ts` into groups; move clients to `connectors/` | medium (big files, but pure moves) |
+| R4 ✅ | Split `tools/filesystem-tools.ts`, `action-tools.ts` and `utility-tools.ts` into groups; move clients to `connectors/` | medium (big files, but pure moves) |
 | R5 | Split `agent/agent.ts` into `loop/`, `nudges/`, `prompt/` and `describe-tool-call.ts` | medium |
 | R6 | Split `main/index.ts`: `state.ts`, `windows/`, `ipc/*` (one file per feature), `services/` | medium |
 | R7 | Split `App.tsx` into `features/*` with one reducer store; split the CSS | medium (run the UI smoke test and do a manual check) |

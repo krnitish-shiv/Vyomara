@@ -20,7 +20,7 @@ import type { MemoryStore } from '../storage/memory-store.ts';
 import { urlsIn, verifyLinks } from '../core/text/link-check.ts';
 import { LinkAliases } from '../core/text/link-alias.ts';
 import type { AgentEnvironment } from './system-prompt.ts';
-import type { PlanStep } from '../tools/plan-tool.ts';
+import type { PlanStep } from '../tools/agent/plan.ts';
 
 export class AgentError extends Error {
   readonly code: 'invalid-request' | 'timeout' | 'cancelled' | 'iteration-limit' | 'tool-limit' | 'policy-denied' | 'tool-failed' | 'invalid-provider-response';

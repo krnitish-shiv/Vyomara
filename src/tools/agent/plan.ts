@@ -1,4 +1,4 @@
-import type { Tool, ToolRegistry } from './contracts.ts';
+import type { Tool, ToolRegistry } from '../contracts.ts';
 
 export interface PlanStep {
   readonly text: string;

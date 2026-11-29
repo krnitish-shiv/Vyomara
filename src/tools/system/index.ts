@@ -1,5 +1,5 @@
-import { ToolFailure, type Tool, type ToolRegistry } from './contracts.ts';
-import type { ActionApprovalPort } from './actions/index.ts';
+import { ToolFailure, type Tool, type ToolRegistry } from '../contracts.ts';
+import type { ActionApprovalPort } from '../actions/index.ts';
 
 /** Something the Mac itself does; the desktop implements it (see MacSystemControl). */
 export type SystemAction =

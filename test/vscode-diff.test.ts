@@ -3,7 +3,7 @@ import test from 'node:test';
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { canShowDiff, previewName, VSCodeDiffPreview } from '../src/desktop/vscode-diff.ts';
+import { canShowDiff, previewName, VSCodeDiffPreview } from '../src/connectors/vscode/diff.ts';
 
 async function fixture() {
   const root = await mkdtemp(join(tmpdir(), 'vyomara-diff-'));

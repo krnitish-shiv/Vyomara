@@ -4,13 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { loadConfig } from '../src/config/config.ts';
-import { MacSystemControl } from '../src/desktop/mac-system-control.ts';
+import { MacSystemControl } from '../src/connectors/mac/system-control.ts';
 import { ApprovalMemory } from '../src/tools/actions/index.ts';
 import type { ActionProposal, ActionToolPorts } from '../src/tools/actions/index.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
-import { describeSystemAction, registerSystemTool } from '../src/tools/system-tool.ts';
-import type { SystemAction } from '../src/tools/system-tool.ts';
-import { registerVscodeTool } from '../src/tools/vscode-tool.ts';
+import { describeSystemAction, registerSystemTool } from '../src/tools/system/index.ts';
+import type { SystemAction } from '../src/tools/system/index.ts';
+import { registerVscodeTool } from '../src/tools/vscode/index.ts';
 import { approvalQuestion } from '../src/voice/shared/wake.ts';
 
 const signal = new AbortController().signal;

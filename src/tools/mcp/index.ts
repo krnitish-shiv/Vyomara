@@ -1,6 +1,6 @@
-import type { ActionApprovalPort } from './actions/index.ts';
-import { TOOL_ID_PATTERN, type Tool, type ToolArgumentProperty, type ToolRegistry } from './contracts.ts';
-import type { McpPort, McpTool } from './mcp-client.ts';
+import type { ActionApprovalPort } from '../actions/index.ts';
+import { TOOL_ID_PATTERN, type Tool, type ToolArgumentProperty, type ToolRegistry } from '../contracts.ts';
+import type { McpPort, McpTool } from '../../connectors/mcp/client.ts';
 
 /**
  * Offer MCP server tools to the model as ordinary tools named

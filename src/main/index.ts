@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
-import { ChromeBrowser } from '../desktop/chrome-browser.ts';
-import { MacSystemControl } from '../desktop/mac-system-control.ts';
+import { ChromeBrowser } from '../connectors/chrome.ts';
+import { MacSystemControl } from '../connectors/mac/system-control.ts';
 import { MemoryStore } from '../storage/memory-store.ts';
-import { canShowDiff, VSCodeDiffPreview } from '../desktop/vscode-diff.ts';
+import { canShowDiff, VSCodeDiffPreview } from '../connectors/vscode/diff.ts';
 import { ChangeJournal } from '../desktop/change-journal.ts';
 import { DEFAULT_PERSONA, isPersonaId, personaFor, type PersonaId } from '../core/persona.ts';
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Notification, screen, session, shell, systemPreferences } from 'electron';
@@ -29,7 +29,7 @@ import type { DesktopFileOperationProposal, DesktopUndoResult, DesktopUndoStatus
 import { loadConfig, validateOllamaModel } from '../config/config.ts';
 import { OllamaProvider } from '../engines/llm/index.ts';
 import { PersistenceError, SqliteStore } from '../storage/sqlite-store.ts';
-import { UsageSampler } from '../desktop/usage-sampler.ts';
+import { UsageSampler } from '../connectors/mac/usage-sampler.ts';
 import { MAYA_ENGINE, NaturalVoice } from '../engines/tts/natural-voice.ts';
 import { ProviderError } from '../engines/llm/index.ts';
 import { ToolExecutionError } from '../tools/executor.ts';
@@ -50,11 +50,11 @@ import {
   FileOperationApprovalManager,
 } from '../desktop/file-operation-approval.ts';
 import { ActionApprovalError, ActionApprovalManager } from '../desktop/action-approval.ts';
-import { MacApplicationLauncher } from '../desktop/mac-application-launcher.ts';
+import { MacApplicationLauncher } from '../connectors/mac/launcher.ts';
 import { homedir } from 'node:os';
-import { McpManager, readMcpConfig } from '../tools/mcp-client.ts';
-import { ShellCommandRunner } from '../tools/command-runner.ts';
-import { HttpWebClient } from '../tools/web-client.ts';
+import { McpManager, readMcpConfig } from '../connectors/mcp/client.ts';
+import { ShellCommandRunner } from '../connectors/shell/runner.ts';
+import { HttpWebClient } from '../connectors/web/client.ts';
 import { ApprovalMemory, DEFAULT_BROWSER, grantId, parseGrantId } from '../tools/actions/index.ts';
 import { MacSpeechError, MacSpeechRunner } from '../engines/tts/mac-speech.ts';
 import { isSpeechModelId, LocalSpeechError, LocalWhisperRunner, resolveWhisperBinary, SPEECH_MODEL_IDS, SPEECH_MODELS } from '../engines/stt/local-whisper.ts';

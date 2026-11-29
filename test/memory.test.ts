@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { buildSystemPrompt, buildTurnContext } from '../src/agent/system-prompt.ts';
 import { looksSecret, MemoryStore } from '../src/storage/memory-store.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
-import { registerMemoryTool } from '../src/tools/memory-tool.ts';
+import { registerMemoryTool } from '../src/tools/agent/memory.ts';
 
 async function store(t: TestContext) {
   const directory = await mkdtemp(join(tmpdir(), 'vyomara-memory-'));

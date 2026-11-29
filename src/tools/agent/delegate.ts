@@ -1,5 +1,5 @@
-import { ToolFailure, type Tool, type ToolRegistry } from './contracts.ts';
-import { isTeamMemberId, TEAM, TEAM_IDS, type TeamMemberId } from '../agent/team.ts';
+import { ToolFailure, type Tool, type ToolRegistry } from '../contracts.ts';
+import { isTeamMemberId, TEAM, TEAM_IDS, type TeamMemberId } from '../../agent/team.ts';
 
 /** Filled in per request with a runner for the inner team (see runTeamMember). */
 export interface DelegatePort {

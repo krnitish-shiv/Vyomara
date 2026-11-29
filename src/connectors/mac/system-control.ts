@@ -1,8 +1,8 @@
 import { execFile, spawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { ToolFailure } from '../tools/contracts.ts';
-import type { SystemAction, SystemControlPort, SystemResult } from '../tools/system-tool.ts';
+import { ToolFailure } from '../../tools/contracts.ts';
+import type { SystemAction, SystemControlPort, SystemResult } from '../../tools/system/index.ts';
 
 /** Runs a program without a shell; arguments are never spliced into scripts. */
 export type RunProgram = (file: string, args: readonly string[], signal: AbortSignal, stdin?: string) => Promise<string>;

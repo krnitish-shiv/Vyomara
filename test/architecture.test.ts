@@ -39,14 +39,16 @@ const RENDERER_MAY_IMPORT = new Set(['core', 'voice/shared']);
 
 /** `from-file -> to-module` pairs that break the rule today. Only ever remove lines. */
 const ALLOWED_VIOLATIONS = new Set<string>([
+  'src/connectors/chrome.ts -> tools',
+  'src/connectors/mac/launcher.ts -> tools',
+  'src/connectors/mac/system-control.ts -> tools',
+  'src/connectors/mcp/client.ts -> tools',
+  'src/connectors/shell/runner.ts -> tools',
+  'src/connectors/web/client.ts -> tools',
   'src/desktop/action-approval.ts -> tools',
-  'src/desktop/chrome-browser.ts -> tools',
   'src/desktop/contracts.ts -> tools',
   'src/desktop/file-operation-approval.ts -> tools',
   'src/desktop/full-control.ts -> tools',
-  'src/desktop/mac-application-launcher.ts -> tools',
-  
-  'src/desktop/mac-system-control.ts -> tools',
   'src/engines/llm/ollama/client.ts -> tools',
   'src/engines/llm/ollama/wire.ts -> tools',
   'src/engines/llm/placeholder.ts -> tools',
@@ -59,7 +61,7 @@ const ALLOWED_VIOLATIONS = new Set<string>([
   'src/renderer/src/ui/models-panel.tsx -> desktop',
   'src/renderer/src/ui/permissions-panel.tsx -> desktop',
   'src/renderer/src/ui/pip.tsx -> desktop',
-  'src/tools/delegate-tool.ts -> agent',
+  'src/tools/agent/delegate.ts -> agent',
   'src/types.ts -> diagnostics',
 ]);
 

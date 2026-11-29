@@ -88,8 +88,8 @@ notable results in [docs/ollama.md](./docs/ollama.md#how-well-it-works).
   - 2-space indent, single quotes, semicolons, trailing commas.
   - Lines of about 100 characters.
   - Keep functions small enough to read in one screen. Split a file when it
-    mixes responsibilities. `App.tsx` and `filesystem-tools.ts` are already
-    candidates.
+    mixes responsibilities. `App.tsx` and `main/index.ts` are already
+    candidates (see docs/code-organisation.md, Step R).
 - **Logs and diagnostics** record IDs, codes, and timings only. Never log
   prompts, arguments, file contents, or command output.
 

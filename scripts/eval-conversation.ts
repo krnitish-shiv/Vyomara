@@ -16,9 +16,9 @@ import { runRequest } from '../src/app/application.ts';
 import { loadConfig, validateOllamaModel } from '../src/config/config.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
 import type { ActionApprovalPort } from '../src/tools/actions/index.ts';
-import { ShellCommandRunner } from '../src/tools/command-runner.ts';
-import { HttpWebClient } from '../src/tools/web-client.ts';
-import { MacApplicationLauncher } from '../src/desktop/mac-application-launcher.ts';
+import { ShellCommandRunner } from '../src/connectors/shell/runner.ts';
+import { HttpWebClient } from '../src/connectors/web/client.ts';
+import { MacApplicationLauncher } from '../src/connectors/mac/launcher.ts';
 
 interface Case {
   readonly prompt: string;

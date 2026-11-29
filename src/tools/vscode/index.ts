@@ -1,11 +1,11 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
-import type { AppConfig } from '../config/config.ts';
-import { VSCODE_CLI } from '../desktop/vscode-diff.ts';
-import { ToolFailure, type Tool, type ToolRegistry } from './contracts.ts';
-import type { ActionToolPorts } from './actions/index.ts';
-import { resolveSafeFilesystemPath } from './filesystem/index.ts';
+import type { AppConfig } from '../../config/config.ts';
+import { VSCODE_CLI } from '../../connectors/vscode/diff.ts';
+import { ToolFailure, type Tool, type ToolRegistry } from '../contracts.ts';
+import type { ActionToolPorts } from '../actions/index.ts';
+import { resolveSafeFilesystemPath } from '../filesystem/index.ts';
 
 const APPLICATION = 'Visual Studio Code';
 const ACTIONS = ['open', 'diff', 'add_folder', 'install_extension', 'list_extensions'];

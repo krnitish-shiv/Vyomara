@@ -1,6 +1,6 @@
 import { isAbsolute } from 'node:path';
-import { MAX_MEMORY_CHARS, type MemoryStore } from '../storage/memory-store.ts';
-import { ToolFailure, type Tool, type ToolRegistry } from './contracts.ts';
+import { MAX_MEMORY_CHARS, type MemoryStore } from '../../storage/memory-store.ts';
+import { ToolFailure, type Tool, type ToolRegistry } from '../contracts.ts';
 
 interface RememberInput {
   readonly text: string;
