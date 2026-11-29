@@ -1,6 +1,6 @@
 # Code organisation: today's map, the target layout, and the path to the empire
 
-Status: Step R in progress. R1–R2 done (2026-11-29). §1 reflects moved files.
+Status: Step R in progress. R1–R3 done (2026-11-29). §1 reflects moved files.
 
 This document has three parts:
 1. **Where everything is today**, so anyone can find code.
@@ -54,7 +54,7 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 
 | File | Lines | What it holds |
 |---|---|---|
-| `src/providers/provider.ts` | 839 | The `ModelProvider` port, the whole Ollama adapter (streaming, tools, think, keep-alive, pull, list) and a placeholder provider. |
+| `src/engines/llm/` (R3) | 878 | `provider.ts` (the `ModelProvider` port and errors), `ollama/client.ts` (the Ollama engine class), `ollama/wire.ts` (think, keep-alive, message/tool conversion), `ollama/stream.ts` (bounded body/stream reading), `placeholder.ts`; import via `index.ts`. |
 | `src/storage/sqlite-store.ts` | 941 | One store class: migrations, sessions, memory, audit, settings, usage and backups. |
 | `src/storage/memory-store.ts` | 142 | Fact memory, `relevant()` and `looksSecret`. |
 | `src/app/application.ts` | 288 | `runRequest`, `createProvider`, `createTools`, sessions, model settings. Shared by the CLI and the desktop. |
@@ -66,8 +66,8 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 |---|---|
 | Approvals and safety | `action-approval.ts`, `file-operation-approval.ts`, `full-control.ts`, `change-journal.ts`, `vscode-diff.ts` |
 | Mac connectors | `mac-application-launcher.ts`, `mac-system-control.ts`, `chrome-browser.ts`, `usage-sampler.ts` |
-| Hearing (STT) | `local-whisper.ts`, `whisper-server.ts`, `hinglish-model.ts` |
-| Speaking (TTS) | `mac-speech.ts`, `natural-voice.ts`, `speech-queue.ts`, `self-echo.ts` |
+| Hearing (STT) | `src/engines/stt/`: `local-whisper.ts`, `whisper-server.ts`, `hinglish-model.ts` (R3) |
+| Speaking (TTS) | `src/engines/tts/`: `mac-speech.ts`, `natural-voice.ts`; `src/voice/`: `speech-queue.ts`, `self-echo.ts` (R3); Devanagari→Roman in `src/core/hinglish/roman.ts` |
 | IPC | `contracts.ts` (339 lines; every desktop type in one file), `validation.ts`, `session-export.ts`, `ui-scale.ts` |
 | Renderer-safe voice logic (`src/voice/shared/`, moved in R2) | `wake.ts` (wake and twin, was `voice-intents.ts`), `phrase-detector.ts`, `turn-taking.ts`, `clause-stream.ts`, `acknowledgement.ts` |
 | Pure helpers (`src/core/`, moved in R2) | `text/{bounded,diff,text-replace,html-text,rss,link-alias,link-check}.ts`, `hinglish/{match,devanagari}.ts`, `persona.ts` |
@@ -261,7 +261,7 @@ Do this before any empire code, in small commits. After **every** commit:
 |---|---|---|
 | R1 ✅ | Add `test/architecture.test.ts` (layer rule, initially allow-listing today's violations) and a `README.md` per top-level folder | none |
 | R2 ✅ | Move `shared/*` → `core/` and `voice/shared/`; fix the `shared → agent` import | low |
-| R3 | Split `providers/provider.ts` → `engines/llm/*`; move STT and TTS files to `engines/` | low |
+| R3 ✅ | Split `providers/provider.ts` → `engines/llm/*`; move STT and TTS files to `engines/` | low |
 | R4 | Split `tools/filesystem-tools.ts`, `action-tools.ts` and `utility-tools.ts` into groups; move clients to `connectors/` | medium (big files, but pure moves) |
 | R5 | Split `agent/agent.ts` into `loop/`, `nudges/`, `prompt/` and `describe-tool-call.ts` | medium |
 | R6 | Split `main/index.ts`: `state.ts`, `windows/`, `ipc/*` (one file per feature), `services/` | medium |

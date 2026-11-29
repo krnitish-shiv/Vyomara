@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { encodeWav, PhraseDetector } from '../src/voice/shared/phrase-detector.ts';
-import { cleanTranscript, hasUnexpectedScript } from '../src/desktop/whisper-server.ts';
+import { cleanTranscript, hasUnexpectedScript } from '../src/engines/stt/whisper-server.ts';
 import { parseDesktopChatRequest } from '../src/desktop/validation.ts';
 
 const RATE = 16_000;
@@ -99,7 +99,7 @@ test('transcripts in an unexpected script trigger the Hindi fallback', () => {
 });
 
 test('polished transcripts drop invented subtitle phrases and fix the twins\' names', async () => {
-  const { polishTranscript } = await import('../src/desktop/whisper-server.ts');
+  const { polishTranscript } = await import('../src/engines/stt/whisper-server.ts');
   assert.equal(polishTranscript('Thanks for watching!'), '');
   assert.equal(polishTranscript(' सब्सक्राइब करें। '), '');
   assert.equal(polishTranscript('Vyom, Vyomara.', 'Vyom, Vyomara.'), '', 'a prompt echoed on silence is dropped');

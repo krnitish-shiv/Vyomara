@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SpeechQueue } from '../src/desktop/speech-queue.ts';
+import { SpeechQueue } from '../src/voice/speech-queue.ts';
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   let resolve!: (value: T) => void;

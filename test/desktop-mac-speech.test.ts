@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
-import { MacSpeechRunner } from '../src/desktop/mac-speech.ts';
-import type { SpawnSpeechProcess, SpeechChild } from '../src/desktop/mac-speech.ts';
+import { MacSpeechRunner } from '../src/engines/tts/mac-speech.ts';
+import type { SpawnSpeechProcess, SpeechChild } from '../src/engines/tts/mac-speech.ts';
 
 class FakeSpeechChild extends EventEmitter implements SpeechChild {
   kill(signal?: NodeJS.Signals): boolean {
@@ -65,7 +65,7 @@ test('local speech rejects unsupported platforms and oversized output without sp
 });
 
 test('stopping before speech starts cancels it', async () => {
-  const { MacSpeechRunner } = await import('../src/desktop/mac-speech.ts');
+  const { MacSpeechRunner } = await import('../src/engines/tts/mac-speech.ts');
   let spawned = 0;
   const runner = new MacSpeechRunner(() => { spawned += 1; throw new Error('should not spawn'); }, 'darwin');
   const pending = runner.speak('Hello there.');
@@ -75,7 +75,7 @@ test('stopping before speech starts cancels it', async () => {
 });
 
 test('voice names with an added language are also known by their plain name', async () => {
-  const { parseVoiceList } = await import('../src/desktop/mac-speech.ts');
+  const { parseVoiceList } = await import('../src/engines/tts/mac-speech.ts');
   const names = parseVoiceList([
     'Lekha               hi_IN    # नमस्ते, मेरा नाम लेखा है।',
     'Tara (English (India)) en_IN    # Hello! My name is Tara.',
@@ -173,7 +173,7 @@ test('with a file player, synthesized speech plays in the app window and can be 
 });
 
 test('the Maya engine uses the chosen voices and falls back to its defaults', async () => {
-  const { MAYA_ENGINE, MAYA_DEFAULT_VOICES, KOKORO_ENGINE } = await import('../src/desktop/natural-voice.ts');
+  const { MAYA_ENGINE, MAYA_DEFAULT_VOICES, KOKORO_ENGINE } = await import('../src/engines/tts/natural-voice.ts');
   const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');

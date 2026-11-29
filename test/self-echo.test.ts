@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SelfEchoGuard } from '../src/desktop/self-echo.ts';
+import { SelfEchoGuard } from '../src/voice/self-echo.ts';
 
 test('the twin\'s own words coming back through the microphone are recognised', () => {
   const guard = new SelfEchoGuard();

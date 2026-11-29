@@ -111,9 +111,9 @@ notable results in [docs/ollama.md](./docs/ollama.md#how-well-it-works).
 |---|---|
 | `src/agent/` | Loop, system prompt and environment discovery, context fitting |
 | `src/tools/` | Registry, executor, policy, filesystem and action tools, shell runner |
-| `src/providers/` | Model provider port and the Ollama adapter |
+| `src/engines/` | Models: `llm/` (provider port, Ollama), `stt/` (whisper), `tts/` (voices) |
 | `src/app/` | Request service shared by the CLI and the desktop |
-| `src/desktop/` | Approval managers, macOS launcher, speech, IPC contracts and validation (main process side) |
+| `src/desktop/` | Approval managers, macOS launcher, IPC contracts and validation (main process side; being dissolved in Step R) |
 | `src/main/`, `src/preload/` | Electron main process and the typed `window.vyomara` bridge |
 | `src/renderer/` | React UI |
 | `src/storage/`, `src/session/`, `src/tasks/`, `src/diagnostics/` | Persistence, conversation state, task lifecycle, audit events |

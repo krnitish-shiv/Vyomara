@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { hinglishForVoice } from '../core/hinglish/devanagari.ts';
+import { hinglishForVoice } from '../../core/hinglish/devanagari.ts';
 
 /** Voices installed by scripts/setup-natural-voice.mjs. */
 export const NATURAL_VOICES = { female: 'hf_beta', male: 'hm_omega' } as const;

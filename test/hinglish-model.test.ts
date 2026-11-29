@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { deflateRawSync } from 'node:zlib';
-import { ggmlName, readNpzArray, toHalf } from '../src/desktop/hinglish-model.ts';
+import { ggmlName, readNpzArray, toHalf } from '../src/engines/stt/hinglish-model.ts';
 
 test('Hugging Face Whisper tensor names map to whisper.cpp names', () => {
   assert.equal(ggmlName('model.encoder.layers.3.self_attn.q_proj.weight'), 'encoder.blocks.3.attn.query.weight');
@@ -58,7 +58,7 @@ test('a tiny Whisper folder converts to the ggml layout whisper.cpp reads', asyn
   const { mkdtempSync, writeFileSync, readFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
-  const { convertToGgml } = await import('../src/desktop/hinglish-model.ts');
+  const { convertToGgml } = await import('../src/engines/stt/hinglish-model.ts');
   const dir = mkdtempSync(join(tmpdir(), 'ggml-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   writeFileSync(join(dir, 'config.json'), JSON.stringify({ vocab_size: 3, max_source_positions: 4, d_model: 2, encoder_attention_heads: 1, encoder_layers: 1, max_target_positions: 5, decoder_attention_heads: 1, decoder_layers: 1, num_mel_bins: 2 }));

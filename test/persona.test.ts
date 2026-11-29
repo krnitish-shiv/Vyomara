@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { textForVoice } from '../src/desktop/mac-speech.ts';
+import { textForVoice } from '../src/engines/tts/mac-speech.ts';
 import { PERSONAS } from '../src/core/persona.ts';
 
 test('each assistant introduces itself, spelled so its voice says it right', () => {

@@ -45,7 +45,7 @@ const ALLOWED_VIOLATIONS = new Set<string>([
   'src/desktop/file-operation-approval.ts -> tools',
   'src/desktop/full-control.ts -> tools',
   'src/desktop/mac-application-launcher.ts -> tools',
-  'src/desktop/mac-speech.ts -> voice',
+  
   'src/desktop/mac-system-control.ts -> tools',
   'src/engines/llm/ollama/client.ts -> tools',
   'src/engines/llm/ollama/wire.ts -> tools',

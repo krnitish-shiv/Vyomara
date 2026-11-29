@@ -30,7 +30,7 @@ import { loadConfig, validateOllamaModel } from '../config/config.ts';
 import { OllamaProvider } from '../engines/llm/index.ts';
 import { PersistenceError, SqliteStore } from '../storage/sqlite-store.ts';
 import { UsageSampler } from '../desktop/usage-sampler.ts';
-import { MAYA_ENGINE, NaturalVoice } from '../desktop/natural-voice.ts';
+import { MAYA_ENGINE, NaturalVoice } from '../engines/tts/natural-voice.ts';
 import { ProviderError } from '../engines/llm/index.ts';
 import { ToolExecutionError } from '../tools/executor.ts';
 import type { Logger } from '../types.ts';
@@ -56,22 +56,22 @@ import { McpManager, readMcpConfig } from '../tools/mcp-client.ts';
 import { ShellCommandRunner } from '../tools/command-runner.ts';
 import { HttpWebClient } from '../tools/web-client.ts';
 import { ApprovalMemory, DEFAULT_BROWSER, grantId, parseGrantId } from '../tools/action-tools.ts';
-import { MacSpeechError, MacSpeechRunner } from '../desktop/mac-speech.ts';
-import { isSpeechModelId, LocalSpeechError, LocalWhisperRunner, resolveWhisperBinary, SPEECH_MODEL_IDS, SPEECH_MODELS } from '../desktop/local-whisper.ts';
-import { SpeechQueue } from '../desktop/speech-queue.ts';
+import { MacSpeechError, MacSpeechRunner } from '../engines/tts/mac-speech.ts';
+import { isSpeechModelId, LocalSpeechError, LocalWhisperRunner, resolveWhisperBinary, SPEECH_MODEL_IDS, SPEECH_MODELS } from '../engines/stt/local-whisper.ts';
+import { SpeechQueue } from '../voice/speech-queue.ts';
 import { uiZoomFor } from '../desktop/ui-scale.ts';
-import { SelfEchoGuard } from '../desktop/self-echo.ts';
+import { SelfEchoGuard } from '../voice/self-echo.ts';
 import { FullControlApproval } from '../desktop/full-control.ts';
-import type { PreparedSpeech } from '../desktop/mac-speech.ts';
+import type { PreparedSpeech } from '../engines/tts/mac-speech.ts';
 import { ClauseStream } from '../voice/shared/clause-stream.ts';
 import { teamMemberName } from '../agent/team.ts';
 import { acknowledgementFor, progressLineFor } from '../voice/shared/acknowledgement.ts';
 
 /** At most one spoken progress update this often during a long job. */
 const PROGRESS_SPACING_MS = 9_000;
-import type { SpeechModelId } from '../desktop/local-whisper.ts';
-import { LocalWhisperServer, resolveWhisperServer } from '../desktop/whisper-server.ts';
-import type { LocalWhisperEvent } from '../desktop/local-whisper.ts';
+import type { SpeechModelId } from '../engines/stt/local-whisper.ts';
+import { LocalWhisperServer, resolveWhisperServer } from '../engines/stt/whisper-server.ts';
+import type { LocalWhisperEvent } from '../engines/stt/local-whisper.ts';
 
 let mainWindow: BrowserWindow | undefined;
 /** The mini controller window shown over other apps while the main window is away. */

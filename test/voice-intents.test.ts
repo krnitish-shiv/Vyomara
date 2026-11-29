@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { classifyYesNo, confirmsDeletion, isGoodbye, isLikelyNoise, matchWakePhrase, romanForSpeech, speechText, VoiceSession } from '../src/voice/shared/wake.ts';
+import { classifyYesNo, confirmsDeletion, isGoodbye, isLikelyNoise, matchWakePhrase, speechText, VoiceSession } from '../src/voice/shared/wake.ts';
+import { romanForSpeech, romanize } from '../src/core/hinglish/roman.ts';
 
 /** Older checks compare only the command and decision; which twin was named is tested separately. */
 function wakeCommand(transcript: string): { command: string } | undefined {
@@ -100,7 +101,7 @@ test('approval questions are short and speakable', async () => {
 
 // Real whisper large-v3-turbo (--language hi) transcripts of Hindi and Hinglish speech.
 test('Devanagari transcripts: wake phrase, yes/no, delete confirmation, and stop', async () => {
-  const { classifyYesNo, confirmsDeletion, matchWakePhrase, romanize, VoiceSession } = await import('../src/voice/shared/wake.ts');
+  const { classifyYesNo, confirmsDeletion, matchWakePhrase, VoiceSession } = await import('../src/voice/shared/wake.ts');
   assert.equal(romanize('व्योमारा'), 'vyomaaraa');
   assert.deepEqual(wakeCommand('नमस्ति वियोमारा, मेरा प्रोजेक्ट वियेस कोड में खोलो.'), { command: 'मेरा प्रोजेक्ट वियेस कोड में खोलो.' });
   assert.deepEqual(wakeCommand('व्योम, क्रोम खोलो'), { command: 'क्रोम खोलो' });
@@ -115,7 +116,7 @@ test('Devanagari transcripts: wake phrase, yes/no, delete confirmation, and stop
 });
 
 test('each assistant keeps one voice, preferring Enhanced versions', async () => {
-  const { voiceFor } = await import('../src/desktop/mac-speech.ts');
+  const { voiceFor } = await import('../src/engines/tts/mac-speech.ts');
   const installed = new Set(['Lekha', 'Tara', 'Rishi', 'Aman', 'Samantha']);
   // The owner's choice: Aman for Vyom, Lekha for Vyomara.
   assert.equal(await voiceFor('female', installed), 'Lekha');
@@ -206,7 +207,7 @@ test('the twin called by name is reported, so that twin answers', () => {
 });
 
 test('misheard forms of the names are fixed before the wake check (from a multi-voice test)', async () => {
-  const { polishTranscript } = await import('../src/desktop/whisper-server.ts');
+  const { polishTranscript } = await import('../src/engines/stt/whisper-server.ts');
   const wake = (heard: string) => matchWakePhrase(polishTranscript(heard));
   for (const heard of ['Viyo maara, aaj ka mausam batao?', 'Hai, vya maara, sun rahi ho.', 'Vyohmaara, kram kholo.', 'Vaayomara, Chrome kolo.', 'Haveno maara, sun rahi ho.', 'Yah vyaamaara, sun rahi ho.'])
     assert.equal(wake(heard)?.twin, 'vyomara', heard);
