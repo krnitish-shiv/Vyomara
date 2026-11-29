@@ -7,7 +7,6 @@ import { personaFor } from '../core/persona.ts';
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Notification, session, shell, systemPreferences } from 'electron';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import {
   readModelSettings,
@@ -22,7 +21,6 @@ import { loadConfig, validateOllamaModel } from '../config/config.ts';
 import { OllamaProvider } from '../engines/llm/index.ts';
 import { SqliteStore } from '../storage/sqlite-store.ts';
 import { UsageSampler } from '../connectors/mac/usage-sampler.ts';
-import { MAYA_ENGINE, NaturalVoice } from '../engines/tts/natural-voice.ts';
 import type { Logger } from '../types.ts';
 import type { AppConfig } from '../config/config.ts';
 import type { DiagnosticEvent } from '../diagnostics/logger.ts';
@@ -38,13 +36,8 @@ import { MacApplicationLauncher } from '../connectors/mac/launcher.ts';
 import { McpManager, readMcpConfig } from '../connectors/mcp/client.ts';
 import { ShellCommandRunner } from '../connectors/shell/runner.ts';
 import { HttpWebClient } from '../connectors/web/client.ts';
-import { MacSpeechRunner } from '../engines/tts/mac-speech.ts';
 import { isSpeechModelId, LocalSpeechError, LocalWhisperRunner, resolveWhisperBinary, SPEECH_MODEL_IDS, SPEECH_MODELS } from '../engines/stt/local-whisper.ts';
-import { SpeechQueue } from '../voice/speech-queue.ts';
-import { SelfEchoGuard } from '../voice/self-echo.ts';
 import { FullControlApproval } from '../desktop/full-control.ts';
-import type { PreparedSpeech } from '../engines/tts/mac-speech.ts';
-import { ClauseStream } from '../voice/shared/clause-stream.ts';
 import { teamMemberName } from '../agent/team.ts';
 import { registerTaskIpc } from './ipc/tasks.ts';
 import { registerSessionIpc } from './ipc/sessions.ts';
@@ -53,6 +46,8 @@ import { registerAssistantIpc } from './ipc/assistant.ts';
 import { registerPermissionIpc } from './ipc/permissions.ts';
 import { cancelModelPull, registerModelIpc } from './ipc/models.ts';
 import { registerPipIpc } from './ipc/pip.ts';
+import { registerSpeakingIpc } from './ipc/speaking.ts';
+import { Speaking } from './services/speaking.ts';
 import { registerApprovalIpc } from './ipc/approvals.ts';
 import { PipWindow } from './windows/pip-window.ts';
 import { createMainWindow } from './windows/main-window.ts';
@@ -80,117 +75,11 @@ const shellCommandRunner = new ShellCommandRunner();
 const mcpManager = new McpManager();
 const mcpAllowed = new Set<string>();
 const permissions = new PermissionsService(join(app.getPath('userData'), 'permissions.json'));
-// Maya 2 (much clearer Hindi) once set up with `pnpm setup:maya`; otherwise Kokoro.
-const mayaVoice = new NaturalVoice(join(app.getPath('userData'), 'maya-voice'), MAYA_ENGINE);
-const naturalVoice = mayaVoice.ready ? mayaVoice : new NaturalVoice(join(app.getPath('userData'), 'natural-voice'));
-const macSpeechRunner = new MacSpeechRunner(undefined, undefined, naturalVoice);
-
-/**
- * Synthesized speech plays in the app window, not through afplay: the
- * microphone's echo canceller then knows what the speakers are playing, so
- * the user can talk over Vyom to interrupt (barge-in). If the window cannot
- * play it, afplay plays the file, so a reply is never silent.
- */
-/** Drops transcripts that are only the twin's own words coming back through the microphone. */
-const selfEcho = new SelfEchoGuard();
-
-let audioSequence = 0;
-const audioWaiters = new Map<number, (status: 'completed' | 'cancelled' | 'failed') => void>();
-macSpeechRunner.setFilePlayer(file => {
-  const window = mainWindow;
-  if (!window || window.isDestroyed()) return undefined;
-  const id = audioSequence += 1;
-  let settle!: (result: { status: 'completed' | 'cancelled' }) => void;
-  const done = new Promise<{ status: 'completed' | 'cancelled' }>(resolve => { settle = resolve; });
-  const timeout = setTimeout(() => audioWaiters.get(id)?.('completed'), 180_000);
-  audioWaiters.set(id, status => {
-    audioWaiters.delete(id);
-    clearTimeout(timeout);
-    if (status !== 'failed') {
-      settle({ status });
-      return;
-    }
-    // The window could not play it: afplay instead.
-    const child = spawn('/usr/bin/afplay', [file], { stdio: 'ignore', shell: false });
-    child.once('error', () => settle({ status: 'completed' }));
-    child.once('close', () => settle({ status: 'completed' }));
-  });
-  void readFile(file)
-    .then(bytes => {
-      if (window.isDestroyed()) audioWaiters.get(id)?.('failed');
-      else window.webContents.send('vyomara:audio-play', { id, bytes });
-    })
-    .catch(() => audioWaiters.get(id)?.('failed'));
-  return {
-    done,
-    stop: () => {
-      if (!window.isDestroyed()) window.webContents.send('vyomara:audio-stop', { id });
-      audioWaiters.get(id)?.('cancelled');
-    },
-  };
+const speaking = new Speaking({
+  dataFolder: app.getPath('userData'),
+  mainWindow: () => mainWindow,
+  gender: () => personaFor(assistant.persona).gender,
 });
-
-ipcMain.on('vyomara:audio-done', (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) return;
-  if (typeof input !== 'object' || input === null) return;
-  const { id, status } = input as { id?: unknown; status?: unknown };
-  if (typeof id !== 'number') return;
-  audioWaiters.get(id)?.(status === 'failed' ? 'failed' : status === 'cancelled' ? 'cancelled' : 'completed');
-});
-
-/**
- * One speaker at a time: clauses of a live reply and one-off lines (approval
- * questions, greetings) take turns instead of failing as "already speaking".
- */
-let speechTurn: Promise<unknown> = Promise.resolve();
-function inSpeechTurn<T>(speak: () => Promise<T>): Promise<T> {
-  const run = speechTurn.then(speak, speak);
-  speechTurn = run.catch(() => undefined);
-  return run;
-}
-
-/** The spoken reply being read while the model is still writing it (voice requests). */
-interface LiveSpeech {
-  readonly requestId: string;
-  readonly clauses: ClauseStream;
-  readonly queue: SpeechQueue<PreparedSpeech>;
-  /** Something was already said for this reply (text or an acknowledgement). */
-  spoke: boolean;
-  /** When the last line was queued, for spacing progress updates. */
-  lastSpokenAt: number;
-}
-let liveSpeech: LiveSpeech | undefined;
-
-function startLiveSpeech(requestId: string): LiveSpeech {
-  void liveSpeech?.queue.cancel();
-  const gender = personaFor(assistant.persona).gender;
-  const live: LiveSpeech = {
-    requestId,
-    spoke: false,
-    lastSpokenAt: 0,
-    clauses: new ClauseStream(),
-    queue: new SpeechQueue<PreparedSpeech>({
-      prepare: text => macSpeechRunner.prepare(text, gender),
-      play: prepared => inSpeechTurn(() => macSpeechRunner.play(prepared)),
-      discard: prepared => macSpeechRunner.discard(prepared),
-    }, speaking => {
-      if (!speaking) selfEcho.noteEnded();
-      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('vyomara:live-speech', { requestId, speaking });
-    }),
-  };
-  liveSpeech = live;
-  return live;
-}
-
-function finishLiveSpeech(live: LiveSpeech): void {
-  for (const clause of live.clauses.end()) {
-    selfEcho.noteSpoken(clause);
-    live.queue.enqueue(clause);
-  }
-  void live.queue.close().finally(() => {
-    if (liveSpeech === live) liveSpeech = undefined;
-  });
-}
 /** Approved file changes per request, so "undo karo" can put them back. */
 /** Drives the user's Chrome for the browser tool, when Chrome is installed. */
 const chromeBrowser = existsSync('/Applications/Google Chrome.app') ? new ChromeBrowser() : undefined;
@@ -479,7 +368,7 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload);
   };
   // Voice requests are read aloud clause by clause while the reply is written.
-  const live = request.voice ? startLiveSpeech(request.requestId) : undefined;
+  const live = request.voice ? speaking.startLive(request.requestId) : undefined;
   try {
     const result = await runRequest(
       undoNote === undefined ? request.prompt : `${undoNote}\n\n${request.prompt}`,
@@ -493,13 +382,13 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
         ...(request.images ? { images: request.images } : {}),
         persona: assistant.persona,
         ...(assistant.character === undefined ? {} : { character: assistant.character }),
-        ...(macSpeechRunner.naturalVoiceReady ? { devanagariVoice: true } : {}),
+        ...(speaking.runner.naturalVoiceReady ? { devanagariVoice: true } : {}),
         onText: text => {
           send('vyomara:chat-text', { requestId: request.requestId, text });
           if (live) for (const clause of live.clauses.push(text)) {
             live.spoke = true;
             live.lastSpokenAt = Date.now();
-            selfEcho.noteSpoken(clause);
+            speaking.echo.noteSpoken(clause);
             live.queue.enqueue(clause);
           }
         },
@@ -510,13 +399,13 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
             live.spoke = true;
             live.lastSpokenAt = Date.now();
             const line = acknowledgementFor(activity.toolId, activity.label, personaFor(assistant.persona).gender, teamMemberName);
-            selfEcho.noteSpoken(line);
+            speaking.echo.noteSpoken(line);
             live.queue.enqueue(line);
           } else if (live && activity.status === 'running' && !live.queue.busy && Date.now() - live.lastSpokenAt > PROGRESS_SPACING_MS) {
             // A long job: a short spoken update instead of silence.
             live.lastSpokenAt = Date.now();
             const line = progressLineFor(activity.toolId, activity.label, personaFor(assistant.persona).gender, teamMemberName);
-            selfEcho.noteSpoken(line);
+            speaking.echo.noteSpoken(line);
             live.queue.enqueue(line);
           }
         },
@@ -525,7 +414,7 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
       },
     );
     changeJournal.setSession(request.requestId, result.sessionId);
-    if (live) finishLiveSpeech(live);
+    if (live) speaking.finishLive(live);
     return { ...result, ...(live ? { spokenLive: true } : {}) };
   } catch (error) {
     if (live) void live.queue.cancel();
@@ -558,6 +447,7 @@ registerMemoryIpc(mainContext);
 registerPermissionIpc(mainContext, permissions);
 registerModelIpc(mainContext, warmUpModel);
 registerPipIpc(mainContext, pip, showMainWindow);
+registerSpeakingIpc(mainContext, speaking);
 registerApprovalIpc(mainContext, {
   fileApproval: () => activeFileOperationApproval,
   actionApproval: () => activeActionApproval,
@@ -645,7 +535,7 @@ ipcMain.handle('vyomara:speech-listening-set', async (_event, input: unknown) =>
   } else {
     voiceListeningEnabled = false;
     releaseSpeechServer();
-    macSpeechRunner.stop();
+    speaking.runner.stop();
     await saveVoiceListeningPreference(false);
     emitSpeechEvent({ type: 'stopped' });
   }
@@ -681,7 +571,7 @@ ipcMain.handle('vyomara:speech-transcribe', async (event, input: unknown) => {
     const languages = getLocalWhisperRunner().model.language === 'hi' ? ['auto', 'hi'] : [];
     const text = await whisperServer.transcribe(input, languages);
     // The twin's own voice coming back through the microphone is never taken as a request.
-    if (text && selfEcho.isEcho(text)) {
+    if (text && speaking.echo.isEcho(text)) {
       console.error(JSON.stringify({ event: 'speech.self-echo-dropped', chars: text.length }));
       return '';
     }
@@ -689,33 +579,6 @@ ipcMain.handle('vyomara:speech-transcribe', async (event, input: unknown) => {
   } catch (error) {
     throw new Error(error instanceof Error ? error.message : 'The phrase could not be transcribed.');
   }
-});
-
-ipcMain.handle('vyomara:speech-speak', async (_event, input: unknown) => {
-  // The renderer stops recording while Vyom speaks, so the reply is not heard as a command.
-  try {
-    if (typeof input === 'string') selfEcho.noteSpoken(input);
-    try {
-      return await inSpeechTurn(() => macSpeechRunner.speak(input, personaFor(assistant.persona).gender));
-    } finally {
-      selfEcho.noteEnded();
-    }
-  } catch (error) {
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-ipcMain.handle('vyomara:speech-stop', () => {
-  const live = liveSpeech;
-  if (live) void live.queue.cancel();
-  return macSpeechRunner.stop() || live !== undefined;
-});
-
-/** Resolves when the live spoken reply for this request has finished (or at once if none). */
-ipcMain.handle('vyomara:live-speech-done', async (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Speech request is invalid.');
-  const live = liveSpeech;
-  if (live && live.requestId === input) await live.queue.close();
 });
 
 app.whenReady().then(async () => {
@@ -797,8 +660,8 @@ app.whenReady().then(async () => {
     });
   warmUpModel(config);
   // Maya loads a 3.3 GB model (~25 s): load it now, not on the first reply.
-  if (naturalVoice.engine === 'maya' && naturalVoice.ready) {
-    void naturalVoice.synthesize('हाँ।', 'female', AbortSignal.timeout(180_000))
+  if (speaking.voice.engine === 'maya' && speaking.voice.ready) {
+    void speaking.voice.synthesize('हाँ।', 'female', AbortSignal.timeout(180_000))
       .then(file => rm(file, { force: true }))
       .catch(() => undefined);
   }
@@ -848,11 +711,11 @@ app.on('before-quit', () => {
   activePrime?.abort();
   shellCommandRunner.stopAll();
   mcpManager.stopAll();
-  macSpeechRunner.stop();
+  speaking.runner.stop();
   whisperServer.stop();
   void localWhisperRunner?.stop();
   usageSampler?.stop();
-  naturalVoice.stop();
+  speaking.voice.stop();
   try { usageStore?.close(); } catch { /* already closed */ }
 });
 
