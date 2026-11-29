@@ -173,10 +173,13 @@ export async function runRequest(
       text: prompt,
       sessionId: session.id,
     });
-    const onToolActivity = options.onToolActivity || ledger
+    // Capture the caller's listener first: `options` is replaced below, and calling
+    // `options.onToolActivity` from inside the wrapper would call the wrapper itself.
+    const callerListener = options.onToolActivity;
+    const onToolActivity = callerListener || ledger
       ? (activity: ToolActivity) => {
         ledger?.tool(activity);
-        options.onToolActivity?.(activity);
+        callerListener?.(activity);
       }
       : undefined;
     options = { ...options, ...(onToolActivity ? { onToolActivity } : {}) };
