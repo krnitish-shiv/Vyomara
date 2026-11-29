@@ -9,6 +9,8 @@ export interface AppConfig {
   readonly ollamaNumCtx: number;
   /** Whether thinking-capable models should reason before answering. */
   readonly ollamaThink: boolean;
+  /** Small fast model for chit-chat (ADR-0034); undefined turns the talker off. */
+  readonly talkerModel?: string;
   /** Optional SearXNG instance used by web_search (JSON format must be enabled). */
   readonly searxngUrl: string | undefined;
   readonly filesystemAllowedRoots: readonly string[];
@@ -82,6 +84,14 @@ export function validateOllamaModel(value: string): string {
 }
 
 export const DEFAULT_OLLAMA_MODEL = 'qwen3:14b';
+
+export const DEFAULT_TALKER_MODEL = 'qwen3:4b-instruct-2507-q4_K_M';
+
+/** VYOM_TALKER_MODEL: a model name, or "off". Default: the 4B talker. */
+function talkerSetting(raw: string | undefined, usesOllama: boolean): { talkerModel?: string } {
+  if (!usesOllama || raw?.trim().toLowerCase() === 'off') return {};
+  return { talkerModel: validateOllamaModel(raw === undefined || raw.trim() === '' ? DEFAULT_TALKER_MODEL : raw.trim()) };
+}
 
 function modelName(raw: string | undefined): string {
   return validateOllamaModel(raw === undefined ? DEFAULT_OLLAMA_MODEL : raw);
@@ -158,6 +168,7 @@ export function loadConfig(env: Environment): AppConfig {
     ollamaModel: usesOllama ? modelName(env.VYOM_OLLAMA_MODEL) : DEFAULT_OLLAMA_MODEL,
     ollamaNumCtx: boundedInteger(env, 'VYOM_OLLAMA_NUM_CTX', 32_768, 2_048, 262_144),
     ollamaThink: booleanSetting(env, 'VYOM_OLLAMA_THINK', false),
+    ...talkerSetting(env.VYOM_TALKER_MODEL, usesOllama),
     searxngUrl: searxngUrl(env.VYOM_SEARXNG_URL),
     filesystemAllowedRoots: allowedRoots(env.VYOM_ALLOWED_ROOTS),
     dataDirectory: dataDirectory(env.VYOM_DATA_DIR),

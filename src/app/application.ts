@@ -4,7 +4,8 @@ import type { PersonaId } from '../core/persona.ts';
 import type { Logger } from '../types.ts';
 import { Session } from '../session/session.ts';
 import type { SessionMessage } from '../session/session.ts';
-import { primeAgent, runAgent, runExplorer, runTeamMember } from '../agent/index.ts';
+import { isSmallTalk, primeAgent, runAgent, runExplorer, runTeamMember } from '../agent/index.ts';
+import { routesToTalker, runTalker } from '../engines/talker.ts';
 import type { ExplorePort } from '../tools/agent/explore.ts';
 import type { DelegatePort } from '../tools/agent/delegate.ts';
 import type { ToolActivity } from '../agent/index.ts';
@@ -196,6 +197,12 @@ export async function runRequest(
     let response: string | undefined;
     let requestError: unknown;
     try {
+      response = await tryTalker(prompt, signal, config, session, options);
+      if (response !== undefined) ledger?.note('route.talker', { model: config.talkerModel });
+    } catch (error) {
+      requestError = error;
+    }
+    if (response === undefined && requestError === undefined) try {
       response = await runAgent(prompt, signal, {
         provider,
         tools,
@@ -242,6 +249,46 @@ export async function runRequest(
   } finally {
     store.close();
   }
+}
+
+/**
+ * ADR-0034: confident chit-chat goes to the small talker first. Undefined
+ * means "let the worker answer" (not chit-chat, no talker, or the talker had
+ * nothing usable or failed); only a cancel is thrown.
+ */
+async function tryTalker(
+  prompt: string,
+  signal: AbortSignal,
+  config: AppConfig,
+  session: Session,
+  options: RequestOptions,
+): Promise<string | undefined> {
+  if (config.provider !== 'ollama' || config.talkerModel === undefined) return undefined;
+  const route = {
+    prompt,
+    smallTalk: isSmallTalk(prompt),
+    hasImages: (options.images?.length ?? 0) > 0,
+    planOnly: options.planOnly === true,
+  };
+  if (!routesToTalker(route)) return undefined;
+  const talker = withBreaker(new OllamaProvider({
+    baseUrl: config.ollamaBaseUrl,
+    model: config.talkerModel,
+    numCtx: 4_096,
+    think: false,
+    maxResponseChars: 2_000,
+  }), breakerFor(`ollama-talker:${config.ollamaBaseUrl}`));
+  let text: string | undefined;
+  try {
+    text = await runTalker(talker, options.persona, session.messages(), prompt, signal, options.onText);
+  } catch (error) {
+    if (signal.aborted) throw error;
+    return undefined;
+  }
+  if (text === undefined) return undefined;
+  session.add({ role: 'user', content: prompt });
+  session.add({ role: 'assistant', content: text });
+  return text;
 }
 
 /** Opens this request's ledger row; a ledger that cannot be written never blocks the request. */
