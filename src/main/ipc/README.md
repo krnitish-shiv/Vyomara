@@ -7,3 +7,4 @@ One file per feature registers its `ipcMain` handlers (`register<Feature>Ipc`). 
 - `memory.ts`: saved memories (list, forget).
 
 Handlers get a `MainContext` (`../context.ts`) instead of reading globals; safe error text comes from `../errors.ts`.
+- `assistant.ts`: choose the twin, edit characters (uses `services/assistant-state.ts`).

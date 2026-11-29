@@ -3,7 +3,7 @@ import { ChromeBrowser } from '../connectors/chrome.ts';
 import { MacSystemControl } from '../connectors/mac/system-control.ts';
 import { canShowDiff, VSCodeDiffPreview } from '../connectors/vscode/diff.ts';
 import { ChangeJournal } from '../desktop/change-journal.ts';
-import { DEFAULT_PERSONA, isPersonaId, personaFor, type PersonaId } from '../core/persona.ts';
+import { personaFor } from '../core/persona.ts';
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Notification, screen, session, shell, systemPreferences } from 'electron';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
@@ -56,6 +56,8 @@ import { teamMemberName } from '../agent/team.ts';
 import { registerTaskIpc } from './ipc/tasks.ts';
 import { registerSessionIpc } from './ipc/sessions.ts';
 import { registerMemoryIpc } from './ipc/memory.ts';
+import { registerAssistantIpc } from './ipc/assistant.ts';
+import { AssistantState } from './services/assistant-state.ts';
 import type { MainContext } from './context.ts';
 import { publicErrorMessage } from './errors.ts';
 import { acknowledgementFor, progressLineFor } from '../voice/shared/acknowledgement.ts';
@@ -173,7 +175,7 @@ let liveSpeech: LiveSpeech | undefined;
 
 function startLiveSpeech(requestId: string): LiveSpeech {
   void liveSpeech?.queue.cancel();
-  const gender = personaFor(persona).gender;
+  const gender = personaFor(assistant.persona).gender;
   const live: LiveSpeech = {
     requestId,
     spoke: false,
@@ -227,9 +229,7 @@ let dictationActive = false;
 /** Speech-recognition model in use; "best" handles Hindi, English, and mixed speech. */
 let speechModel: SpeechModelId = 'fast';
 /** Which assistant answers and speaks: a lead (Vyom, Vyomara) or a specialist. */
-let persona: PersonaId = DEFAULT_PERSONA;
-/** User-written character per assistant (Character panel), woven into the system prompt. */
-let characters: Partial<Record<PersonaId, string>> = {};
+const assistant = new AssistantState(join(app.getPath('userData'), 'assistant.json'));
 let config: AppConfig | undefined;
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 
@@ -340,44 +340,6 @@ function permissionsState() {
     grants: approvalMemory.grants().flatMap(id => describeGrant(id) ?? []),
     fullControl,
   };
-}
-
-function personaPath(): string {
-  return join(app.getPath('userData'), 'assistant.json');
-}
-
-const MAX_CHARACTER_CHARS = 500;
-
-function sanitizeCharacter(value: unknown): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  const text = value.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/gu, ' ').trim().slice(0, MAX_CHARACTER_CHARS);
-  return text === '' ? undefined : text;
-}
-
-async function readAssistantState(): Promise<{ persona: PersonaId; characters: Partial<Record<PersonaId, string>> }> {
-  try {
-    const value: unknown = JSON.parse(await readFile(personaPath(), 'utf8'));
-    const record = typeof value === 'object' && value !== null
-      ? (value as { persona?: unknown; characters?: unknown })
-      : {};
-    const stored: Partial<Record<PersonaId, string>> = {};
-    if (typeof record.characters === 'object' && record.characters !== null) {
-      for (const [key, text] of Object.entries(record.characters)) {
-        const clean = sanitizeCharacter(text);
-        if (isPersonaId(key) && clean !== undefined) stored[key] = clean;
-      }
-    }
-    return { persona: isPersonaId(record.persona) ? record.persona : DEFAULT_PERSONA, characters: stored };
-  } catch {
-    return { persona: DEFAULT_PERSONA, characters: {} };
-  }
-}
-
-async function saveAssistantState(): Promise<void> {
-  await mkdir(app.getPath('userData'), { recursive: true, mode: 0o700 });
-  const temporaryPath = `${personaPath()}.tmp`;
-  await writeFile(temporaryPath, JSON.stringify({ persona, characters }), { encoding: 'utf8', mode: 0o600 });
-  await rename(temporaryPath, personaPath());
 }
 
 function voicePreferencePath(): string {
@@ -571,7 +533,7 @@ async function createPipWindow(): Promise<BrowserWindow> {
     alwaysOnTop: true,
     // Not a macOS "panel": panels hide whenever Vyomara is not the active app,
     // which is exactly when the mini window is needed. It is shown inactive instead.
-    title: personaFor(persona).name,
+    title: personaFor(assistant.persona).name,
     // Native frosted glass behind the card on macOS.
     ...(process.platform === 'darwin' ? { vibrancy: 'hud' as const, visualEffectState: 'active' as const } : {}),
     roundedCorners: true,
@@ -773,8 +735,8 @@ function warmUpModel(current: AppConfig | undefined): void {
     numCtx: current.ollamaNumCtx,
   }).warmUp(AbortSignal.any([controller.signal, AbortSignal.timeout(120_000)]))
     .then(() => controller.signal.aborted ? undefined : primeModel(desktopConfig, createDesktopLogger(), AbortSignal.any([controller.signal, AbortSignal.timeout(180_000)]), {
-      persona,
-      ...(characters[persona] === undefined ? {} : { character: characters[persona] }),
+      persona: assistant.persona,
+      ...(assistant.character === undefined ? {} : { character: assistant.character }),
       ...desktopToolOptions(
         desktopConfig,
         new FileOperationApprovalManager({ config: desktopConfig, onProposal: refuse, moveToTrash: refuse }),
@@ -982,8 +944,8 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
         ...(request.voice ? { voice: true } : {}),
         ...(request.planOnly ? { planOnly: true } : {}),
         ...(request.images ? { images: request.images } : {}),
-        persona,
-        ...(characters[persona] === undefined ? {} : { character: characters[persona] }),
+        persona: assistant.persona,
+        ...(assistant.character === undefined ? {} : { character: assistant.character }),
         ...(macSpeechRunner.naturalVoiceReady ? { devanagariVoice: true } : {}),
         onText: text => {
           send('vyomara:chat-text', { requestId: request.requestId, text });
@@ -1000,13 +962,13 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
           if (live && !live.spoke && activity.status === 'running') {
             live.spoke = true;
             live.lastSpokenAt = Date.now();
-            const line = acknowledgementFor(activity.toolId, activity.label, personaFor(persona).gender, teamMemberName);
+            const line = acknowledgementFor(activity.toolId, activity.label, personaFor(assistant.persona).gender, teamMemberName);
             selfEcho.noteSpoken(line);
             live.queue.enqueue(line);
           } else if (live && activity.status === 'running' && !live.queue.busy && Date.now() - live.lastSpokenAt > PROGRESS_SPACING_MS) {
             // A long job: a short spoken update instead of silence.
             live.lastSpokenAt = Date.now();
-            const line = progressLineFor(activity.toolId, activity.label, personaFor(persona).gender, teamMemberName);
+            const line = progressLineFor(activity.toolId, activity.label, personaFor(assistant.persona).gender, teamMemberName);
             selfEcho.noteSpoken(line);
             live.queue.enqueue(line);
           }
@@ -1178,6 +1140,9 @@ const mainContext: MainContext = {
 registerTaskIpc(mainContext);
 registerSessionIpc(mainContext);
 registerMemoryIpc(mainContext);
+registerAssistantIpc(mainContext, assistant, persona => {
+  if (pipWindow && !pipWindow.isDestroyed()) pipWindow.setTitle(personaFor(persona).name);
+});
 
 ipcMain.handle('vyomara:speech-setup-status', () => speechStatus());
 
@@ -1305,7 +1270,7 @@ ipcMain.handle('vyomara:speech-speak', async (_event, input: unknown) => {
   try {
     if (typeof input === 'string') selfEcho.noteSpoken(input);
     try {
-      return await inSpeechTurn(() => macSpeechRunner.speak(input, personaFor(persona).gender));
+      return await inSpeechTurn(() => macSpeechRunner.speak(input, personaFor(assistant.persona).gender));
     } finally {
       selfEcho.noteEnded();
     }
@@ -1325,44 +1290,6 @@ ipcMain.handle('vyomara:live-speech-done', async (event, input: unknown) => {
   if (event.sender !== mainWindow?.webContents) throw new Error('Speech request is invalid.');
   const live = liveSpeech;
   if (live && live.requestId === input) await live.queue.close();
-});
-
-ipcMain.handle('vyomara:persona-get', (event) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Assistant request is invalid.');
-  return persona;
-});
-
-ipcMain.handle('vyomara:persona-set', async (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Assistant request is invalid.');
-  if (!isPersonaId(input)) throw new Error('Choose one of the Vyomara assistants.');
-  if (activeRequest) throw new Error('Wait for the current task to finish before switching assistants.');
-  persona = input;
-  if (pipWindow && !pipWindow.isDestroyed()) pipWindow.setTitle(personaFor(persona).name);
-  await saveAssistantState();
-  // Both twins share one cached system prompt (who speaks is in each turn's context): no re-priming.
-  return persona;
-});
-
-ipcMain.handle('vyomara:characters-get', (event) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Assistant request is invalid.');
-  return { ...characters };
-});
-
-ipcMain.handle('vyomara:character-set', async (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Assistant request is invalid.');
-  const record = typeof input === 'object' && input !== null ? (input as { persona?: unknown; character?: unknown }) : {};
-  if (!isPersonaId(record.persona)) throw new Error('Choose one of the Vyomara assistants.');
-  if (record.character !== undefined && typeof record.character !== 'string') throw new Error('The character must be text.');
-  if (typeof record.character === 'string' && record.character.length > MAX_CHARACTER_CHARS) {
-    throw new Error(`Keep the character under ${MAX_CHARACTER_CHARS} characters.`);
-  }
-  if (activeRequest) throw new Error('Wait for the current task to finish before changing a character.');
-  const clean = sanitizeCharacter(record.character);
-  if (clean === undefined) delete characters[record.persona];
-  else characters[record.persona] = clean;
-  await saveAssistantState();
-  // The character travels in each turn's context, so the cached system prompt stays valid.
-  return { ...characters };
 });
 
 app.whenReady().then(async () => {
@@ -1405,9 +1332,7 @@ app.whenReady().then(async () => {
     // Restores the chosen speech model. Listening itself never resumes on launch:
     // an open conversation hears everything, so it starts only when the user presses the orb.
     await readVoiceListeningPreference();
-    const assistantState = await readAssistantState();
-    persona = assistantState.persona;
-    characters = assistantState.characters;
+    await assistant.load();
     // Screen time stays on this Mac: sampled only while the app runs, written to the local database.
     try {
       const store = new SqliteStore(config.dataDirectory);
