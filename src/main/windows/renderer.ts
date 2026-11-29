@@ -18,8 +18,11 @@ export const pausedAnimations = new WeakMap<BrowserWindow, Promise<string>>();
 const PAUSE_ALL = '*, *::before, *::after { animation-play-state: paused !important; }';
 const PAUSE_DECORATION = '*:not(.thinking-mark, .thinking-mark *), *::before, *::after { animation-play-state: paused !important; }';
 
+/** The UI smoke test checks motion while another app may hold focus; it turns pausing off. */
+const KEEP_ANIMATIONS = process.env.VYOMARA_KEEP_ANIMATIONS === '1';
+
 export function pauseAnimations(window: BrowserWindow, paused: boolean, keepThinking = false): void {
-  if (window.isDestroyed()) return;
+  if (window.isDestroyed() || KEEP_ANIMATIONS) return;
   const key = pausedAnimations.get(window);
   if (paused && key === undefined) {
     pausedAnimations.set(window, window.webContents.insertCSS(keepThinking ? PAUSE_DECORATION : PAUSE_ALL));

@@ -54,6 +54,8 @@ const child = spawn(
       // Editors such as VS Code set ELECTRON_RUN_AS_NODE, which makes Electron reject app flags.
       ...Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'ELECTRON_RUN_AS_NODE')),
       VYOM_PROVIDER: 'placeholder',
+      // Motion checks must not depend on which app is in front.
+      VYOMARA_KEEP_ANIMATIONS: '1',
       VYOM_DATA_DIR: join(temporaryRoot, 'app-data'),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
