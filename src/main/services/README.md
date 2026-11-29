@@ -3,3 +3,4 @@
 Main-process state and services with one owner each (Step R6 replaces module-level globals with these).
 
 - `assistant-state.ts`: `AssistantState`, which twin answers and each twin's character (`assistant.json`).
+- `permissions.ts`: `PermissionsService`, standing grants and full control (`permissions.json`).

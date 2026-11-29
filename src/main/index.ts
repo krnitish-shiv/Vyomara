@@ -39,11 +39,9 @@ import {
 } from '../desktop/file-operation-approval.ts';
 import { ActionApprovalError, ActionApprovalManager } from '../desktop/action-approval.ts';
 import { MacApplicationLauncher } from '../connectors/mac/launcher.ts';
-import { homedir } from 'node:os';
 import { McpManager, readMcpConfig } from '../connectors/mcp/client.ts';
 import { ShellCommandRunner } from '../connectors/shell/runner.ts';
 import { HttpWebClient } from '../connectors/web/client.ts';
-import { ApprovalMemory, DEFAULT_BROWSER, grantId, parseGrantId } from '../tools/actions/index.ts';
 import { MacSpeechRunner } from '../engines/tts/mac-speech.ts';
 import { isSpeechModelId, LocalSpeechError, LocalWhisperRunner, resolveWhisperBinary, SPEECH_MODEL_IDS, SPEECH_MODELS } from '../engines/stt/local-whisper.ts';
 import { SpeechQueue } from '../voice/speech-queue.ts';
@@ -57,6 +55,8 @@ import { registerTaskIpc } from './ipc/tasks.ts';
 import { registerSessionIpc } from './ipc/sessions.ts';
 import { registerMemoryIpc } from './ipc/memory.ts';
 import { registerAssistantIpc } from './ipc/assistant.ts';
+import { registerPermissionIpc } from './ipc/permissions.ts';
+import { PermissionsService } from './services/permissions.ts';
 import { AssistantState } from './services/assistant-state.ts';
 import type { MainContext } from './context.ts';
 import { publicErrorMessage } from './errors.ts';
@@ -83,15 +83,7 @@ const shellCommandRunner = new ShellCommandRunner();
 /** The user's MCP servers (mcp.json in the data folder), started at launch. */
 const mcpManager = new McpManager();
 const mcpAllowed = new Set<string>();
-/** Commands the user chose to always allow; cleared when the app quits. */
-/** Standing permissions (apps, browsers, web hosts) are loaded from disk at startup. */
-let approvalMemory = new ApprovalMemory();
-/**
- * Full control (the owner's choice): the twins act without asking for each
- * step; only deletions and dangerous commands still ask (full-control.ts).
- * On unless the user turns it off in Permissions.
- */
-let fullControl = true;
+const permissions = new PermissionsService(join(app.getPath('userData'), 'permissions.json'));
 // Maya 2 (much clearer Hindi) once set up with `pnpm setup:maya`; otherwise Kokoro.
 const mayaVoice = new NaturalVoice(join(app.getPath('userData'), 'maya-voice'), MAYA_ENGINE);
 const naturalVoice = mayaVoice.ready ? mayaVoice : new NaturalVoice(join(app.getPath('userData'), 'natural-voice'));
@@ -297,49 +289,6 @@ function emitSpeechEvent(event: LocalWhisperEvent): void {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('vyomara:speech-recognition-event', event);
   }
-}
-
-function permissionsPath(): string {
-  return join(app.getPath('userData'), 'permissions.json');
-}
-
-async function readStandingGrants(): Promise<readonly string[]> {
-  try {
-    const value: unknown = JSON.parse(await readFile(permissionsPath(), 'utf8'));
-    if (typeof value !== 'object' || value === null) return [];
-    if (typeof (value as { fullControl?: unknown }).fullControl === 'boolean') fullControl = (value as { fullControl: boolean }).fullControl;
-    if (!Array.isArray((value as { grants?: unknown }).grants)) return [];
-    return (value as { grants: unknown[] }).grants.filter((grant): grant is string => typeof grant === 'string');
-  } catch {
-    return [];
-  }
-}
-
-async function saveStandingGrants(grants: readonly string[]): Promise<void> {
-  await mkdir(app.getPath('userData'), { recursive: true, mode: 0o700 });
-  const temporaryPath = `${permissionsPath()}.tmp`;
-  await writeFile(temporaryPath, JSON.stringify({ grants, fullControl }, null, 2), { encoding: 'utf8', mode: 0o600 });
-  await rename(temporaryPath, permissionsPath());
-}
-
-function describeGrant(id: string): { readonly id: string; readonly kind: string; readonly label: string } | undefined {
-  const grant = parseGrantId(id);
-  if (!grant) return undefined;
-  const label = grant.kind === 'app'
-    ? `Open ${grant.application}`
-    : grant.kind === 'browser'
-      ? `Open web pages in ${grant.browser === DEFAULT_BROWSER ? 'your default browser' : grant.browser}`
-      : grant.kind === 'command'
-        ? `Run \`${grant.pattern}\` in ${grant.folder.replace(homedir(), '~')}`
-        : `Read pages from ${grant.host}`;
-  return { id, kind: grant.kind, label };
-}
-
-function permissionsState() {
-  return {
-    grants: approvalMemory.grants().flatMap(id => describeGrant(id) ?? []),
-    fullControl,
-  };
 }
 
 function voicePreferencePath(): string {
@@ -695,13 +644,13 @@ function desktopToolOptions(
   actionApprovals: ActionApprovalManager,
 ): Pick<RequestOptions, 'includeFilesystemTools' | 'fileOperationApproval' | 'actions'> {
   // Full control: edits apply at once, and everyday actions run without a card.
-  if (fullControl) approvals.approveEditsAutomatically();
+  if (permissions.fullControl) approvals.approveEditsAutomatically();
   return {
     includeFilesystemTools: true,
     fileOperationApproval: approvals,
     actions: {
-      approval: new FullControlApproval(actionApprovals, () => fullControl),
-      approvalMemory: approvalMemory,
+      approval: new FullControlApproval(actionApprovals, () => permissions.fullControl),
+      approvalMemory: permissions.memory,
       commandRunner: shellCommandRunner,
       ...(macApplicationLauncher ? { launcher: macApplicationLauncher } : {}),
       web: new HttpWebClient(desktopConfig.searxngUrl === undefined ? {} : { searxngUrl: desktopConfig.searxngUrl }),
@@ -1076,30 +1025,6 @@ ipcMain.handle('vyomara:open-link', async (event, input: unknown) => {
   await shell.openExternal(url.href);
 });
 
-ipcMain.handle('vyomara:permissions-list', () => permissionsState());
-
-ipcMain.handle('vyomara:full-control-set', async (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Permission request is invalid.');
-  if (typeof input !== 'boolean') throw new Error('Full control must be turned on or off.');
-  fullControl = input;
-  await saveStandingGrants(approvalMemory.grants());
-  return permissionsState();
-});
-
-ipcMain.handle('vyomara:permission-grant', (_event, input: unknown) => {
-  const grant = typeof input === 'string' ? parseGrantId(input) : undefined;
-  if (!grant) throw new Error('This permission is not valid.');
-  approvalMemory.grant(grant);
-  return permissionsState();
-});
-
-ipcMain.handle('vyomara:permission-revoke', (_event, input: unknown) => {
-  const grant = typeof input === 'string' ? parseGrantId(input) : undefined;
-  if (!grant) throw new Error('This permission is not valid.');
-  approvalMemory.revoke(grantId(grant));
-  return permissionsState();
-});
-
 ipcMain.handle('vyomara:action-approve', (event, input: unknown) => {
   if (event.sender !== mainWindow?.webContents) throw new Error('Approval request is invalid.');
   if (!activeRequest || !activeActionApproval) throw new Error('There is no pending action to approve.');
@@ -1140,6 +1065,7 @@ const mainContext: MainContext = {
 registerTaskIpc(mainContext);
 registerSessionIpc(mainContext);
 registerMemoryIpc(mainContext);
+registerPermissionIpc(mainContext, permissions);
 registerAssistantIpc(mainContext, assistant, persona => {
   if (pipWindow && !pipWindow.isDestroyed()) pipWindow.setTitle(personaFor(persona).name);
 });
@@ -1351,14 +1277,7 @@ app.whenReady().then(async () => {
     } catch {
       console.error(JSON.stringify({ event: 'usage.sampler-start-failed' }));
     }
-    approvalMemory = new ApprovalMemory({
-      grants: await readStandingGrants(),
-      onGrantsChanged: grants => {
-        void saveStandingGrants(grants).catch(() => {
-          console.error(JSON.stringify({ event: 'permissions.save-failed' }));
-        });
-      },
-    });
+    await permissions.load();
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Configuration is invalid.';
     dialog.showErrorBox('Vyomara configuration error', message);
