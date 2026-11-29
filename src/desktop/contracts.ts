@@ -1,6 +1,6 @@
 import type { PersonaId } from '../core/persona.ts';
 import type { DiagnosticEvent } from '../diagnostics/logger.ts';
-import type { ActionProposal } from '../tools/action-tools.ts';
+import type { ActionProposal } from '../tools/actions/index.ts';
 
 export interface DesktopChatRequest {
   readonly prompt: string;

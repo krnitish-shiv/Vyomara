@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import type { AppConfig } from '../config/config.ts';
-import type { ActionToolPorts } from './action-tools.ts';
+import type { ActionToolPorts } from './actions/index.ts';
 import { ToolFailure, type Tool, type ToolRegistry } from './contracts.ts';
 import { resolveSafeFilesystemPath } from './filesystem/index.ts';
 

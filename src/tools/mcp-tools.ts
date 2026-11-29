@@ -1,4 +1,4 @@
-import type { ActionApprovalPort } from './action-tools.ts';
+import type { ActionApprovalPort } from './actions/index.ts';
 import { TOOL_ID_PATTERN, type Tool, type ToolArgumentProperty, type ToolRegistry } from './contracts.ts';
 import type { McpPort, McpTool } from './mcp-client.ts';
 

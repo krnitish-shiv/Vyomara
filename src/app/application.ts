@@ -18,7 +18,7 @@ import type {
   DesktopSessionSummary,
 } from '../desktop/contracts.ts';
 import { createDefaultToolRegistry } from '../tools/default-tools.ts';
-import type { ActionToolPorts } from '../tools/action-tools.ts';
+import type { ActionToolPorts } from '../tools/actions/index.ts';
 import type { PlanStep } from '../tools/plan-tool.ts';
 import { ToolExecutor } from '../tools/executor.ts';
 import { PolicyGateway } from '../tools/policy.ts';

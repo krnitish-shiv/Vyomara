@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { ToolFailure } from '../tools/contracts.ts';
-import type { BrowserAction, BrowserPage, BrowserPort } from '../tools/action-tools.ts';
+import type { BrowserAction, BrowserPage, BrowserPort } from '../tools/actions/index.ts';
 
 /**
  * Drives the user's own Google Chrome, visibly, like a person would: search,

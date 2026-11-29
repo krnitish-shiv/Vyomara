@@ -1,10 +1,10 @@
-import { decodeXmlText, parseFeed } from '../core/text/rss.ts';
+import { decodeXmlText, parseFeed } from '../../core/text/rss.ts';
 import { isAbsolute } from 'node:path';
-import type { AppConfig } from '../config/config.ts';
-import { ToolFailure, type Tool, type ToolRegistry } from './contracts.ts';
-import { resolveSafeFilesystemPath } from './filesystem/index.ts';
-import type { McpPort } from './mcp-client.ts';
-import type { SystemControlPort } from './system-tool.ts';
+import type { AppConfig } from '../../config/config.ts';
+import { ToolFailure, type Tool, type ToolRegistry } from '../contracts.ts';
+import { resolveSafeFilesystemPath } from '../filesystem/index.ts';
+import type { McpPort } from '../mcp-client.ts';
+import type { SystemControlPort } from '../system-tool.ts';
 
 /** An action that changes something outside Vyomara and therefore needs the user's approval. */
 export type ActionProposal =

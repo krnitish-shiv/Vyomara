@@ -55,7 +55,7 @@ import { homedir } from 'node:os';
 import { McpManager, readMcpConfig } from '../tools/mcp-client.ts';
 import { ShellCommandRunner } from '../tools/command-runner.ts';
 import { HttpWebClient } from '../tools/web-client.ts';
-import { ApprovalMemory, DEFAULT_BROWSER, grantId, parseGrantId } from '../tools/action-tools.ts';
+import { ApprovalMemory, DEFAULT_BROWSER, grantId, parseGrantId } from '../tools/actions/index.ts';
 import { MacSpeechError, MacSpeechRunner } from '../engines/tts/mac-speech.ts';
 import { isSpeechModelId, LocalSpeechError, LocalWhisperRunner, resolveWhisperBinary, SPEECH_MODEL_IDS, SPEECH_MODELS } from '../engines/stt/local-whisper.ts';
 import { SpeechQueue } from '../voice/speech-queue.ts';

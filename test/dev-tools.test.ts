@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { loadConfig } from '../src/config/config.ts';
 import { FileOperationApprovalManager } from '../src/desktop/file-operation-approval.ts';
-import type { ActionProposal, ActionToolPorts } from '../src/tools/action-tools.ts';
+import type { ActionProposal, ActionToolPorts } from '../src/tools/actions/index.ts';
 import { ShellCommandRunner } from '../src/tools/command-runner.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
 import { registerFilesystemTools } from '../src/tools/filesystem/index.ts';
@@ -135,7 +135,7 @@ test('background commands keep running, report new output, and stop', async t =>
 });
 
 test('command permissions match exact commands and safe * prefixes in a folder', async () => {
-  const { ApprovalMemory, commandMatches, parseGrantId } = await import('../src/tools/action-tools.ts');
+  const { ApprovalMemory, commandMatches, parseGrantId } = await import('../src/tools/actions/index.ts');
   assert.ok(commandMatches('pnpm test*', 'pnpm test'));
   assert.ok(commandMatches('pnpm test*', 'pnpm test --watch=false'));
   assert.ok(!commandMatches('pnpm test*', 'pnpm testing'));

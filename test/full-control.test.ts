@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FullControlApproval, fullControlAllows, isDangerousCommand } from '../src/desktop/full-control.ts';
-import type { ActionProposal } from '../src/tools/action-tools.ts';
+import type { ActionProposal } from '../src/tools/actions/index.ts';
 
 test('full control runs everyday steps without asking', () => {
   const allowed: ActionProposal[] = [

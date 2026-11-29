@@ -21,8 +21,8 @@ import type { ModelProvider } from '../src/engines/llm/index.ts';
 import { Session } from '../src/session/session.ts';
 import type { SessionMessage } from '../src/session/session.ts';
 import { diffHunks, diffStats, formatUnifiedDiff } from '../src/core/text/diff.ts';
-import { ApprovalMemory } from '../src/tools/action-tools.ts';
-import type { ActionApprovalPort, ApprovalDecision, CommandRunnerPort, LauncherPort } from '../src/tools/action-tools.ts';
+import { ApprovalMemory } from '../src/tools/actions/index.ts';
+import type { ActionApprovalPort, ApprovalDecision, CommandRunnerPort, LauncherPort } from '../src/tools/actions/index.ts';
 import { ShellCommandRunner } from '../src/tools/command-runner.ts';
 import { createDefaultToolRegistry } from '../src/tools/default-tools.ts';
 import { ToolExecutionError, ToolExecutor } from '../src/tools/executor.ts';
@@ -808,7 +808,7 @@ test('standing grants skip approval for apps and browsers, persist through the c
 });
 
 test('grant IDs round-trip and reject malformed values', async () => {
-  const { grantId, parseGrantId } = await import('../src/tools/action-tools.ts');
+  const { grantId, parseGrantId } = await import('../src/tools/actions/index.ts');
   for (const id of ['app:Visual Studio Code', 'browser:default browser', 'host:react.dev']) {
     const grant = parseGrantId(id);
     assert.ok(grant);

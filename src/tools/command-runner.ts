@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { BackgroundCommand, BackgroundCommandPort, CommandResult, CommandRunnerPort } from './action-tools.ts';
+import type { BackgroundCommand, BackgroundCommandPort, CommandResult, CommandRunnerPort } from './actions/index.ts';
 import { ToolFailure } from './contracts.ts';
 
 const HEAD_CHARS = 6_000;

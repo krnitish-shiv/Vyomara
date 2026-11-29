@@ -1,7 +1,7 @@
 import { decodeEntities, htmlToText } from '../core/text/html-text.ts';
 import { ToolFailure } from './contracts.ts';
-import { isPrivateHost } from './action-tools.ts';
-import type { WebClientPort, WebPage, WebSearchResult } from './action-tools.ts';
+import { isPrivateHost } from './actions/index.ts';
+import type { WebClientPort, WebPage, WebSearchResult } from './actions/index.ts';
 
 const USER_AGENT = 'Vyomara/1.0 (local personal assistant; +https://github.com/krnitish-shiv/Vyomara)';
 /** The keyless search backend used when no SearXNG instance is configured (ADR-0026). */

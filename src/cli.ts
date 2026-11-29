@@ -15,8 +15,8 @@ import { FileOperationApprovalManager } from './desktop/file-operation-approval.
 import { MacApplicationLauncher } from './desktop/mac-application-launcher.ts';
 import { formatUnifiedDiff } from './core/text/diff.ts';
 import { DEFAULT_PERSONA, isPersonaId, PERSONAS, personaFor, type PersonaId } from './core/persona.ts';
-import { ApprovalMemory } from './tools/action-tools.ts';
-import type { ActionApprovalPort } from './tools/action-tools.ts';
+import { ApprovalMemory } from './tools/actions/index.ts';
+import type { ActionApprovalPort } from './tools/actions/index.ts';
 import { ShellCommandRunner } from './tools/command-runner.ts';
 import { HttpWebClient } from './tools/web-client.ts';
 import { createLogger } from './diagnostics/logger.ts';

@@ -16,7 +16,7 @@ import { runRequest } from '../src/app/application.ts';
 import { loadConfig, validateOllamaModel } from '../src/config/config.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
 import { FileOperationApprovalManager } from '../src/desktop/file-operation-approval.ts';
-import type { ActionApprovalPort } from '../src/tools/action-tools.ts';
+import type { ActionApprovalPort } from '../src/tools/actions/index.ts';
 import { ShellCommandRunner } from '../src/tools/command-runner.ts';
 
 interface Scenario {

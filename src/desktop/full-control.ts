@@ -6,7 +6,7 @@
  * deleting files (typed DELETE, handled by the file review), and the
  * dangerous commands below. Pure code, so the rules can be tested.
  */
-import type { ActionApprovalPort, ActionProposal, ApprovalDecision } from '../tools/action-tools.ts';
+import type { ActionApprovalPort, ActionProposal, ApprovalDecision } from '../tools/actions/index.ts';
 
 /** Commands that can destroy data, the system, or shared history, or run code from the internet. */
 const DANGEROUS_COMMAND = new RegExp([
