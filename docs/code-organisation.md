@@ -105,6 +105,11 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 | `data/desks/<id>/desk.json` + `skills/<skill>/SKILL.md`, `src/empire/desks/` | Desks 1, 2, 3, 7, 10 as data (spec §6.1): vishwa, khoj, sandesh (was lipi), yatra, kavach, 3 skills each. `registry.ts` checks the cards at load and gives `DESKS`, `DESK_ROSTER` (delegable desks, old order; vishwa off it for now), `deskName`, `deskHelper`, `deskCatalog`, `loadSkill`; `run.ts` has `runDesk` (was `runTeamMember`). The app fills `DelegatePort.roster` and `AgentOptions.team`, so `tools` and `agent` know no desks; `agent/team.ts` is gone and so is the `tools → agent` allow-list entry. |
 | `src/empire/desks/report.ts`, `help-requests.ts` | The desk report and help-request protocol (spec §6.4–6.5). `report.ts`: the `DeskReport` type, `parseDeskReport` (finds the JSON object, fenced or bare, validates and clamps it; plain prose becomes `done`; instruction-like sentences are dropped from every text field), and the static report briefs `runDesk` appends to a desk's first message (never the system prompt). `help-requests.ts`: `runWithHelp` runs the desk and, on `needs_help`, at most two helpers (one hop, never the requester, `desk_hint` mapped by `resolveDeskHint`) on the request text alone (no memory, no transcript), then resumes the desk once with "Help from <Name>: …". A helper that needs help counts as failed; unrouted requests become open questions for the twin. Ledger notes `desk.help_requested` / `desk.help_done`; the drawer shows "Vishwa ne Khoj se madad maangi". `delegate` now returns `{ member, status, summary, open_questions?, owner_decisions? }`. Tests: `test/desk-report.test.ts`. |
 
+### Empire scaffold (2026-11-29)
+
+Every module the empire still needs exists as a placeholder: a doc comment (what it does, spec section, padaav) and `export {}`. Search for "Placeholder (empire scaffold)" to list them:
+`src/empire/{door,twins,memory,ledger,desks,governance}/…`, `src/engines/{modes,embed}.ts`, `src/agent/verifier.ts`, `evals/suites/*/README.md`, renderer `features/{twin-stage,saltanat,onboarding,palette,visual,mood}/README.md`, and `data/desks-planned.md` for desks 4, 5, 6, 8, 9.
+
 ### Desktop (main-process services) and voice
 
 | Area | Files |
