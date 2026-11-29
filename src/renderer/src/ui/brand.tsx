@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { personaFor, type PersonaId } from '../../../shared/persona.ts';
+import { personaFor, type PersonaId } from '../../../core/persona.ts';
 /** Vyomara brand mark and the voice orb used on the welcome screen and header. */
 
 export function VyomaraMark({ tile = true }: { readonly tile?: boolean }) {

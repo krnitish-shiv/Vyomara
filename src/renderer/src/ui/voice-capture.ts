@@ -1,4 +1,4 @@
-import { encodeWav, PhraseDetector } from '../../../shared/phrase-detector.ts';
+import { encodeWav, PhraseDetector } from '../../../voice/shared/phrase-detector.ts';
 
 export interface VoiceCaptureHandlers {
   /** A phrase finished; WAV bytes ready for transcription. */

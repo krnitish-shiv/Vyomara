@@ -4,7 +4,7 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildSystemPrompt } from '../src/agent/system-prompt.ts';
-import { isPersonaId, PERSONAS, personaFor } from '../src/shared/persona.ts';
+import { isPersonaId, PERSONAS, personaFor } from '../src/core/persona.ts';
 import { isTeamMemberId, TEAM, type TeamMemberId } from '../src/agent/team.ts';
 import { parseFrontAppName, parseIdleSeconds, UsageSampler } from '../src/desktop/usage-sampler.ts';
 import { SqliteStore } from '../src/storage/sqlite-store.ts';

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { urlsIn, verifyLinks } from '../src/shared/link-check.ts';
+import { urlsIn, verifyLinks } from '../src/core/text/link-check.ts';
 
 const TOOL_RESULT = JSON.stringify({ results: [{ url: 'https://news.google.com/rss/articles/CBMiXEFVX3lxTE53WjRpT3VBUmlpUGlaYnp?oc=5' }, { url: 'https://en.wikipedia.org/wiki/Khesari_Lal_Yadav' }] });
 

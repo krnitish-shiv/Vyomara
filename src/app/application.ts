@@ -1,6 +1,6 @@
 import type { AppConfig } from '../config/config.ts';
 import { MemoryStore } from '../storage/memory-store.ts';
-import type { PersonaId } from '../shared/persona.ts';
+import type { PersonaId } from '../core/persona.ts';
 import type { Logger } from '../types.ts';
 import { Session } from '../session/session.ts';
 import type { SessionMessage } from '../session/session.ts';

@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { rm } from 'node:fs/promises';
-import { romanForSpeech } from '../shared/voice-intents.ts';
+import { romanForSpeech } from '../voice/shared/wake.ts';
 import { textForNatural, type NaturalSpeechPort } from './natural-voice.ts';
 
 export type MacSpeechResult =

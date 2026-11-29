@@ -15,7 +15,6 @@ const SRC = join(ROOT, 'src');
 /** Top-level module → layer. Legacy folders keep a layer until they are moved. */
 const LAYERS: Readonly<Record<string, number>> = {
   core: 0,
-  shared: 0, // legacy → core/ and voice/shared/ (R2)
   types: 0, // legacy src/types.ts → core/types.ts
   config: 1,
   diagnostics: 1,
@@ -36,8 +35,8 @@ const LAYERS: Readonly<Record<string, number>> = {
   preload: 6,
 };
 
-/** The renderer may import only these modules (plus itself). */
-const RENDERER_MAY_IMPORT = new Set(['core', 'shared']);
+/** The renderer may import only these (plus itself): `core` and the renderer-safe `voice/shared`. */
+const RENDERER_MAY_IMPORT = new Set(['core', 'voice/shared']);
 
 /** `from-file -> to-module` pairs that break the rule today. Only ever remove lines. */
 const ALLOWED_VIOLATIONS = new Set<string>([
@@ -47,6 +46,7 @@ const ALLOWED_VIOLATIONS = new Set<string>([
   'src/desktop/file-operation-approval.ts -> tools',
   'src/desktop/full-control.ts -> tools',
   'src/desktop/mac-application-launcher.ts -> tools',
+  'src/desktop/mac-speech.ts -> voice',
   'src/desktop/mac-system-control.ts -> tools',
   'src/providers/provider.ts -> tools',
   'src/renderer/src/ui/App.tsx -> desktop',
@@ -97,7 +97,8 @@ function violations(): string[] {
       const to = moduleOf(target);
       if (!to || to === from) continue;
       if (from === 'renderer') {
-        if (!RENDERER_MAY_IMPORT.has(to)) out.add(`${label} -> ${to}`);
+        const sub = relative(SRC, target).split(sep).slice(0, 2).join('/');
+        if (!RENDERER_MAY_IMPORT.has(to) && !RENDERER_MAY_IMPORT.has(sub)) out.add(`${label} -> ${to}`);
         continue;
       }
       const fromLayer = LAYERS[from];

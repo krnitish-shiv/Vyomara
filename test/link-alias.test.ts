@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { LinkAliases } from '../src/shared/link-alias.ts';
+import { LinkAliases } from '../src/core/text/link-alias.ts';
 
 const LONG = 'https://news.google.com/rss/articles/CBMiXEFVX3lxTE53WjRpT3VBUmlpUGlaYnpueE80c3pua3NuRm43N2l3SnFRQUtBVXI3?oc=5';
 

@@ -20,13 +20,13 @@ import { MessageContent } from './markdown.tsx';
 import { ModelsPanel } from './models-panel.tsx';
 import { PermissionsPanel } from './permissions-panel.tsx';
 import { appendVoiceDraft } from './voice-dictation.ts';
-import { approvalQuestion, isGoodbye, isLikelyNoise, isUndoRequest, speechText, VoiceSession } from '../../../shared/voice-intents.ts';
-import { TurnCollector, turnPauseMs } from '../../../shared/turn-taking.ts';
-import { DEFAULT_PERSONA, PERSONAS, type PersonaId } from '../../../shared/persona.ts';
+import { approvalQuestion, isGoodbye, isLikelyNoise, isUndoRequest, speechText, VoiceSession } from '../../../voice/shared/wake.ts';
+import { TurnCollector, turnPauseMs } from '../../../voice/shared/turn-taking.ts';
+import { DEFAULT_PERSONA, PERSONAS, type PersonaId } from '../../../core/persona.ts';
 import { playEarcon } from './earcon.ts';
 import { VoiceCapture } from './voice-capture.ts';
 import { SpeechPlayer } from './speech-player.ts';
-import { joinWavs } from '../../../shared/phrase-detector.ts';
+import { joinWavs } from '../../../voice/shared/phrase-detector.ts';
 
 /** The speech server accepts up to 16 s of audio per request (MAX_UTTERANCE_BYTES). */
 const MAX_TURN_WAV_BYTES = 44 + 16_000 * 2 * 16;

@@ -4,7 +4,7 @@
  * words coming back through the microphone (speakers, room echo, a missed
  * mute). Such a transcript is dropped instead of being answered. Pure code.
  */
-import { matchScore, skeletons } from '../shared/hinglish-match.ts';
+import { matchScore, skeletons } from '../core/hinglish/match.ts';
 
 /** How long after speech ends its words can still come back. */
 const ECHO_WINDOW_MS = 6_000;

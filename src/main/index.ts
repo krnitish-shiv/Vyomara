@@ -4,7 +4,7 @@ import { MacSystemControl } from '../desktop/mac-system-control.ts';
 import { MemoryStore } from '../storage/memory-store.ts';
 import { canShowDiff, VSCodeDiffPreview } from '../desktop/vscode-diff.ts';
 import { ChangeJournal } from '../desktop/change-journal.ts';
-import { DEFAULT_PERSONA, isPersonaId, personaFor, type PersonaId } from '../shared/persona.ts';
+import { DEFAULT_PERSONA, isPersonaId, personaFor, type PersonaId } from '../core/persona.ts';
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Notification, screen, session, shell, systemPreferences } from 'electron';
 import type { SaveDialogOptions } from 'electron';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -63,9 +63,9 @@ import { uiZoomFor } from '../desktop/ui-scale.ts';
 import { SelfEchoGuard } from '../desktop/self-echo.ts';
 import { FullControlApproval } from '../desktop/full-control.ts';
 import type { PreparedSpeech } from '../desktop/mac-speech.ts';
-import { ClauseStream } from '../shared/clause-stream.ts';
+import { ClauseStream } from '../voice/shared/clause-stream.ts';
 import { teamMemberName } from '../agent/team.ts';
-import { acknowledgementFor, progressLineFor } from '../shared/acknowledgement.ts';
+import { acknowledgementFor, progressLineFor } from '../voice/shared/acknowledgement.ts';
 
 /** At most one spoken progress update this often during a long job. */
 const PROGRESS_SPACING_MS = 9_000;

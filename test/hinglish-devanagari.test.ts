@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hinglishForVoice } from '../src/shared/hinglish-devanagari.ts';
+import { hinglishForVoice } from '../src/core/hinglish/devanagari.ts';
 
 test('Roman Hinglish is written in Devanagari for the voice, English words stay', () => {
   assert.equal(hinglishForVoice('Haan ji, Google Chrome khol diya hai. Aur kuch karna hai?'), 'हाँ जी, Google Chrome खोल दिया है। और कुछ करना है?'.replace('।', '.'));

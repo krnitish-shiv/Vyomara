@@ -3,7 +3,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node
 import { homedir, release } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import type { SessionMessage } from '../session/session.ts';
-import { personaFor, type PersonaId } from '../shared/persona.ts';
+import { personaFor, type PersonaId } from '../core/persona.ts';
 import { TEAM, TEAM_IDS } from './team.ts';
 import type { ModelToolDefinition } from '../tools/contracts.ts';
 

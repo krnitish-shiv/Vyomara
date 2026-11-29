@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { classifyYesNo, confirmsDeletion, isGoodbye, isLikelyNoise, matchWakePhrase, romanForSpeech, speechText, VoiceSession } from '../src/shared/voice-intents.ts';
+import { classifyYesNo, confirmsDeletion, isGoodbye, isLikelyNoise, matchWakePhrase, romanForSpeech, speechText, VoiceSession } from '../src/voice/shared/wake.ts';
 
 /** Older checks compare only the command and decision; which twin was named is tested separately. */
 function wakeCommand(transcript: string): { command: string } | undefined {
@@ -63,7 +63,7 @@ test('speechText keeps replies short and speakable', () => {
 });
 
 test('voice session: wake phrase, follow-up window, queueing, cancel, and spoken approvals', async () => {
-  const { VoiceSession } = await import('../src/shared/voice-intents.ts');
+  const { VoiceSession } = await import('../src/voice/shared/wake.ts');
   let now = 0;
   const session = new VoiceSession(30_000, () => now);
 
@@ -92,7 +92,7 @@ test('voice session: wake phrase, follow-up window, queueing, cancel, and spoken
 });
 
 test('approval questions are short and speakable', async () => {
-  const { approvalQuestion } = await import('../src/shared/voice-intents.ts');
+  const { approvalQuestion } = await import('../src/voice/shared/wake.ts');
   assert.equal(approvalQuestion({ kind: 'file', operation: 'edit-file', path: '/a/src/cart.js' }), 'cart.js mein badlaav ready hai, screen par dekh lijiye. Apply karun?');
   assert.equal(approvalQuestion({ kind: 'command', command: 'git push origin dev' }), 'Ye command chalaun: git push origin dev?');
   assert.match(approvalQuestion({ kind: 'file', operation: 'delete', path: '/a/old.txt' }), /haan, delete karo/);
@@ -100,7 +100,7 @@ test('approval questions are short and speakable', async () => {
 
 // Real whisper large-v3-turbo (--language hi) transcripts of Hindi and Hinglish speech.
 test('Devanagari transcripts: wake phrase, yes/no, delete confirmation, and stop', async () => {
-  const { classifyYesNo, confirmsDeletion, matchWakePhrase, romanize, VoiceSession } = await import('../src/shared/voice-intents.ts');
+  const { classifyYesNo, confirmsDeletion, matchWakePhrase, romanize, VoiceSession } = await import('../src/voice/shared/wake.ts');
   assert.equal(romanize('व्योमारा'), 'vyomaaraa');
   assert.deepEqual(wakeCommand('नमस्ति वियोमारा, मेरा प्रोजेक्ट वियेस कोड में खोलो.'), { command: 'मेरा प्रोजेक्ट वियेस कोड में खोलो.' });
   assert.deepEqual(wakeCommand('व्योम, क्रोम खोलो'), { command: 'क्रोम खोलो' });
@@ -184,7 +184,7 @@ test('Devanagari is read in Roman letters by the male voice', () => {
 });
 
 test('undo requests are recognised in English, Hinglish and Hindi', async () => {
-  const { isUndoRequest } = await import('../src/shared/voice-intents.ts');
+  const { isUndoRequest } = await import('../src/voice/shared/wake.ts');
   for (const text of ['undo', 'Undo karo', 'undo kar do.', 'revert the last change', 'Please undo that', 'badlaav wapas karo', 'pichla change wapas kar do', 'अनडू करो', 'बदलाव वापस करो']) {
     assert.equal(isUndoRequest(text), true, text);
   }

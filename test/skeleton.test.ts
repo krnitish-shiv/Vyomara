@@ -10,7 +10,7 @@ import { createLogger } from '../src/diagnostics/logger.ts';
 import type { ModelProvider, ProviderResponse } from '../src/providers/provider.ts';
 import { PlaceholderProvider } from '../src/providers/provider.ts';
 import { Session } from '../src/session/session.ts';
-import { OperationStoppedError, runBounded } from '../src/shared/bounded.ts';
+import { OperationStoppedError, runBounded } from '../src/core/text/bounded.ts';
 import type { Tool } from '../src/tools/contracts.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
 import { ToolExecutionError, ToolExecutor } from '../src/tools/executor.ts';

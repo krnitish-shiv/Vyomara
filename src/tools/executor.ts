@@ -1,6 +1,6 @@
 import type { AppConfig } from '../config/config.ts';
 import type { Logger, ToolInvocationContext } from '../types.ts';
-import { OperationStoppedError, runBounded } from '../shared/bounded.ts';
+import { OperationStoppedError, runBounded } from '../core/text/bounded.ts';
 import { PolicyGateway } from './policy.ts';
 import { ToolRegistry } from './contracts.ts';
 import type { ToolArgumentSchema } from './contracts.ts';

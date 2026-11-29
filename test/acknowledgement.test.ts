@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { teamMemberName } from '../src/agent/team.ts';
-import { acknowledgementFor } from '../src/shared/acknowledgement.ts';
+import { acknowledgementFor } from '../src/voice/shared/acknowledgement.ts';
 
 test('the twin says a short gendered line before working', () => {
   assert.equal(acknowledgementFor('delegate', 'Handing to Khoj: find the Node LTS', 'female', teamMemberName), 'Khoj ko de rahi hoon.');
@@ -13,7 +13,7 @@ test('the twin says a short gendered line before working', () => {
 });
 
 test('progress lines say what is happening, for the twin or a team member', async () => {
-  const { progressLineFor } = await import('../src/shared/acknowledgement.ts');
+  const { progressLineFor } = await import('../src/voice/shared/acknowledgement.ts');
   assert.equal(progressLineFor('weather', 'Yatra: Getting the weather for Goa', 'female', teamMemberName), 'Yatra abhi mausam dekh rahi hai.');
   assert.equal(progressLineFor('web_search', 'Khoj: Searching the web for “x”', 'female', teamMemberName), 'Khoj abhi web par dhoondh raha hai.');
   assert.equal(progressLineFor('run_command', 'Running `pnpm test`', 'male'), 'Abhi command chala raha hoon.');

@@ -1,6 +1,6 @@
 # Code organisation: today's map, the target layout, and the path to the empire
 
-Status: Step R in progress. R1 done (2026-11-29): architecture test + folder READMEs.
+Status: Step R in progress. R1–R2 done (2026-11-29). §1 reflects moved files.
 
 This document has three parts:
 1. **Where everything is today**, so anyone can find code.
@@ -69,8 +69,8 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 | Hearing (STT) | `local-whisper.ts`, `whisper-server.ts`, `hinglish-model.ts` |
 | Speaking (TTS) | `mac-speech.ts`, `natural-voice.ts`, `speech-queue.ts`, `self-echo.ts` |
 | IPC | `contracts.ts` (339 lines; every desktop type in one file), `validation.ts`, `session-export.ts`, `ui-scale.ts` |
-| Shared, renderer-safe voice logic (in `src/shared/`) | `voice-intents.ts` (wake and twin), `phrase-detector.ts`, `turn-taking.ts`, `clause-stream.ts`, `hinglish-match.ts`, `hinglish-devanagari.ts`, `acknowledgement.ts`, `persona.ts` |
-| Other shared helpers | `bounded.ts`, `diff.ts`, `text-replace.ts`, `html-text.ts`, `rss.ts`, `link-alias.ts`, `link-check.ts` |
+| Renderer-safe voice logic (`src/voice/shared/`, moved in R2) | `wake.ts` (wake and twin, was `voice-intents.ts`), `phrase-detector.ts`, `turn-taking.ts`, `clause-stream.ts`, `acknowledgement.ts` |
+| Pure helpers (`src/core/`, moved in R2) | `text/{bounded,diff,text-replace,html-text,rss,link-alias,link-check}.ts`, `hinglish/{match,devanagari}.ts`, `persona.ts` |
 
 ### Renderer
 
@@ -260,7 +260,7 @@ Do this before any empire code, in small commits. After **every** commit:
 | # | Commit | Risk |
 |---|---|---|
 | R1 ✅ | Add `test/architecture.test.ts` (layer rule, initially allow-listing today's violations) and a `README.md` per top-level folder | none |
-| R2 | Move `shared/*` → `core/` and `voice/shared/`; fix the `shared → agent` import | low |
+| R2 ✅ | Move `shared/*` → `core/` and `voice/shared/`; fix the `shared → agent` import | low |
 | R3 | Split `providers/provider.ts` → `engines/llm/*`; move STT and TTS files to `engines/` | low |
 | R4 | Split `tools/filesystem-tools.ts`, `action-tools.ts` and `utility-tools.ts` into groups; move clients to `connectors/` | medium (big files, but pure moves) |
 | R5 | Split `agent/agent.ts` into `loop/`, `nudges/`, `prompt/` and `describe-tool-call.ts` | medium |

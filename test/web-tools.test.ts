@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadConfig } from '../src/config/config.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
-import { decodeEntities, htmlToText } from '../src/shared/html-text.ts';
+import { decodeEntities, htmlToText } from '../src/core/text/html-text.ts';
 import { ApprovalMemory, isPrivateHost } from '../src/tools/action-tools.ts';
 import type { ActionProposal, ApprovalDecision } from '../src/tools/action-tools.ts';
 import { createDefaultToolRegistry } from '../src/tools/default-tools.ts';

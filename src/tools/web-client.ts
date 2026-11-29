@@ -1,4 +1,4 @@
-import { decodeEntities, htmlToText } from '../shared/html-text.ts';
+import { decodeEntities, htmlToText } from '../core/text/html-text.ts';
 import { ToolFailure } from './contracts.ts';
 import { isPrivateHost } from './action-tools.ts';
 import type { WebClientPort, WebPage, WebSearchResult } from './action-tools.ts';

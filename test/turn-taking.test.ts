@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { TurnCollector } from '../src/shared/turn-taking.ts';
+import { TurnCollector } from '../src/voice/shared/turn-taking.ts';
 
 function harness(options: { readonly pauseFor?: (text: string) => number } = {}) {
   const turns: string[] = [];
@@ -91,7 +91,7 @@ test('text shows the words heard so far', () => {
 });
 
 test('a finished sentence ends the turn quickly; one that trails off waits', async () => {
-  const { turnPauseMs } = await import('../src/shared/turn-taking.ts');
+  const { turnPauseMs } = await import('../src/voice/shared/turn-taking.ts');
   const { turns, collector, elapse } = harness({ pauseFor: turnPauseMs });
   collector.speechStarted();
   collector.speechEnded();
@@ -114,7 +114,7 @@ test('a finished sentence ends the turn quickly; one that trails off waits', asy
 });
 
 test('the pause rules read Hinglish, Hindi, and English endings', async () => {
-  const { turnPauseMs } = await import('../src/shared/turn-taking.ts');
+  const { turnPauseMs } = await import('../src/voice/shared/turn-taking.ts');
   for (const done of ['Kya iska svaad achchha hai?', 'tests chala do', 'मौसम कैसा है?', 'What is the latest React version?', 'theek hai', 'हाँ, खोलो']) {
     assert.equal(turnPauseMs(done), 350, done);
   }
@@ -125,7 +125,7 @@ test('the pause rules read Hinglish, Hindi, and English endings', async () => {
 });
 
 test('a turn hands over each phrase recording, and joined they form one WAV', async () => {
-  const { encodeWav, joinWavs } = await import('../src/shared/phrase-detector.ts');
+  const { encodeWav, joinWavs } = await import('../src/voice/shared/phrase-detector.ts');
   let received: readonly Uint8Array[] = [];
   let clock = 0;
   let pending: (() => void) | undefined;

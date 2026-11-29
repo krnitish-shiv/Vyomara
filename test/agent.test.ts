@@ -20,7 +20,7 @@ import { OllamaProvider } from '../src/providers/provider.ts';
 import type { ModelProvider } from '../src/providers/provider.ts';
 import { Session } from '../src/session/session.ts';
 import type { SessionMessage } from '../src/session/session.ts';
-import { diffHunks, diffStats, formatUnifiedDiff } from '../src/shared/diff.ts';
+import { diffHunks, diffStats, formatUnifiedDiff } from '../src/core/text/diff.ts';
 import { ApprovalMemory } from '../src/tools/action-tools.ts';
 import type { ActionApprovalPort, ApprovalDecision, CommandRunnerPort, LauncherPort } from '../src/tools/action-tools.ts';
 import { ShellCommandRunner } from '../src/tools/command-runner.ts';

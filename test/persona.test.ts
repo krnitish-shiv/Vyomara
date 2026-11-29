@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { textForVoice } from '../src/desktop/mac-speech.ts';
-import { PERSONAS } from '../src/shared/persona.ts';
+import { PERSONAS } from '../src/core/persona.ts';
 
 test('each assistant introduces itself, spelled so its voice says it right', () => {
   // Checked with whisper: Aman reads "AI"; Lekha needs "A I" and the name in Devanagari.

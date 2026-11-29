@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import type { DesktopActionProposal, DesktopFileOperationProposal } from '../../../desktop/contracts.ts';
-import { diffHunks, diffStats } from '../../../shared/diff.ts';
+import { diffHunks, diffStats } from '../../../core/text/diff.ts';
 
 export function FileDiff({ before, after }: { readonly before: string; readonly after: string }) {
   const hunks = diffHunks(before, after);

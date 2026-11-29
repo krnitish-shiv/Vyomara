@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ClauseStream, speakableClause } from '../src/shared/clause-stream.ts';
+import { ClauseStream, speakableClause } from '../src/voice/shared/clause-stream.ts';
 
 function streamAll(chunks: readonly string[], options?: ConstructorParameters<typeof ClauseStream>[0]): string[] {
   const stream = new ClauseStream(options);

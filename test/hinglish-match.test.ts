@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { matchScore, skeleton, skeletons } from '../src/shared/hinglish-match.ts';
+import { matchScore, skeleton, skeletons } from '../src/core/hinglish/match.ts';
 
 test('Roman spellings and Devanagari share one skeleton', () => {
   assert.equal(skeleton('kitab'), skeleton('kitaab'));

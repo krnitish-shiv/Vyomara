@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { matchScore } from '../shared/hinglish-match.ts';
+import { matchScore } from '../core/hinglish/match.ts';
 
 /**
  * What the assistant remembers across conversations: the user's preferences

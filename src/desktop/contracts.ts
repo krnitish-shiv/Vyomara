@@ -1,4 +1,4 @@
-import type { PersonaId } from '../shared/persona.ts';
+import type { PersonaId } from '../core/persona.ts';
 import type { DiagnosticEvent } from '../diagnostics/logger.ts';
 import type { ActionProposal } from '../tools/action-tools.ts';
 

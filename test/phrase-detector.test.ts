@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { encodeWav, PhraseDetector } from '../src/shared/phrase-detector.ts';
+import { encodeWav, PhraseDetector } from '../src/voice/shared/phrase-detector.ts';
 import { cleanTranscript, hasUnexpectedScript } from '../src/desktop/whisper-server.ts';
 import { parseDesktopChatRequest } from '../src/desktop/validation.ts';
 

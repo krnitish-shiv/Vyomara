@@ -117,7 +117,8 @@ notable results in [docs/ollama.md](./docs/ollama.md#how-well-it-works).
 | `src/main/`, `src/preload/` | Electron main process and the typed `window.vyomara` bridge |
 | `src/renderer/` | React UI |
 | `src/storage/`, `src/session/`, `src/tasks/`, `src/diagnostics/` | Persistence, conversation state, task lifecycle, audit events |
-| `src/shared/` | Code with no Node APIs, safe for the renderer too |
+| `src/core/` | Pure helpers with no Node APIs, safe for the renderer too |
+| `src/voice/shared/` | Renderer-safe voice logic (wake, turn-taking, phrases) |
 | `docs/` | Product direction, architecture, tools, Ollama guide, ADRs |
 
 ## Documentation and decisions

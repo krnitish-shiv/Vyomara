@@ -1,4 +1,4 @@
-import type { PersonaId } from '../shared/persona.ts';
+import type { PersonaId } from '../core/persona.ts';
 import { contextBridge, ipcRenderer } from 'electron';
 import type {
   DesktopActionProposal,

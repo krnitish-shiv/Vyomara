@@ -11,7 +11,7 @@ import { ToolRegistry } from '../src/tools/contracts.ts';
 import { describeSystemAction, registerSystemTool } from '../src/tools/system-tool.ts';
 import type { SystemAction } from '../src/tools/system-tool.ts';
 import { registerVscodeTool } from '../src/tools/vscode-tool.ts';
-import { approvalQuestion } from '../src/shared/voice-intents.ts';
+import { approvalQuestion } from '../src/voice/shared/wake.ts';
 
 const signal = new AbortController().signal;
 

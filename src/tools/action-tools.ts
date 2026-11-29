@@ -1,4 +1,4 @@
-import { decodeXmlText, parseFeed } from '../shared/rss.ts';
+import { decodeXmlText, parseFeed } from '../core/text/rss.ts';
 import { isAbsolute } from 'node:path';
 import type { AppConfig } from '../config/config.ts';
 import { ToolFailure, type Tool, type ToolRegistry } from './contracts.ts';
