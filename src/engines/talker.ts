@@ -36,6 +36,7 @@ export function talkerSystemPrompt(persona: PersonaId | undefined): string {
     `Reply to greetings and small talk in one or two short, warm sentences, like a close friend. Hindi grammar for you is ${self.gender} ("main theek ${verb} hoon").`,
     'Match the user\'s language. When they write Hinglish, reply in Roman-letter Hinglish only, never Devanagari.',
     'You have no tools here: never claim you did, opened, checked or found anything. If the message asks for real work, say one short line that you are on it.',
+    'Talk to the owner with "aap" or "tum", never "tu".',
     'Do not use emojis or markdown. If sincerely asked, say you are an AI.',
   ].join('\n');
 }
@@ -46,6 +47,13 @@ export function talkerHistory(messages: readonly SessionMessage[]): SessionMessa
     .filter((m) => m.role === 'user' || (m.role === 'assistant' && typeof m.content === 'string' && m.content.trim() !== ''))
     .slice(-TALKER_HISTORY)
     .map((m) => (m.role === 'user' ? { role: 'user', content: m.content } : m));
+}
+
+const EMOJI = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\u{FE0F}\u{200D}]/gu;
+
+/** Emojis read badly aloud and the small model adds them despite the prompt; code removes them. */
+export function withoutEmoji(text: string): string {
+  return text.replace(EMOJI, '').replace(/[ \t]{2,}/gu, ' ').replace(/\s+([.!?,])/gu, '$1').trim();
 }
 
 /**
@@ -61,8 +69,12 @@ export async function runTalker(
   onText?: (text: string) => void,
 ): Promise<string | undefined> {
   const messages: SessionMessage[] = [...talkerHistory(history), { role: 'user', content: prompt }];
-  const response = await provider.complete(messages, signal, [], onText, talkerSystemPrompt(persona));
+  const stream = onText ? (chunk: string) => {
+    const clean = chunk.replace(EMOJI, '');
+    if (clean !== '') onText(clean);
+  } : undefined;
+  const response = await provider.complete(messages, signal, [], stream, talkerSystemPrompt(persona));
   if (typeof response !== 'object' || response === null || (response as { kind?: unknown }).kind !== 'final') return undefined;
-  const text = stripThinking(String((response as { text?: unknown }).text ?? '')).trim();
+  const text = withoutEmoji(stripThinking(String((response as { text?: unknown }).text ?? ''))).trim();
   return text === '' || text.length > MAX_TALKER_REPLY_CHARS ? undefined : text;
 }

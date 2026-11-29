@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isSmallTalk } from '../src/agent/index.ts';
-import { routesToTalker, runTalker, talkerHistory, talkerSystemPrompt } from '../src/engines/talker.ts';
+import { routesToTalker, runTalker, talkerHistory, talkerSystemPrompt, withoutEmoji } from '../src/engines/talker.ts';
 import type { ModelProvider } from '../src/engines/llm/index.ts';
 
 const route = (prompt: string, extra: Partial<{ hasImages: boolean; planOnly: boolean }> = {}) =>
@@ -50,4 +50,20 @@ test('the talker sees only recent chat turns, and an empty reply hands over to t
   assert.deepEqual(seen?.tools, []);
   assert.match(String(seen?.system), /You are Vyom/u);
   assert.equal(await runTalker(reply('<think>hmm</think>  '), 'vyom', [], 'hi', signal), undefined);
+});
+
+test('emojis are removed from the talker reply and its stream', async () => {
+  assert.equal(withoutEmoji('Good morning bhai! Tu bhi theek rehna 😊'), 'Good morning bhai! Tu bhi theek rehna');
+  assert.equal(withoutEmoji('Haal acha hai 👍🏽, aur aap?'), 'Haal acha hai, aur aap?');
+  const chunks: string[] = [];
+  const provider: ModelProvider = {
+    id: 'scripted',
+    async complete(_m, _s, _t, onText) {
+      onText?.('Theek hoon ');
+      onText?.('😊');
+      return { kind: 'final', text: 'Theek hoon 😊' };
+    },
+  };
+  assert.equal(await runTalker(provider, 'vyom', [], 'kaise ho', new AbortController().signal, chunk => chunks.push(chunk)), 'Theek hoon');
+  assert.deepEqual(chunks, ['Theek hoon ']);
 });
