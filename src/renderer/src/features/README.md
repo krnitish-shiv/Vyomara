@@ -6,3 +6,4 @@ One folder per screen feature (docs/code-organisation.md §3.3, §5.3). Each hol
 - `history/`: `HistoryPanel.tsx` (saved conversations: groups, search, two-click delete) and `sessions.ts` (pure helpers).
 - `activity/`: `ActivityPanel.tsx`, the task activity drawer (plan, tool steps, current task, voice status). Grows into Bahi-khata.
 - `navigation/`: `SideNav.tsx`, the left navigation (twin picker, panels, Mini toggle, New conversation).
+- `composer/`: `Composer.tsx` (message box, dictation, send, pictures, Plan first) and `attachments.ts`.

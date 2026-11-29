@@ -17,6 +17,8 @@ import { continuePrompt, UnfinishedTasks } from '../features/ledger/UnfinishedTa
 import { HistoryPanel } from '../features/history/HistoryPanel.tsx';
 import { ActivityPanel } from '../features/activity/ActivityPanel.tsx';
 import { SideNav } from '../features/navigation/SideNav.tsx';
+import { Composer } from '../features/composer/Composer.tsx';
+import { readImage, MAX_ATTACHMENTS, type Attachment } from '../features/composer/attachments.ts';
 import { activityLabel } from './activity.ts';
 import { ActionApprovalCard, FileOperationCard } from './approvals.tsx';
 import { BrandMark, ThinkingMark, VoiceOrb } from './brand.tsx';
@@ -56,36 +58,6 @@ interface ChatMessage {
   readonly plan?: boolean;
 }
 
-interface Attachment {
-  readonly id: string;
-  readonly name: string;
-  /** Base64 without the data: prefix, as sent to the model. */
-  readonly base64: string;
-  readonly dataUrl: string;
-}
-
-const MAX_ATTACHMENTS = 4;
-const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
-
-function readImage(file: File): Promise<Attachment> {
-  return new Promise((resolve, reject) => {
-    if (!/^image\/(?:png|jpeg|webp|gif)$/u.test(file.type)) {
-      reject(new Error('Only PNG, JPEG, WebP, or GIF pictures can be attached.'));
-      return;
-    }
-    if (file.size > MAX_ATTACHMENT_BYTES) {
-      reject(new Error('Pictures must be under 10 MB.'));
-      return;
-    }
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('The picture could not be read.'));
-    reader.onload = () => {
-      const dataUrl = String(reader.result);
-      resolve({ id: crypto.randomUUID(), name: file.name || 'pasted picture', base64: dataUrl.slice(dataUrl.indexOf(',') + 1), dataUrl });
-    };
-    reader.readAsDataURL(file);
-  });
-}
 
 export function App() {
   const [provider, setProvider] = useState<DesktopProviderStatus>();
@@ -1597,132 +1569,31 @@ export function App() {
               ↓ Latest
             </button>
           )}
-          <form
-            className={`composer${composerMood ? ` composer-${composerMood}` : ''}${liveTurn && !prompt ? ' composer-hearing' : ''}`}
+          <Composer
+            mood={composerMood}
+            hearing={Boolean(liveTurn) && !prompt}
             onSubmit={event => void submit(event)}
-            onDragOver={event => { if ([...event.dataTransfer.items].some(item => item.type.startsWith('image/'))) event.preventDefault(); }}
-            onDrop={event => {
-              const files = [...event.dataTransfer.files].filter(file => file.type.startsWith('image/'));
-              if (files.length === 0) return;
-              event.preventDefault();
-              void addAttachments(files);
-            }}
-          >
-            <label className="visually-hidden" htmlFor="prompt">Message {assistantName}</label>
-            <textarea
-              ref={promptInput}
-              id="prompt"
-              value={prompt}
-              onChange={event => {
-                setPrompt(event.target.value);
-              }}
-              placeholder={composerPlaceholder}
-              rows={1}
-              maxLength={32000}
-              disabled={requestPending}
-              onPaste={event => {
-                const files = [...event.clipboardData.files].filter(file => file.type.startsWith('image/'));
-                if (files.length === 0) return;
-                event.preventDefault();
-                void addAttachments(files);
-              }}
-              onKeyDown={event => {
-                if (event.key === 'Enter' && !event.shiftKey) {
-                  event.preventDefault();
-                  if (dictationRef.current) {
-                    void stopDictation();
-                    return;
-                  }
-                  event.currentTarget.form?.requestSubmit();
-                }
-              }}
-            />
-            <div className="composer-rail">
-                <button
-                  className={`voice-input-button${dictation === 'main' ? ' voice-input-dictating' : ''}`}
-                  type="button"
-                  onClick={toggleComposerDictation}
-                  disabled={!speechSetup?.runtimeAvailable || voiceDownloading || requestPending || dictation === 'pip'}
-                  aria-label={dictation === 'main' ? 'Stop recording' : 'Record a message'}
-                  aria-pressed={dictation === 'main'}
-                  title={speechSetup?.runtimeAvailable === false
-                    ? 'Install whisper.cpp to enable offline voice input'
-                    : dictation === 'main'
-                      ? 'Stop recording; the text stays in the box to edit before sending'
-                      : 'Record: tap to start, tap again to stop'}
-                >
-                  {dictation === 'main' ? (
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <rect x="6.5" y="6.5" width="11" height="11" rx="2.5" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <rect x="9" y="2.5" width="6" height="12" rx="3" />
-                      <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M9 21.5h6" />
-                    </svg>
-                  )}
-                </button>
-                <button
-                  className="send-button"
-                  type="submit"
-                  disabled={requestPending || (!prompt.trim() && attachments.length === 0)}
-                  aria-label="Send message"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 19V5m-7 7 7-7 7 7" />
-                  </svg>
-                </button>
-            </div>
-            <div className="composer-tools">
-              <input
-                ref={imageInput}
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                multiple
-                hidden
-                onChange={event => {
-                  void addAttachments([...(event.target.files ?? [])]);
-                  event.target.value = '';
-                }}
-              />
-              <button
-                type="button"
-                className="composer-tool"
-                onClick={() => imageInput.current?.click()}
-                disabled={requestPending || attachments.length >= MAX_ATTACHMENTS}
-                title="Attach a screenshot or photo (or paste / drop it here). Needs a model marked Vision."
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5" /><circle cx="9" cy="10" r="1.8" /><path d="m4.5 17.5 5-5 3.5 3.5 2.5-2.5 4 4" /></svg>
-                Picture
-              </button>
-              <button
-                type="button"
-                className={`composer-tool${planMode ? ' composer-tool-active' : ''}`}
-                aria-pressed={planMode}
-                onClick={() => setPlanMode(current => !current)}
-                disabled={requestPending}
-                title={`${assistantName} looks around and replies with a plan first; nothing is changed until you say go ahead.`}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h11M8 12h11M8 18h11" /><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2" /></svg>
-                Plan first
-              </button>
-              {attachments.length > 0 && (
-                <ul className="composer-attachments" aria-label="Attached pictures">
-                  {attachments.map(attachment => (
-                    <li key={attachment.id}>
-                      <img src={attachment.dataUrl} alt={attachment.name} />
-                      <button type="button" aria-label={`Remove ${attachment.name}`} onClick={() => setAttachments(current => current.filter(item => item.id !== attachment.id))}>×</button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            {(voiceError || voiceDownloading) && (
-              <p className={`composer-voice-status${voiceError ? ' composer-voice-error' : ''}`} role={voiceError ? 'alert' : 'status'}>
-                {voiceError ?? `Downloading offline voice model… ${voiceDownloadProgress ?? 0}%`}
-              </p>
-            )}
-          </form>
+            onAddFiles={files => void addAttachments(files)}
+            assistantName={assistantName}
+            promptRef={promptInput}
+            prompt={prompt}
+            setPrompt={setPrompt}
+            placeholder={composerPlaceholder}
+            requestPending={requestPending}
+            isDictating={() => Boolean(dictationRef.current)}
+            onStopDictation={() => void stopDictation()}
+            dictation={dictation}
+            onToggleDictation={toggleComposerDictation}
+            speechRuntimeAvailable={speechSetup?.runtimeAvailable}
+            voiceDownloading={voiceDownloading}
+            voiceDownloadProgress={voiceDownloadProgress}
+            voiceError={voiceError}
+            attachments={attachments}
+            setAttachments={setAttachments}
+            imageInputRef={imageInput}
+            planMode={planMode}
+            setPlanMode={setPlanMode}
+          />
           <p className={`privacy-note${messages.length === 0 && !requestError && !speechError ? ' visually-hidden' : ''}`} role={requestError || speechError ? 'alert' : 'status'}>
             {requestError
               ? requestError
