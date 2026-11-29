@@ -89,6 +89,8 @@ export function IdentityPanel({
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [saving, setSaving] = useState(false);
+  /** A twin the owner switched to while this card had unsaved edits (waits for Discard). */
+  const [pendingTwin, setPendingTwin] = useState<PersonaId>();
   const previewRequest = useRef(0);
 
   useEffect(() => {
@@ -130,6 +132,14 @@ export function IdentityPanel({
     }, 250);
     return () => clearTimeout(timer);
   }, [draft]);
+
+  const dirty = view !== undefined && draft !== undefined && JSON.stringify(draft) !== JSON.stringify(draftOf(view.card));
+
+  function chooseTwin(next: PersonaId): void {
+    if (next === twin) return;
+    if (dirty) setPendingTwin(next);
+    else setTwin(next);
+  }
 
   const update = (change: Partial<Draft>): void => {
     setNotice(undefined);
@@ -211,13 +221,22 @@ export function IdentityPanel({
               role="radio"
               aria-checked={twin === option.id}
               className={twin === option.id ? 'model-segment-active' : ''}
-              onClick={() => setTwin(option.id)}
+              onClick={() => chooseTwin(option.id)}
               disabled={saving}
             >
               {option.name}
             </button>
           ))}
         </div>
+        {pendingTwin && (
+          <div className="history-card-confirm identity-unsaved" role="alert">
+            <span>Unsaved changes to {TWINS.find(option => option.id === twin)?.name}’s card. Discard them?</span>
+            <div>
+              <button className="history-danger" type="button" onClick={() => { setTwin(pendingTwin); setPendingTwin(undefined); }}>Discard</button>
+              <button className="file-operation-reject" type="button" onClick={() => setPendingTwin(undefined)}>Keep editing</button>
+            </div>
+          </div>
+        )}
         {!draft && !error && <p className="history-message" role="status">Loading…</p>}
         {draft && view && (
           <form className="identity-form" onSubmit={event => { event.preventDefault(); void save(); }} aria-label={`${name}’s identity card`}>
