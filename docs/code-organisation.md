@@ -89,6 +89,14 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 | `src/renderer/src/features/ledger/` | `UnfinishedTasks.tsx` + CSS: the "Pichhla kaam adhoora reh gaya · Continue" banner. |
 | `scripts/measure-talker.ts` | Time to first token for small talk, talker vs worker. |
 
+### Empire, padaav 1 (started 2026-11-29)
+
+| Path | What it holds |
+|---|---|
+| `src/storage/memory-items.ts` | `MemoryItemStore`: `memory.db` with one `memory_item` table + FTS5. `ACCESS_RULE` (SQL) runs before every read: own vault, shared, the other twin's shared items, never secrets. Derived items inherit the strictest visibility; forget cascades; updates supersede. |
+| `src/empire/memory/` | `secrets.ts` (`secretFrom`), `dates.ts` (`resolveDate`), `index.ts`. |
+| `test/memory-privacy.test.ts` | The privacy-leak suite (phase 1 acceptance: 0 leaks). |
+
 ### Desktop (main-process services) and voice
 
 | Area | Files |
