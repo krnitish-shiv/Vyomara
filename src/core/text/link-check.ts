@@ -40,7 +40,8 @@ export function verifyLinks(text: string, known: ReadonlySet<string>): { readonl
     removed += 1;
     return `${label} _(link removed: not from a source)_`;
   });
-  const result = withNamed.replace(/(^|[^(\w])(https?:\/\/[^\s)<>\]]+)/gu, (whole, before: string, url: string) => {
+  // Quotes and backticks end a bare link, so a URL inside JSON or code keeps its closing quote.
+  const result = withNamed.replace(/(^|[^(\w])(https?:\/\/[^\s)<>\]"'`\\]+)/gu, (whole, before: string, url: string) => {
     if (trusted(url, known)) return whole;
     removed += 1;
     return `${before}_(link removed: not from a source)_`;
