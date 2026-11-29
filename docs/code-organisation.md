@@ -68,6 +68,14 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 | `src/main/services/` | State with one owner each: `assistant-state` (twin + characters), `permissions` (grants, full control), `models` (status, Ollama client), `speaking` (voice out), `hearing` (voice in). |
 | `src/main/windows/` | `main-window.ts`, `pip-window.ts` (Mini Vyom), `renderer.ts` (loading, animation pause). |
 
+### Renderer (R7 in progress, 2026-11-29)
+
+| Path | What it holds |
+|---|---|
+| `src/renderer/src/ui/App.tsx` | ~1620 lines: state, voice and request logic, layout. Topbar, welcome card and conversation list still inline. |
+| `src/renderer/src/features/` | `history/`, `activity/`, `navigation/` (SideNav), `composer/`, `chat/` (one message), `ledger/` (Continue banner), `approvals/`, `panels/` (Models, Permissions, Memories), `pip/`, `voice/` (capture, dictation, playback). README lists each. |
+| `src/renderer/src/styles/` | `index.css` imports, in cascade order: `base`, `composer-voice`, `agent`, `pip`, `nav-panels`, `orb`, `chat-extras`, `glass`, `responsive`, `permissions`. The built CSS is identical to the old single file. |
+
 ### Empire, padaav 0 (built 2026-11-29)
 
 | Path | What it holds |
@@ -285,7 +293,7 @@ Do this before any empire code, in small commits. After **every** commit:
 | R4 ✅ | Split `tools/filesystem-tools.ts`, `action-tools.ts` and `utility-tools.ts` into groups; move clients to `connectors/` | medium (big files, but pure moves) |
 | R5 ✅ | Split `agent/agent.ts` into `loop/`, `nudges/`, `prompt/` and `describe-tool-call.ts` | medium |
 | R6 ✅ (chat stays for padaav 1) | Split `main/index.ts`: `state.ts`, `windows/`, `ipc/*` (one file per feature), `services/` | medium |
-| R7 | Split `App.tsx` into `features/*` with one reducer store; split the CSS | medium (run the UI smoke test and do a manual check) |
+| R7 (most done; state store and topbar/welcome left) | Split `App.tsx` into `features/*` with one reducer store; split the CSS | medium (run the UI smoke test and do a manual check) |
 | R8 | Split `sqlite-store.ts`, `cli.ts` and `application.ts`; move the evals to `evals/`; mirror the tests | low |
 | R9 | Remove the allow-list from the architecture test: zero violations | none |
 

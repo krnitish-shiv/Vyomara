@@ -2,7 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App.tsx';
 import { PipView } from './features/pip/PipView.tsx';
-import './ui/styles.css';
+import './styles/index.css';
 
 // The same bundle renders the main window and the mini controller (#pip).
 const isPip = window.location.hash === '#pip';

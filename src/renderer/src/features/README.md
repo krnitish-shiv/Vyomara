@@ -14,4 +14,4 @@ One folder per screen feature (docs/code-organisation.md §3.3, §5.3). Each hol
 - `voice/`: `voice-capture`, `voice-dictation`, `speech-player` (microphone, dictation, playback).
 - `activity/activity.ts`: labels and icons for tool activity.
 
-`ui/` keeps the shell: `App.tsx`, `brand.tsx`, `markdown.tsx`, `earcon.ts`, `styles.css`, assets.
+`ui/` keeps the shell: `App.tsx`, `brand.tsx`, `markdown.tsx`, `earcon.ts`, assets. Styles live in `../styles/` (ordered files imported by `index.css`).

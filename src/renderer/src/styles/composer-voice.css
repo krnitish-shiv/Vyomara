@@ -1,0 +1,71 @@
+/* Voice states in the message box. (split from ui/styles.css in order; keep @import order in index.css) */
+/* Voice states live in the message box itself: glow while listening, speaking, or recording. */
+.composer.composer-listening, .conversation .composer.composer-listening { border-color: rgba(39, 217, 255, .55); box-shadow: 0 0 0 1px rgba(39, 217, 255, .1), 0 0 28px rgba(39, 217, 255, .12); }
+.composer.composer-speaking, .conversation .composer.composer-speaking { border-color: rgba(150, 120, 255, .7); box-shadow: 0 0 0 1px rgba(150, 120, 255, .12), 0 0 28px rgba(150, 120, 255, .16); }
+.composer.composer-recording, .conversation .composer.composer-recording { border-color: rgba(248, 112, 132, .6); box-shadow: 0 0 0 1px rgba(248, 112, 132, .1), 0 0 24px rgba(248, 112, 132, .1); }
+.composer-listening textarea::placeholder { color: #9fdcf0; }
+.composer-speaking textarea::placeholder { color: #c4b6ff; }
+.composer-recording textarea::placeholder { color: #f3b3bf; }
+/* Words heard so far in a spoken turn read like typed text. */
+.composer.composer-hearing textarea::placeholder { color: #e7eaf0; }
+.conversation .privacy-note { margin-top: 10px; color: #7d8898; font-size: 10.5px; line-height: 1.4; letter-spacing: .01em; }
+
+.activity-panel { gap: 12px; }
+.activity-panel .panel-heading h2 { font-size: 13px; }
+.activity-state { border-color: rgba(76, 105, 171, .35); background: rgba(14, 26, 54, .7); }
+.activity-content { min-height: 160px; padding: 12px 10px; border: 1px solid rgba(65, 91, 156, .22); border-radius: 10px; background: rgba(6, 15, 36, .55); }
+.activity-list { gap: 10px; }
+.activity-list li { color: #a4b3d0; font-size: 9px; }
+.tool-execution-card { display: grid; gap: 8px; padding: 11px; border: 1px solid rgba(65, 91, 156, .27); border-radius: 10px; background: rgba(7, 17, 41, .68); }
+.tool-execution-heading { display: flex; align-items: center; gap: 7px; color: #99adf1; }
+.tool-execution-heading > span { font-size: 12px; }
+.tool-execution-heading h3 { margin: 0; color: #d1dcf8; font-size: 10px; }
+.tool-execution-state { margin: 0; color: #aebfe4; font-size: 9px; }
+.tool-execution-detail { margin: 0; color: #7284a9; font-size: 8px; line-height: 1.5; }
+.activity-cancel { justify-self: start; padding: 5px 8px; border: 1px solid rgba(192, 75, 96, .4); border-radius: 7px; background: rgba(97, 27, 49, .38); color: #ff9daa; font-size: 9px; cursor: pointer; }
+.privacy-card { border-color: rgba(65, 91, 156, .27); background: rgba(9, 24, 49, .6); }
+.privacy-card h3 { color: #b4c7eb; }
+.privacy-card p { color: #8194b2; }
+.voice-status-card { display: flex; align-items: center; gap: 9px; padding: 10px; border: 1px solid rgba(65, 91, 156, .26); border-radius: 9px; background: rgba(9, 20, 46, .56); }
+.voice-status-card > span { color: #a28aff; font-size: 16px; }
+.voice-status-card div { display: grid; gap: 4px; }
+.voice-status-card strong { color: #c4d2ef; font-size: 9px; }
+.voice-status-card small { color: #7d8fb2; font-size: 8px; }
+.voice-status-card .voice-live-transcript { color: #b6c8ef; line-height: 1.5; overflow-wrap: anywhere; }
+.voice-transcript { margin: 8px auto 0; color: #b6c8ef; font-size: 10px; }
+.voice-error { max-width: 430px; margin: 8px auto 0; color: #f0a8ae; font-size: 9px; line-height: 1.55; }
+.planned-note { font-size: 8px; }
+.app-action-approval { width: min(100%, 560px); align-self: center; display: grid; gap: 9px; padding: 15px; border: 1px solid rgba(238, 174, 76, .42); border-radius: 12px; background: linear-gradient(145deg, rgba(42, 34, 20, .84), rgba(15, 21, 39, .92)); box-shadow: 0 0 22px rgba(238, 174, 76, .06); }
+.app-action-approval .eyebrow { margin-bottom: 0; color: #e6bd70; }
+.app-action-approval h2 { margin: 0; color: #f0e5ce; font-size: 14px; }
+.app-action-approval > p:not(.eyebrow) { margin: 0; color: #c2b9a7; font-size: 10px; line-height: 1.65; }
+.app-action-query { color: #f6e2b9; overflow-wrap: anywhere; }
+.app-action-buttons { display: flex; gap: 8px; }
+.app-action-confirm { padding: 7px 11px; border: 1px solid rgba(102, 137, 255, .54); border-radius: 8px; background: linear-gradient(110deg, #274db2, #493ad4); color: white; font-size: 10px; cursor: pointer; }
+.app-action-confirm:disabled { opacity: .6; cursor: wait; }
+.app-action-result { width: min(100%, 560px); align-self: center; margin: 0; color: #7ddbb8; font-size: 9px; }
+.edit-proposal-card { width: min(100%, 760px); align-self: center; display: grid; gap: 9px; padding: 15px; border: 1px solid rgba(89, 205, 166, .42); border-radius: 12px; background: linear-gradient(145deg, rgba(17, 43, 42, .84), rgba(15, 21, 39, .92)); }
+.edit-proposal-card .eyebrow { margin-bottom: 0; color: #80dfbd; }
+.edit-proposal-card h2 { margin: 0; color: #d7eee5; font-size: 12px; overflow-wrap: anywhere; }
+.edit-proposal-diff { max-height: 48vh; overflow: auto; margin: 0; padding: 11px; border: 1px solid rgba(89, 205, 166, .19); border-radius: 8px; background: rgba(3, 12, 21, .86); color: #c9d6e5; font: 9px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; }
+
+@media (max-width: 900px) {
+  .workspace { position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .topbar-orbit { left: 50%; }
+  .side-nav { flex-direction: row; align-items: center; gap: 8px; overflow-x: auto; padding: 9px; border-right: 0; border-bottom: 1px solid rgba(80, 107, 171, 0.2); }
+  .side-nav .brand { display: none; }
+  .side-nav-group { display: flex; align-items: center; gap: 4px; }
+  .side-nav-label, .side-nav-new-chat { display: none; }
+  .side-nav-item { width: auto; min-height: 34px; padding: 0 9px; white-space: nowrap; }
+  .conversation { min-height: 0; border-right: 0; }
+  .activity-panel:not(.history-panel) { display: none; }
+  .activity-panel.history-panel { position: absolute; z-index: 2; inset: 0; border-left: 0; }
+  .topbar { padding: 0 14px; }
+  .topbar-wordmark { width: 124px; height: 22px; }
+  .topbar-brand .brand-mark { width: 31px; height: 31px; }
+  .provider-status { font-size: 10px; }
+  .status-note { display: none; }
+  .voice-orbit { gap: 12px; }
+  .voice-orb-button { width: 96px; height: 96px; }
+}
+
