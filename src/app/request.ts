@@ -7,6 +7,7 @@ import { withPersistentAudit } from '../diagnostics/persistent-logger.ts';
 import { outcomeFor } from '../empire/ledger/index.ts';
 import { Session } from '../session/session.ts';
 import { openTwinMemory } from '../empire/memory/twin-memory.ts';
+import { loadIdentity, renderIdentity } from '../empire/twins/index.ts';
 import { DEFAULT_PERSONA } from '../core/persona.ts';
 import { SqliteStore } from '../storage/sqlite-store.ts';
 import type { ActionToolPorts } from '../tools/actions/index.ts';
@@ -35,6 +36,8 @@ export interface RequestOptions {
   readonly planOnly?: boolean;
   readonly images?: readonly string[];
   readonly persona?: PersonaId;
+  /** Where the owner's edited identity cards live (twins/<id>.json); defaults when absent. */
+  readonly twinDataFolder?: string;
   /** User-written character for the persona, from the Character panel. */
   readonly character?: string;
   /** Spoken replies go to the natural voice, which reads Devanagari. */
@@ -60,6 +63,7 @@ export async function primeModel(config: AppConfig, logger: Logger, signal: Abor
     session: new Session(),
     ...(options.persona ? { persona: options.persona } : {}),
     ...(options.character ? { character: options.character } : {}),
+    identity: renderIdentity(loadIdentity(options.persona ?? DEFAULT_PERSONA, options.twinDataFolder)),
     memory,
   });
   } finally {
@@ -139,6 +143,7 @@ export async function runRequest(
         ...(options.images && options.images.length > 0 ? { images: options.images } : {}),
         ...(options.persona ? { persona: options.persona } : {}),
         ...(options.character ? { character: options.character } : {}),
+        identity: renderIdentity(loadIdentity(options.persona ?? DEFAULT_PERSONA, options.twinDataFolder)),
         ...(options.devanagariVoice ? { devanagariVoice: true } : {}),
         memory,
       });

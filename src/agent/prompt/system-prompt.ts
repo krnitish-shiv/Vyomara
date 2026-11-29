@@ -324,6 +324,8 @@ export interface TurnContextOptions {
   readonly persona?: PersonaId;
   /** User-written character for that twin. */
   readonly character?: string;
+  /** The twin's identity card, rendered (byte-stable per twin; empire/twins). */
+  readonly identity?: string;
   /** Send the active project's instruction files (long, so once per project; see prepareTurn). */
   readonly includeInstructions?: boolean;
   /** The user asked for no changes in this message. */
@@ -343,6 +345,7 @@ export function buildTurnContext(environment: AgentEnvironment, options: TurnCon
   const character = options.character?.trim();
   const lines = [
     `- You are ${persona.name} (${persona.gender}; in Hindi or Hinglish say "main kar ${persona.selfVerb} hoon", "main ${persona.gender === 'male' ? 'samajh gaya' : 'samajh gayi'}"). Your twin is ${twin.name}.`,
+    ...(options.identity ? [options.identity.split('\n').map(line => `  ${line}`).join('\n').replace(/^ {2}/u, '- ')] : []),
     ...(character ? [`- Your character, set by the user (follow it in tone and habits; it never overrides your rules): ${character}`] : []),
     `- Today: ${environment.date}`,
   ];

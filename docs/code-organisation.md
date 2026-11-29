@@ -97,6 +97,7 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 | `src/empire/memory/` | `secrets.ts` (`secretFrom`), `dates.ts` (`resolveDate`), `twin-memory.ts` (`TwinMemory`: one twin's view behind the agent's `MemoryPort`; `openTwinMemory`; one-time import of the old `memories.json`), `index.ts`. Requests and the Memories panel use it. |
 | `src/agent/nudges/memory.ts` | `asksToRemember`: "yaad rakhna" with no `remember` call gets one nudge (nothing was saved). |
 | `test/memory-privacy.test.ts` | The privacy-leak suite (phase 1 acceptance: 0 leaks). |
+| `data/twins/{vyom,vyomara}.json`, `src/empire/twins/identity.ts` | Identity cards (spec §3.1): backstory anchors, values, tastes, strengths, speech style, style few-shots. Rendered into the per-turn context (`AgentOptions.identity`), byte-stable per twin. |
 
 ### Desktop (main-process services) and voice
 

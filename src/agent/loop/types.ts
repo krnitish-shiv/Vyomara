@@ -56,6 +56,8 @@ export interface AgentOptions {
   readonly helperRole?: string;
   /** Which assistant (name, gender, focus) answers. */
   readonly persona?: PersonaId;
+  /** The twin's identity card, rendered; goes in the per-turn context. */
+  readonly identity?: string;
   /** User-written character for that assistant, woven into the system prompt. */
   readonly character?: string;
   /** The spoken reply is read by a voice that handles Devanagari (the natural voice). */
