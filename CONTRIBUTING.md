@@ -23,7 +23,7 @@ pnpm eval                       # every scenario once
 pnpm eval -- --runs 3 --only fix-bug --model qwen2.5-coder:14b
 ```
 
-Add a scenario to `scripts/eval-agent.ts` for each new capability. Record
+Add a scenario to `evals/agent.ts` for each new capability. Record
 notable results in [docs/ollama.md](./docs/ollama.md#how-well-it-works).
 
 ## Project rules

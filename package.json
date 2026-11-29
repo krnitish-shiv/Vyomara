@@ -18,9 +18,9 @@
     "typecheck": "tsc --noEmit",
     "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test",
     "test:desktop-ui": "node scripts/ensure-electron.mjs && electron-vite build && node scripts/desktop-ui-smoke.mjs",
-    "eval": "node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/eval-agent.ts",
+    "eval": "node --disable-warning=ExperimentalWarning --experimental-strip-types evals/agent.ts",
     "setup:hinglish": "node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/setup-hinglish-speech.ts",
-    "eval:talk": "node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/eval-conversation.ts",
+    "eval:talk": "node --disable-warning=ExperimentalWarning --experimental-strip-types evals/talk.ts",
     "setup:maya": "node scripts/setup-maya-voice.mjs"
   },
   "engines": {
