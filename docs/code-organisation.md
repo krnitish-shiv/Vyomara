@@ -1,6 +1,6 @@
 # Code organisation: today's map, the target layout, and the path to the empire
 
-Status: Step R in progress. R1–R5 done (2026-11-29). §1 reflects moved files.
+Status: Step R in progress. R1–R6 done (R6 leaves the chat request in index.ts) (2026-11-29). §1 reflects moved files.
 
 This document has three parts:
 1. **Where everything is today**, so anyone can find code.
@@ -19,7 +19,7 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 
 | File | Lines | What it is |
 |---|---|---|
-| `src/main/index.ts` | 1600 | The Electron main process: windows, PiP, 46 IPC handlers, voice and speech wiring, approvals, settings files, model warm-up and MCP. Almost all of the desktop's glue lives here. |
+| `src/main/index.ts` | 515 | After R6: boot, the chat request (`vyomara:chat-send`, `chat-cancel`), warm-up and quit. Everything else is in `main/ipc`, `main/services` and `main/windows` (below). |
 | `src/preload/index.ts` | 236 | The typed `window.vyomara` bridge. |
 | `src/renderer/src/ui/App.tsx` | 2075 | The whole main window UI in one component: chat, composer, history, voice, persona, approvals, plan, activity drawer, panels. It has 51 `useState` and 17 `useEffect` calls. |
 | `src/cli.ts` | 470 | The terminal app (`pnpm dev`), with terminal approvals and storage commands. |
@@ -57,6 +57,16 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 | `src/storage/memory-store.ts` | 142 | Fact memory, `relevant()` and `looksSecret`. |
 | `src/app/application.ts` | 288 | `runRequest`, `createProvider`, `createTools`, sessions, model settings. Shared by the CLI and the desktop. |
 | `src/session/session.ts`, `src/tasks/task-run.ts`, `src/types.ts`, `src/config/config.ts`, `src/diagnostics/*` | — | Session messages, task lifecycle, shared types, config, logging. |
+
+### Main process (after R6, 2026-11-29)
+
+| Path | What it holds |
+|---|---|
+| `src/main/context.ts` | `MainContext`: what IPC handlers may read (config, setConfig, busy, mainWindow). |
+| `src/main/errors.ts` | `publicErrorMessage`: the only error text the renderer sees. |
+| `src/main/ipc/` | One file per feature: `sessions`, `memory`, `tasks`, `assistant`, `permissions`, `models`, `pip`, `approvals`, `speaking`, `hearing`. |
+| `src/main/services/` | State with one owner each: `assistant-state` (twin + characters), `permissions` (grants, full control), `models` (status, Ollama client), `speaking` (voice out), `hearing` (voice in). |
+| `src/main/windows/` | `main-window.ts`, `pip-window.ts` (Mini Vyom), `renderer.ts` (loading, animation pause). |
 
 ### Empire, padaav 0 (built 2026-11-29)
 
@@ -274,7 +284,7 @@ Do this before any empire code, in small commits. After **every** commit:
 | R3 ✅ | Split `providers/provider.ts` → `engines/llm/*`; move STT and TTS files to `engines/` | low |
 | R4 ✅ | Split `tools/filesystem-tools.ts`, `action-tools.ts` and `utility-tools.ts` into groups; move clients to `connectors/` | medium (big files, but pure moves) |
 | R5 ✅ | Split `agent/agent.ts` into `loop/`, `nudges/`, `prompt/` and `describe-tool-call.ts` | medium |
-| R6 | Split `main/index.ts`: `state.ts`, `windows/`, `ipc/*` (one file per feature), `services/` | medium |
+| R6 ✅ (chat stays for padaav 1) | Split `main/index.ts`: `state.ts`, `windows/`, `ipc/*` (one file per feature), `services/` | medium |
 | R7 | Split `App.tsx` into `features/*` with one reducer store; split the CSS | medium (run the UI smoke test and do a manual check) |
 | R8 | Split `sqlite-store.ts`, `cli.ts` and `application.ts`; move the evals to `evals/`; mirror the tests | low |
 | R9 | Remove the allow-list from the architecture test: zero violations | none |
