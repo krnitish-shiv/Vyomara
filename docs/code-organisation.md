@@ -32,8 +32,8 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 | `src/agent/loop/` | `run.ts` (`runAgent` + the ~370-line `runAgentTask`), `turn.ts` (`prepareTurn`, `primeAgent`), `summary.ts` (`summarizeEarlierTurns`), `hooks.ts`, `provider-io.ts`, `verified-actions.ts`, `types.ts` (`AgentError`, `AgentOptions`, `ToolActivity`). |
 | `src/agent/nudges/` | `changes`, `plan`, `language`, `lookup`, `claims`, `small-talk`: the prompt/reply heuristics and their nudge texts. |
 | `src/agent/prompt/system-prompt.ts` | The static system prompt and `buildTurnContext`. |
-| `src/agent/describe-tool-call.ts`, `subagents.ts` | Tool labels; `runExplorer`, `runTeamMember`. |
-| `src/agent/context.ts`, `project-extras.ts`, `team.ts` | History fitting, project notes and hooks, the four inner team members. |
+| `src/agent/describe-tool-call.ts`, `subagents.ts` | Tool labels; `runExplorer`. |
+| `src/agent/context.ts`, `project-extras.ts` | History fitting, project notes and hooks. |
 
 ### Tools (after R4)
 
@@ -100,6 +100,7 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 | `src/tools/agent/twin-ask.ts`, `src/app/twin-ask.ts` | `ask_twin` (spec §3.4): the other twin answers in a line from what both twins may know (no vault, no secrets, no tools, silent); both remember the exchange as an episode. |
 | `data/twins/{vyom,vyomara}.json`, `src/empire/twins/identity.ts` | Identity cards (spec §3.1): backstory anchors, values, tastes, strengths, speech style, style few-shots. Rendered into the per-turn context (`AgentOptions.identity`), byte-stable per twin. |
 | `src/main/services/identity-store.ts`, `src/main/ipc/identity.ts`, renderer `features/identity/` | The Pehchaan-patra editor: the owner edits each card (age feel, backstory, values, strengths, tastes, speech markers, sentence length, examples), sees the rendered text, saves (validated, `<userData>/twins/<id>.json`, mode 600) or resets. Name, voice and the honesty rails stay fixed. The desktop passes `twinDataFolder`, so the next turn uses the edit. |
+| `data/desks/<id>/desk.json` + `skills/<skill>/SKILL.md`, `src/empire/desks/` | Desks 1, 2, 3, 7, 10 as data (spec §6.1): vishwa, khoj, sandesh (was lipi), yatra, kavach, 3 skills each. `registry.ts` checks the cards at load and gives `DESKS`, `DESK_ROSTER` (delegable desks, old order; vishwa off it for now), `deskName`, `deskHelper`, `deskCatalog`, `loadSkill`; `run.ts` has `runDesk` (was `runTeamMember`). The app fills `DelegatePort.roster` and `AgentOptions.team`, so `tools` and `agent` know no desks; `agent/team.ts` is gone and so is the `tools → agent` allow-list entry. |
 
 ### Desktop (main-process services) and voice
 
@@ -259,9 +260,9 @@ test/                       mirrors src/: test/core/…, test/agent/…, test/em
 | `renderer/src/ui/App.tsx` | **S** | `renderer/src/app/*` + `features/*`; state moves into a reducer store |
 | `renderer/src/ui/styles.css` | **S** | `renderer/src/styles/*` |
 | other `renderer/src/ui/*` panels | **M** | `features/<name>/` |
-| `agent/agent.ts` | **S** | `agent/loop/*`, `agent/nudges/*`, `agent/describe-tool-call.ts`; `runTeamMember` goes to `empire/desks/subagents.ts` |
+| `agent/agent.ts` | **S** | `agent/loop/*`, `agent/nudges/*`, `agent/describe-tool-call.ts`; `runTeamMember` → `empire/desks/run.ts` (`runDesk`) ✅ |
 | `agent/system-prompt.ts` | **S** | `agent/prompt/system-prompt.ts` + `turn-context.ts` |
-| `agent/team.ts` | **R** (padaav 1) | becomes `data/desks/*` + `empire/desks/registry.ts` |
+| `agent/team.ts` | **R** (padaav 1) ✅ | became `data/desks/*` + `empire/desks/registry.ts` |
 | `agent/talker.ts` (untracked) | **M** + finish (padaav 0) | `engines/talker.ts` + `empire/door/` routing; needs an ADR (problem 9) |
 | `tools/filesystem-tools.ts` | **S** | `tools/filesystem/*` |
 | `tools/action-tools.ts` | **S** | `tools/actions/*`, `tools/web/*`; the ports go to `connectors/` |
