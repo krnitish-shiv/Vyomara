@@ -55,6 +55,9 @@ import { registerMemoryIpc } from './ipc/memory.ts';
 import { registerAssistantIpc } from './ipc/assistant.ts';
 import { registerPermissionIpc } from './ipc/permissions.ts';
 import { cancelModelPull, registerModelIpc } from './ipc/models.ts';
+import { registerPipIpc } from './ipc/pip.ts';
+import { PipWindow } from './windows/pip-window.ts';
+import { loadRenderer, pauseAnimations, pausedAnimations } from './windows/renderer.ts';
 import { ollamaProvider } from './services/models.ts';
 import { PermissionsService } from './services/permissions.ts';
 import { AssistantState } from './services/assistant-state.ts';
@@ -70,11 +73,7 @@ import type { LocalWhisperEvent } from '../engines/stt/local-whisper.ts';
 
 let mainWindow: BrowserWindow | undefined;
 /** The mini controller window shown over other apps while the main window is away. */
-let pipWindow: BrowserWindow | undefined;
 let quitting = false;
-const PIP_SIZE = { width: 384, height: 136 };
-/** Last state published by the main window, replayed when the mini window (re)loads. */
-let lastPipState: unknown;
 let activeRequest: AbortController | undefined;
 let activeFileOperationApproval: FileOperationApprovalManager | undefined;
 let activeActionApproval: ActionApprovalManager | undefined;
@@ -221,6 +220,12 @@ let dictationActive = false;
 let speechModel: SpeechModelId = 'fast';
 /** Which assistant answers and speaks: a lead (Vyom, Vyomara) or a specialist. */
 const assistant = new AssistantState(join(app.getPath('userData'), 'assistant.json'));
+const pip = new PipWindow({
+  dataFolder: app.getPath('userData'),
+  mainWindow: () => mainWindow,
+  quitting: () => quitting,
+  title: () => personaFor(assistant.persona).name,
+});
 let config: AppConfig | undefined;
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 
@@ -353,12 +358,12 @@ function createWindow(): BrowserWindow {
     event.preventDefault();
     window.hide();
   });
-  window.on('hide', () => showPip());
-  window.on('minimize', () => showPip());
-  window.on('blur', () => showPip());
-  window.on('show', () => hidePipIfMainActive());
-  window.on('restore', () => hidePipIfMainActive());
-  window.on('focus', () => hidePipIfMainActive());
+  window.on('hide', () => pip.show());
+  window.on('minimize', () => pip.show());
+  window.on('blur', () => pip.show());
+  window.on('show', () => pip.hideIfMainActive());
+  window.on('restore', () => pip.hideIfMainActive());
+  window.on('focus', () => pip.hideIfMainActive());
   // While the user is in another app, only the thinking mark keeps moving.
   const decorate = (): void => pauseAnimations(window, !window.isFocused() || !window.isVisible() || window.isMinimized(), true);
   for (const name of ['hide', 'minimize', 'blur', 'show', 'restore', 'focus'] as const) window.on(name as 'hide', decorate);
@@ -412,137 +417,6 @@ function createWindow(): BrowserWindow {
   return window;
 }
 
-function loadRenderer(window: BrowserWindow, hash?: string): Promise<void> {
-  const rendererUrl = process.env.ELECTRON_RENDERER_URL;
-  return rendererUrl
-    ? window.loadURL(hash ? `${rendererUrl}#${hash}` : rendererUrl)
-    : window.loadFile(fileURLToPath(new URL('../renderer/index.html', import.meta.url)), hash ? { hash } : {});
-}
-
-function pipPreferencePath(): string {
-  return join(app.getPath('userData'), 'pip.json');
-}
-
-async function readPipPosition(): Promise<{ x: number; y: number } | undefined> {
-  try {
-    const value: unknown = JSON.parse(await readFile(pipPreferencePath(), 'utf8'));
-    if (typeof value === 'object' && value !== null && 'x' in value && 'y' in value &&
-        Number.isSafeInteger(value.x) && Number.isSafeInteger(value.y)) {
-      const position = { x: value.x as number, y: value.y as number };
-      // Ignore positions on a display that is no longer connected.
-      const visible = screen.getAllDisplays().some(display =>
-        position.x >= display.workArea.x && position.y >= display.workArea.y &&
-        position.x + PIP_SIZE.width <= display.workArea.x + display.workArea.width &&
-        position.y + PIP_SIZE.height <= display.workArea.y + display.workArea.height);
-      return visible ? position : undefined;
-    }
-  } catch {
-    // No saved position yet.
-  }
-  return undefined;
-}
-
-/**
- * Pause CSS animations in a window nobody is looking at. Every animated
- * frame redraws the window on the GPU, and measured on an M4 Pro that made
- * the local model ~8% slower to read and ~10% slower to write.
- */
-const pausedAnimations = new WeakMap<BrowserWindow, Promise<string>>();
-const PAUSE_ALL = '*, *::before, *::after { animation-play-state: paused !important; }';
-const PAUSE_DECORATION = '*:not(.thinking-mark, .thinking-mark *), *::before, *::after { animation-play-state: paused !important; }';
-
-function pauseAnimations(window: BrowserWindow, paused: boolean, keepThinking = false): void {
-  if (window.isDestroyed()) return;
-  const key = pausedAnimations.get(window);
-  if (paused && key === undefined) {
-    pausedAnimations.set(window, window.webContents.insertCSS(keepThinking ? PAUSE_DECORATION : PAUSE_ALL));
-  } else if (!paused && key !== undefined) {
-    pausedAnimations.delete(window);
-    void key.then(css => window.isDestroyed() ? undefined : window.webContents.removeInsertedCSS(css)).catch(() => undefined);
-  }
-}
-
-async function createPipWindow(): Promise<BrowserWindow> {
-  const area = screen.getPrimaryDisplay().workArea;
-  const position = await readPipPosition() ??
-    { x: area.x + area.width - PIP_SIZE.width - 24, y: area.y + area.height - PIP_SIZE.height - 24 };
-  const window = new BrowserWindow({
-    ...PIP_SIZE,
-    ...position,
-    show: false,
-    frame: false,
-    transparent: true,
-    resizable: false,
-    fullscreenable: false,
-    minimizable: false,
-    maximizable: false,
-    skipTaskbar: true,
-    hasShadow: true,
-    alwaysOnTop: true,
-    // Not a macOS "panel": panels hide whenever Vyomara is not the active app,
-    // which is exactly when the mini window is needed. It is shown inactive instead.
-    title: personaFor(assistant.persona).name,
-    // Native frosted glass behind the card on macOS.
-    ...(process.platform === 'darwin' ? { vibrancy: 'hud' as const, visualEffectState: 'active' as const } : {}),
-    roundedCorners: true,
-    webPreferences: {
-      preload: fileURLToPath(new URL('../preload/index.cjs', import.meta.url)),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      webSecurity: true,
-    },
-  });
-  window.setAlwaysOnTop(true, 'floating');
-  window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
-  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  window.webContents.on('will-navigate', event => event.preventDefault());
-  window.webContents.on('did-finish-load', () => {
-    if (lastPipState !== undefined) window.webContents.send('vyomara:pip-state', lastPipState);
-  });
-  window.on('moved', () => {
-    const [x, y] = window.getPosition();
-    void writeFile(pipPreferencePath(), JSON.stringify({ x, y }), { encoding: 'utf8', mode: 0o600 }).catch(() => undefined);
-  });
-  window.on('closed', () => {
-    if (pipWindow === window) pipWindow = undefined;
-  });
-  // A hidden mini window would otherwise keep animating and take GPU time from the model.
-  window.on('show', () => pauseAnimations(window, false));
-  window.on('hide', () => pauseAnimations(window, true));
-  window.webContents.on('did-finish-load', () => { pausedAnimations.delete(window); pauseAnimations(window, !window.isVisible()); });
-  await loadRenderer(window, 'pip');
-  return window;
-}
-
-/** The user's choice in the sidebar: show the mini window over other apps, or never. */
-let pipEnabled = false;
-
-function pipSettingsPath(): string {
-  return join(app.getPath('userData'), 'pip-settings.json');
-}
-
-async function readPipEnabled(): Promise<boolean> {
-  try {
-    const value: unknown = JSON.parse(await readFile(pipSettingsPath(), 'utf8'));
-    return typeof value === 'object' && value !== null && (value as { enabled?: unknown }).enabled === true;
-  } catch {
-    return false;
-  }
-}
-
-function showPip(): void {
-  if (!pipEnabled || !pipWindow || pipWindow.isDestroyed() || quitting) return;
-  // Only when Vyomara itself is not in front.
-  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && !mainWindow.isMinimized() && mainWindow.isFocused()) return;
-  if (!pipWindow.isVisible()) pipWindow.showInactive();
-}
-
-function hidePipIfMainActive(): void {
-  if (!pipWindow || pipWindow.isDestroyed()) return;
-  if (mainWindow && mainWindow.isVisible() && !mainWindow.isMinimized()) pipWindow.hide();
-}
-
 function showMainWindow(): void {
   if (!mainWindow || mainWindow.isDestroyed()) {
     mainWindow = createWindow();
@@ -554,63 +428,12 @@ function showMainWindow(): void {
   app.focus({ steal: true });
 }
 
-ipcMain.handle('vyomara:pip-enabled-get', event => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Mini window request is invalid.');
-  return pipEnabled;
-});
-
-ipcMain.handle('vyomara:pip-enabled-set', async (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Mini window request is invalid.');
-  if (typeof input !== 'boolean') throw new Error('Choose on or off.');
-  pipEnabled = input;
-  if (!pipEnabled && pipWindow && !pipWindow.isDestroyed()) pipWindow.hide();
-  await writeFile(pipSettingsPath(), JSON.stringify({ enabled: pipEnabled }), { encoding: 'utf8', mode: 0o600 }).catch(() => undefined);
-  return pipEnabled;
-});
-
-ipcMain.on('vyomara:pip-state', (event, state: unknown) => {
-  if (event.sender !== mainWindow?.webContents) return;
-  lastPipState = state;
-  if (pipWindow && !pipWindow.isDestroyed()) pipWindow.webContents.send('vyomara:pip-state', state);
-});
-
-ipcMain.on('vyomara:pip-command', (event, command: unknown) => {
-  if (!pipWindow || event.sender !== pipWindow.webContents) return;
-  if (typeof command !== 'object' || command === null || !('type' in command)) return;
-  const type = (command as { type: unknown }).type;
-  if (type === 'open-main') {
-    showMainWindow();
-    return;
-  }
-  if (type === 'hide-pip') {
-    // Stays hidden until the main window is used again and then left.
-    pipWindow.hide();
-    return;
-  }
-  const id = (command as { id?: unknown }).id;
-  if (type === 'dictation') {
-    const recording = (command as { recording?: unknown }).recording;
-    if (typeof recording === 'boolean') mainWindow?.webContents.send('vyomara:pip-command', { type, recording });
-    return;
-  }
-  if (type === 'submit') {
-    const text = (command as { text?: unknown }).text;
-    if (typeof text === 'string' && text.trim() !== '' && text.length <= 32_000) {
-      mainWindow?.webContents.send('vyomara:pip-command', { type, text });
-    }
-    return;
-  }
-  if (!['toggle-listening', 'approve', 'reject', 'stop'].includes(String(type))) return;
-  if ((type === 'approve' || type === 'reject') && typeof id !== 'string') return;
-  mainWindow?.webContents.send('vyomara:pip-command', type === 'approve' || type === 'reject' ? { type, id } : { type });
-});
-
 function registerVoiceShortcut(): void {
   // Option+Space toggles listening from any app; fall back if another app owns it.
   for (const accelerator of ['Alt+Space', 'Alt+Shift+Space']) {
     const registered = globalShortcut.register(accelerator, () => {
       mainWindow?.webContents.send('vyomara:pip-command', { type: 'toggle-listening' });
-      showPip();
+      pip.show();
     });
     if (registered) {
       console.error(JSON.stringify({ event: 'shortcut.registered', accelerator }));
@@ -921,8 +744,9 @@ registerSessionIpc(mainContext);
 registerMemoryIpc(mainContext);
 registerPermissionIpc(mainContext, permissions);
 registerModelIpc(mainContext, warmUpModel);
+registerPipIpc(mainContext, pip, showMainWindow);
 registerAssistantIpc(mainContext, assistant, persona => {
-  if (pipWindow && !pipWindow.isDestroyed()) pipWindow.setTitle(personaFor(persona).name);
+  pip.setTitle(personaFor(persona).name);
 });
 
 ipcMain.handle('vyomara:speech-setup-status', () => speechStatus());
@@ -1160,9 +984,9 @@ app.whenReady().then(async () => {
     .catch(error => console.error(JSON.stringify({ event: 'mcp.config-invalid', message: error instanceof Error ? error.message : 'unknown' })));
   app.on('activate', () => showMainWindow());
   registerVoiceShortcut();
-  pipEnabled = await readPipEnabled();
+  await pip.loadEnabled();
   try {
-    pipWindow = await createPipWindow();
+    await pip.create();
   } catch {
     console.error(JSON.stringify({ event: 'pip.create-failed' }));
   }
@@ -1188,7 +1012,7 @@ app.on('will-quit', event => {
 
 app.on('before-quit', () => {
   quitting = true;
-  pipWindow?.destroy();
+  pip.destroy();
   activeRequest?.abort();
   cancelModelPull();
   activePrime?.abort();

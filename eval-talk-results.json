@@ -1,0 +1,261 @@
+{
+  "model": "qwen3:14b",
+  "date": "2026-11-29T13:35:00.752Z",
+  "results": [
+    {
+      "run": 1,
+      "prompt": "hi",
+      "pass": true,
+      "tools": [],
+      "reply": "Hi! Kaise ho aap? Main theek raha hoon, aap kaise ho?",
+      "firstTextSeconds": 0.364,
+      "totalSeconds": 0.656
+    },
+    {
+      "run": 1,
+      "prompt": "acha ji",
+      "pass": true,
+      "tools": [],
+      "reply": "Acha suna hai! Kya karein ab?",
+      "firstTextSeconds": 0.052,
+      "totalSeconds": 0.255
+    },
+    {
+      "run": 1,
+      "prompt": "Hi, bhaiya.",
+      "pass": true,
+      "tools": [],
+      "reply": "Hi bhaiya! Kaise ho aap? Main theek raha hoon, aap kaise ho?",
+      "firstTextSeconds": 0.05,
+      "totalSeconds": 0.389
+    },
+    {
+      "run": 1,
+      "prompt": "kaise ho Vyom?",
+      "pass": true,
+      "tools": [],
+      "reply": "Thik hoon bhai, aap kaise ho? Main theek raha hoon, aap kaise ho?",
+      "firstTextSeconds": 0.055,
+      "totalSeconds": 0.42
+    },
+    {
+      "run": 1,
+      "prompt": "Google Chrome kholvae.",
+      "pass": false,
+      "reason": "failed: Maximum call stack size exceeded",
+      "tools": [],
+      "reply": "",
+      "firstTextSeconds": null,
+      "totalSeconds": 51.471
+    },
+    {
+      "run": 1,
+      "prompt": "Mujhe ek chhota sa joke sunao.",
+      "pass": true,
+      "tools": [],
+      "reply": "Maine ek chhota sa joke suna hai: \"Kya aapko ek aise mobile phone chahiye jo koi bhi number dial karke aapko phone kare? Woh hai — 'Dialer'!\" 😄",
+      "firstTextSeconds": 2.31,
+      "totalSeconds": 4.847
+    },
+    {
+      "run": 1,
+      "prompt": "Aaj Delhi ka mausam kaisa hai?",
+      "pass": false,
+      "reason": "failed: Maximum call stack size exceeded",
+      "tools": [],
+      "reply": "",
+      "firstTextSeconds": null,
+      "totalSeconds": 6.148
+    },
+    {
+      "run": 1,
+      "prompt": "Hi, can you tell me the today's weather?",
+      "pass": false,
+      "reason": "failed: Maximum call stack size exceeded",
+      "tools": [],
+      "reply": "",
+      "firstTextSeconds": null,
+      "totalSeconds": 5.436
+    },
+    {
+      "run": 1,
+      "prompt": "Abhi kitne baje hain?",
+      "pass": false,
+      "reason": "failed: Maximum call stack size exceeded",
+      "tools": [],
+      "reply": "",
+      "firstTextSeconds": null,
+      "totalSeconds": 4.978
+    },
+    {
+      "run": 2,
+      "prompt": "hi",
+      "pass": true,
+      "tools": [],
+      "reply": "Hi! Kaise ho aap? Main theek raha hoon, aapka din kaise gaya?",
+      "firstTextSeconds": 0.066,
+      "totalSeconds": 0.407
+    },
+    {
+      "run": 2,
+      "prompt": "acha ji",
+      "pass": true,
+      "tools": [],
+      "reply": "Acha suna hai! Koi kamaal karna hai ya kuch karein? Main on pe bhi paise kar raha hoon.",
+      "firstTextSeconds": 0.045,
+      "totalSeconds": 0.503
+    },
+    {
+      "run": 2,
+      "prompt": "Hi, bhaiya.",
+      "pass": true,
+      "tools": [],
+      "reply": "Hi bhaiya! Kaise ho aap? Main theek raha hoon, koi kaam chahiye toh batao.",
+      "firstTextSeconds": 0.049,
+      "totalSeconds": 0.483
+    },
+    {
+      "run": 2,
+      "prompt": "kaise ho Vyom?",
+      "pass": true,
+      "tools": [],
+      "reply": "Baat kar raha hoon, main theek raha hoon. Kya kar rahe ho?",
+      "firstTextSeconds": 0.053,
+      "totalSeconds": 0.366
+    },
+    {
+      "run": 2,
+      "prompt": "Google Chrome kholvae.",
+      "pass": false,
+      "reason": "failed: Maximum call stack size exceeded",
+      "tools": [],
+      "reply": "",
+      "firstTextSeconds": null,
+      "totalSeconds": 6.042
+    },
+    {
+      "run": 2,
+      "prompt": "Mujhe ek chhota sa joke sunao.",
+      "pass": true,
+      "tools": [],
+      "reply": "Main ek chhota sa joke suna: \"Kya aapko ek aise log ko pata hai jo har din apne aap ko ek baar khatiye?\" \"Nahi, kya hai yeh?\" \"Woh log jo apne aap ko ek baar khatiye, lekin apne aap ko nahi khatiye!\" 😄",
+      "firstTextSeconds": 2.5,
+      "totalSeconds": 7.658
+    },
+    {
+      "run": 2,
+      "prompt": "Aaj Delhi ka mausam kaisa hai?",
+      "pass": false,
+      "reason": "failed: Maximum call stack size exceeded",
+      "tools": [],
+      "reply": "",
+      "firstTextSeconds": null,
+      "totalSeconds": 6.323
+    },
+    {
+      "run": 2,
+      "prompt": "Hi, can you tell me the today's weather?",
+      "pass": false,
+      "reason": "failed: Maximum call stack size exceeded",
+      "tools": [],
+      "reply": "",
+      "firstTextSeconds": null,
+      "totalSeconds": 5.467
+    },
+    {
+      "run": 2,
+      "prompt": "Abhi kitne baje hain?",
+      "pass": false,
+      "reason": "failed: Maximum call stack size exceeded",
+      "tools": [],
+      "reply": "",
+      "firstTextSeconds": null,
+      "totalSeconds": 4.848
+    },
+    {
+      "run": 3,
+      "prompt": "hi",
+      "pass": true,
+      "tools": [],
+      "reply": "Hi! Kaise ho aap? Main theek raha hoon, aapka saath bahut khush hoon.",
+      "firstTextSeconds": 0.063,
+      "totalSeconds": 0.465
+    },
+    {
+      "run": 3,
+      "prompt": "acha ji",
+      "pass": true,
+      "tools": [],
+      "reply": "Acha suna hai! Koi kamaal ka kaam ho raha hai? Main uspar bhi baat kar raha hoon.",
+      "firstTextSeconds": 0.051,
+      "totalSeconds": 0.479
+    },
+    {
+      "run": 3,
+      "prompt": "Hi, bhaiya.",
+      "pass": true,
+      "tools": [],
+      "reply": "Hi bhaiya! Kaise ho aap? Main theek raha hoon, aapka saath bahut khush hoon.",
+      "firstTextSeconds": 0.052,
+      "totalSeconds": 0.471
+    },
+    {
+      "run": 3,
+      "prompt": "kaise ho Vyom?",
+      "pass": true,
+      "tools": [],
+      "reply": "Thik hoon bhai, aapka saath khush ho raha hoon. Kya kar rahe ho?",
+      "firstTextSeconds": 0.053,
+      "totalSeconds": 0.418
+    },
+    {
+      "run": 3,
+      "prompt": "Google Chrome kholvae.",
+      "pass": false,
+      "reason": "failed: Maximum call stack size exceeded",
+      "tools": [],
+      "reply": "",
+      "firstTextSeconds": null,
+      "totalSeconds": 6.31
+    },
+    {
+      "run": 3,
+      "prompt": "Mujhe ek chhota sa joke sunao.",
+      "pass": true,
+      "tools": [],
+      "reply": "Main ek chhota sa joke suna do: \"Kya aapko ek aise log ko pata hai jo har din apni galti ko dhoondte rehte hai?\" \"Haan, woh aap hai!\" 😄",
+      "firstTextSeconds": 2.298,
+      "totalSeconds": 4.829
+    },
+    {
+      "run": 3,
+      "prompt": "Aaj Delhi ka mausam kaisa hai?",
+      "pass": false,
+      "reason": "failed: Maximum call stack size exceeded",
+      "tools": [],
+      "reply": "",
+      "firstTextSeconds": null,
+      "totalSeconds": 5.935
+    },
+    {
+      "run": 3,
+      "prompt": "Hi, can you tell me the today's weather?",
+      "pass": false,
+      "reason": "failed: Maximum call stack size exceeded",
+      "tools": [],
+      "reply": "",
+      "firstTextSeconds": null,
+      "totalSeconds": 5.336
+    },
+    {
+      "run": 3,
+      "prompt": "Abhi kitne baje hain?",
+      "pass": false,
+      "reason": "failed: Maximum call stack size exceeded",
+      "tools": [],
+      "reply": "",
+      "firstTextSeconds": null,
+      "totalSeconds": 4.743
+    }
+  ]
+}
