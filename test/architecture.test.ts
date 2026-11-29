@@ -34,8 +34,12 @@ const LAYERS: Readonly<Record<string, number>> = {
   preload: 6,
 };
 
-/** The renderer may import only these (plus itself): `core` and the renderer-safe `voice/shared`. */
-const RENDERER_MAY_IMPORT = new Set(['core', 'voice/shared']);
+/**
+ * The renderer may import only these (plus itself): `core`, the renderer-safe
+ * `voice/shared`, and the IPC contract (today `desktop/contracts.ts`; R8 moves
+ * it to `main/ipc/contracts/`).
+ */
+const RENDERER_MAY_IMPORT = new Set(['core', 'voice/shared', 'desktop/contracts.ts']);
 
 /** `from-file -> to-module` pairs that break the rule today. Only ever remove lines. */
 const ALLOWED_VIOLATIONS = new Set<string>([
@@ -53,15 +57,7 @@ const ALLOWED_VIOLATIONS = new Set<string>([
   'src/engines/llm/ollama/wire.ts -> tools',
   'src/engines/llm/placeholder.ts -> tools',
   'src/engines/llm/provider.ts -> tools',
-  'src/renderer/src/features/ledger/UnfinishedTasks.tsx -> desktop',
-  'src/renderer/src/ui/App.tsx -> desktop',
-  'src/renderer/src/ui/activity.ts -> desktop',
   'src/renderer/src/ui/activity.ts -> diagnostics',
-  'src/renderer/src/ui/approvals.tsx -> desktop',
-  'src/renderer/src/ui/memories-panel.tsx -> desktop',
-  'src/renderer/src/ui/models-panel.tsx -> desktop',
-  'src/renderer/src/ui/permissions-panel.tsx -> desktop',
-  'src/renderer/src/ui/pip.tsx -> desktop',
   'src/tools/agent/delegate.ts -> agent',
   'src/types.ts -> diagnostics',
 ]);

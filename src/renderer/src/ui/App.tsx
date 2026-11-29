@@ -14,6 +14,7 @@ import type {
   DesktopUnfinishedTask,
 } from '../../../desktop/contracts.ts';
 import { continuePrompt, UnfinishedTasks } from '../features/ledger/UnfinishedTasks.tsx';
+import { HistoryPanel } from '../features/history/HistoryPanel.tsx';
 import { activityIcon, activityLabel } from './activity.ts';
 import { ActionApprovalCard, FileOperationCard } from './approvals.tsx';
 import { BrandMark, ThinkingMark, VoiceOrb } from './brand.tsx';
@@ -41,41 +42,6 @@ const ALLOW_BARGE_IN = false;
 /** The microphone stays muted this long after the twin stops, so the room's echo is not heard. */
 const SPEECH_TAIL_MS = 600;
 import vyomaraWordmark from './assets/vyomara-wordmark.png';
-
-/** "just now", "5 min ago", "2:40 PM", "Yesterday", "Mon", "3 Nov". */
-function relativeTime(iso: string, now = new Date()): string {
-  const then = new Date(iso);
-  const minutes = Math.round((now.getTime() - then.getTime()) / 60_000);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const time = then.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  if (then.getTime() >= startOfToday) return time;
-  if (then.getTime() >= startOfToday - 86_400_000) return `Yesterday, ${time}`;
-  if (then.getTime() >= startOfToday - 6 * 86_400_000) return then.toLocaleDateString([], { weekday: 'long' });
-  return then.toLocaleDateString([], { day: 'numeric', month: 'short', year: then.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
-}
-
-/** Conversations grouped as Today, Yesterday, This week, Earlier (newest first). */
-function groupSessions(sessions: readonly DesktopSessionSummary[], now = new Date()): { label: string; sessions: DesktopSessionSummary[] }[] {
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const groups = [
-    { label: 'Today', from: startOfToday, sessions: [] as DesktopSessionSummary[] },
-    { label: 'Yesterday', from: startOfToday - 86_400_000, sessions: [] as DesktopSessionSummary[] },
-    { label: 'This week', from: startOfToday - 6 * 86_400_000, sessions: [] as DesktopSessionSummary[] },
-    { label: 'Earlier', from: -Infinity, sessions: [] as DesktopSessionSummary[] },
-  ];
-  for (const session of sessions) {
-    const time = new Date(session.updatedAt).getTime();
-    groups.find(group => time >= group.from)?.sessions.push(session);
-  }
-  return groups.filter(group => group.sessions.length > 0);
-}
-
-function matchesSearch(session: DesktopSessionSummary, query: string): boolean {
-  const needle = query.trim().toLowerCase();
-  return needle === '' || `${session.title ?? ''} ${session.preview ?? ''}`.toLowerCase().includes(needle);
-}
 
 interface ChatMessage {
   readonly id: number | string;
@@ -147,9 +113,7 @@ export function App() {
   const [sessions, setSessions] = useState<readonly DesktopSessionSummary[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string>();
-  const [historySearch, setHistorySearch] = useState('');
   /** A conversation id, or 'all', waiting for the second click that confirms deletion. */
-  const [historyConfirm, setHistoryConfirm] = useState<string>();
   const [historyNotice, setHistoryNotice] = useState<string>();
   const [prompt, setPrompt] = useState('');
   const [composerFocusRequest, setComposerFocusRequest] = useState(0);
@@ -1259,11 +1223,9 @@ export function App() {
     } catch (error) {
       setHistoryError(error instanceof Error ? error.message : 'The conversation could not be deleted.');
     } finally {
-      setHistoryConfirm(undefined);
       setHistoryLoading(false);
     }
   }
-
 
   const providerTitle = provider
     ? provider.provider === 'ollama'
@@ -1897,106 +1859,18 @@ export function App() {
             onClose={() => { setModelsOpen(false); modelsTrigger.current?.focus(); }}
           />
         ) : historyOpen ? (
-        <aside id="history-panel" className="activity-panel history-panel" aria-label="Saved conversations">
-          <div className="panel-heading">
-            <div>
-              <p className="eyebrow">ON THIS MAC</p>
-              <h2 ref={historyHeading} tabIndex={-1}>History</h2>
-            </div>
-            <button className="history-close" type="button" onClick={() => closePanel()}>
-              Close
-            </button>
-          </div>
-          <div className="history-content" aria-live="polite">
-            {historyLoading && sessions.length === 0 ? (
-              <p className="history-message" role="status">Loading saved conversations…</p>
-            ) : historyError ? (
-              <p className="history-message history-error" role="alert">{historyError}</p>
-            ) : sessions.length === 0 ? (
-              <div className="history-empty">
-                <span aria-hidden="true">✦</span>
-                <p>No conversations yet.</p>
-                <small>Type below or press the orb. Every conversation is saved here, on this Mac.</small>
-              </div>
-            ) : (
-              <>
-                <input
-                  className="history-search"
-                  type="search"
-                  value={historySearch}
-                  onChange={event => setHistorySearch(event.target.value)}
-                  placeholder={`Search ${sessions.length} conversation${sessions.length === 1 ? '' : 's'}…`}
-                  aria-label="Search conversations"
-                />
-                {groupSessions(sessions.filter(item => matchesSearch(item, historySearch))).map(group => (
-                  <section key={group.label} className="history-group" aria-label={group.label}>
-                    <p className="history-group-title">{group.label}</p>
-                    <ol className="history-list">
-                      {group.sessions.map(session => (
-                        <li key={session.id} className={`history-card${session.id === sessionId ? ' history-card-current' : ''}`}>
-                          {historyConfirm === session.id ? (
-                            <div className="history-card-confirm">
-                              <span>Delete “{session.title ?? 'this conversation'}”?</span>
-                              <div>
-                                <button className="history-danger" type="button" onClick={() => void deleteSessions([session.id])} disabled={historyLoading || requestPending}>Delete</button>
-                                <button className="file-operation-reject" type="button" onClick={() => setHistoryConfirm(undefined)}>Cancel</button>
-                              </div>
-                            </div>
-                          ) : (
-                            <>
-                              <button
-                                className="history-card-open"
-                                type="button"
-                                onClick={() => void openSession(session.id)}
-                                disabled={historyLoading || requestPending}
-                                title="Open and continue this conversation"
-                              >
-                                <span className="history-card-title">
-                                  <span className="history-card-title-text">{session.title ?? 'Untitled conversation'}</span>
-                                  {session.id === sessionId && <span className="history-card-badge">Open now</span>}
-                                </span>
-                                {session.preview && <span className="history-card-preview">{session.preview}</span>}
-                                <span className="history-card-meta">{relativeTime(session.updatedAt)} · {session.messageCount} messages</span>
-                              </button>
-                              <button
-                                className="history-card-delete"
-                                type="button"
-                                onClick={() => setHistoryConfirm(session.id)}
-                                disabled={historyLoading || requestPending}
-                                aria-label={`Delete: ${session.title ?? 'conversation'}`}
-                                title="Delete this conversation"
-                              >
-                                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M5 4.5l.6 8.5h4.8l.6-8.5" /></svg>
-                              </button>
-                            </>
-                          )}
-                        </li>
-                      ))}
-                    </ol>
-                  </section>
-                ))}
-                {historySearch && !sessions.some(item => matchesSearch(item, historySearch)) && (
-                  <p className="history-message">Nothing matches “{historySearch}”.</p>
-                )}
-                <div className="history-clear">
-                  {historyConfirm === 'all' ? (
-                    <>
-                      <span>Delete all {sessions.length} conversations?</span>
-                      <button className="history-danger" type="button" onClick={() => void deleteSessions(sessions.map(item => item.id))} disabled={historyLoading || requestPending}>Delete all</button>
-                      <button className="file-operation-reject" type="button" onClick={() => setHistoryConfirm(undefined)}>Cancel</button>
-                    </>
-                  ) : (
-                    <button className="history-clear-button" type="button" onClick={() => setHistoryConfirm('all')} disabled={historyLoading || requestPending}>
-                      Delete all history
-                    </button>
-                  )}
-                </div>
-              </>
-            )}
-            {historyNotice && <p className="history-notice" role="status">{historyNotice}</p>}
-          </div>
-          <p className="history-privacy">Saved on this Mac until you delete it.</p>
-        </aside>
+        <HistoryPanel
+          sessions={sessions}
+          currentSessionId={sessionId}
+          loading={historyLoading}
+          error={historyError}
+          notice={historyNotice}
+          busy={requestPending}
+          headingRef={historyHeading}
+          onClose={() => closePanel()}
+          onOpen={id => void openSession(id)}
+          onDelete={deleteSessions}
+        />
         ) : (
         <>
         <button className="activity-backdrop" type="button" aria-label="Close task activity" tabIndex={-1} onClick={() => setActivityOpen(false)} />
