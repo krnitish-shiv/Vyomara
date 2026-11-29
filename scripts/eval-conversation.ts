@@ -8,6 +8,7 @@
  *
  *   pnpm eval:talk                          # the configured model
  *   pnpm eval:talk -- --model qwen3:14b
+ *   pnpm eval:talk -- --runs 3              # pass^3: a case passes only if every run does
  */
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -44,14 +45,18 @@ const CASES: readonly Case[] = [
 const args = process.argv.slice(2);
 const modelIndex = args.indexOf('--model');
 const override = modelIndex >= 0 ? args[modelIndex + 1] : undefined;
+const runsIndex = args.indexOf('--runs');
+const RUNS = runsIndex >= 0 ? Math.max(1, Math.min(10, Number.parseInt(args[runsIndex + 1] ?? '1', 10) || 1)) : 1;
 const data = mkdtempSync(join(tmpdir(), 'vyomara-talk-'));
 const config = loadConfig({ ...process.env, VYOM_DATA_DIR: data, ...(override ? { VYOM_OLLAMA_MODEL: validateOllamaModel(override) } : {}) });
-console.log(`Conversation eval: ${config.ollamaModel} (${config.ollamaNumCtx} ctx, think=${config.ollamaThink})\n`);
+console.log(`Conversation eval: ${config.ollamaModel} (${config.ollamaNumCtx} ctx, think=${config.ollamaThink}, talker=${config.talkerModel ?? 'off'}, runs=${RUNS})\n`);
 
 const results: unknown[] = [];
-let passed = 0;
-let sessionId: string | undefined;
+const failedCases = new Set<string>();
 try {
+  for (let run = 1; run <= RUNS; run += 1) {
+  let sessionId: string | undefined;
+  if (RUNS > 1) console.log(`— run ${run}/${RUNS}`);
   for (const testCase of CASES) {
     const tools: string[] = [];
     // Reading the web is allowed (it changes nothing); opening apps, links, and commands are recorded and refused.
@@ -81,13 +86,15 @@ try {
       reason = `failed: ${error instanceof Error ? error.message : String(error)}`;
     }
     const total = (Date.now() - started) / 1000;
-    if (!reason) passed += 1;
-    results.push({ prompt: testCase.prompt, pass: !reason, reason, tools, reply, firstTextSeconds: firstText === undefined ? null : firstText / 1000, totalSeconds: total });
+    if (reason) failedCases.add(testCase.prompt);
+    results.push({ run, prompt: testCase.prompt, pass: !reason, reason, tools, reply, firstTextSeconds: firstText === undefined ? null : firstText / 1000, totalSeconds: total });
     console.log(`${reason ? 'FAIL' : 'PASS'}  "${testCase.prompt}"  first text ${firstText === undefined ? '—' : `${(firstText / 1000).toFixed(1)}s`}  total ${total.toFixed(1)}s  tools [${tools.join(', ')}]${reason ? `  — ${reason}` : ''}`);
     console.log(`      → ${reply.replace(/\s+/gu, ' ').slice(0, 200)}`);
   }
+  }
 } finally {
-  console.log(`\n${passed}/${CASES.length} passed`);
+  const passed = CASES.length - failedCases.size;
+  console.log(`\n${passed}/${CASES.length} passed${RUNS > 1 ? ` (pass^${RUNS}: every run)` : ''}`);
   writeFileSync(join(process.cwd(), 'eval-talk-results.json'), `${JSON.stringify({ model: config.ollamaModel, date: new Date().toISOString(), results }, null, 2)}\n`);
   rmSync(data, { recursive: true, force: true });
 }
