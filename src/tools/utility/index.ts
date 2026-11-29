@@ -1,8 +1,8 @@
 import { execFile } from 'node:child_process';
 import { statfs } from 'node:fs/promises';
 import { cpus, freemem, totalmem, uptime } from 'node:os';
-import type { ActionToolPorts } from './actions/index.ts';
-import { ToolFailure, type Tool, type ToolArgumentSchema, type ToolRegistry } from './contracts.ts';
+import type { ActionToolPorts } from '../actions/index.ts';
+import { ToolFailure, type Tool, type ToolArgumentSchema, type ToolRegistry } from '../contracts.ts';
 
 /**
  * Small everyday tools: the clock, a calculator, unit and date maths, this

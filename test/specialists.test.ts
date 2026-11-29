@@ -9,7 +9,7 @@ import { isTeamMemberId, TEAM, type TeamMemberId } from '../src/agent/team.ts';
 import { parseFrontAppName, parseIdleSeconds, UsageSampler } from '../src/desktop/usage-sampler.ts';
 import { SqliteStore } from '../src/storage/sqlite-store.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
-import { registerUtilityTools } from '../src/tools/utility-tools.ts';
+import { registerUtilityTools } from '../src/tools/utility/index.ts';
 import type { ActionToolPorts } from '../src/tools/actions/index.ts';
 
 const environment = { date: '2026-11-15', osRelease: 'test', home: '/Users/test', projectFolders: [] } as unknown as Parameters<typeof buildSystemPrompt>[0];

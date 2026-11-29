@@ -7,7 +7,7 @@ import { registerWebTools } from './web/index.ts';
 import type { ActionToolPorts } from './actions/index.ts';
 import { registerPlanTool } from './plan-tool.ts';
 import { registerMemoryTool } from './memory-tool.ts';
-import { registerUtilityTools } from './utility-tools.ts';
+import { registerUtilityTools } from './utility/index.ts';
 import { registerGitTools } from './git-tools.ts';
 import { registerProblemsTool } from './problems-tool.ts';
 import { registerExploreTool, type ExplorePort } from './explore-tool.ts';

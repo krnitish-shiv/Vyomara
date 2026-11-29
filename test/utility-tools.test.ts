@@ -6,7 +6,7 @@ import { encyclopediaQuery } from '../src/tools/web/index.ts';
 import type { ActionProposal, ActionToolPorts } from '../src/tools/actions/index.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
 import { createDefaultToolRegistry } from '../src/tools/default-tools.ts';
-import { convertUnits, dateMath, describeTime, evaluateExpression, registerUtilityTools, resolveTimeZone } from '../src/tools/utility-tools.ts';
+import { convertUnits, dateMath, describeTime, evaluateExpression, registerUtilityTools, resolveTimeZone } from '../src/tools/utility/index.ts';
 
 test('the calculator handles everyday arithmetic without eval', () => {
   assert.equal(evaluateExpression('(1200 + 350) * 12'), 18_600);
