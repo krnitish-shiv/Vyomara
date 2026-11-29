@@ -1,6 +1,10 @@
 # app (layer 5)
 
-The request service shared by the CLI and the desktop: `runRequest`, provider and tool creation, sessions, model settings.
+The request service shared by the CLI and the desktop. Other modules import only `application.ts` (re-exports).
 
-- May import: everything below it (`agent`, `tools`, `storage`, `providers`, `desktop`, …).
-- Step R8 splits `application.ts` into `request.ts`, `sessions.ts`, `model-settings.ts`, `create-tools.ts`.
+- `request.ts`: `runRequest` (talker or worker, tools, ledger, saved history) and `primeModel`.
+- `talker.ts`: ADR-0034 small-talk route. `providers.ts`: worker (with breaker) and talker engines.
+- `create-tools.ts`: the tool executor for a request. `ledger.ts`: task rows, unfinished tasks, close.
+- `sessions.ts`: saved conversations. `model-settings.ts`: model choices saved in the app.
+
+May import everything below it (`empire`, `agent`, `tools`, `engines`, `storage`, …).
