@@ -9,6 +9,7 @@ import type { ExplorePort } from '../tools/agent/explore.ts';
 import type { DelegatePort } from '../tools/agent/delegate.ts';
 import type { ToolActivity } from '../agent/index.ts';
 import { OllamaProvider, PlaceholderProvider } from '../engines/llm/index.ts';
+import { breakerFor, withBreaker } from '../engines/breaker.ts';
 import type { ModelProvider } from '../engines/llm/index.ts';
 import { SqliteStore } from '../storage/sqlite-store.ts';
 import type {
@@ -102,14 +103,14 @@ export interface RequestOptions {
 
 export function createProvider(config: AppConfig): ModelProvider {
   return config.provider === 'ollama'
-    ? new OllamaProvider({
+    ? withBreaker(new OllamaProvider({
       baseUrl: config.ollamaBaseUrl,
       model: config.ollamaModel,
       numCtx: config.ollamaNumCtx,
       think: config.ollamaThink,
       maxResponseChars: config.maxResponseChars,
       maxToolCallArgumentsChars: config.maxToolInputChars,
-    })
+    }), breakerFor(`ollama:${config.ollamaBaseUrl}`))
     : new PlaceholderProvider();
 }
 
