@@ -8,8 +8,8 @@ import { primeAgent, runAgent, runExplorer, runTeamMember } from '../agent/agent
 import type { ExplorePort } from '../tools/explore-tool.ts';
 import type { DelegatePort } from '../tools/delegate-tool.ts';
 import type { ToolActivity } from '../agent/agent.ts';
-import { OllamaProvider, PlaceholderProvider } from '../engines/llm/ollama/client.ts';
-import type { ModelProvider } from '../engines/llm/ollama/client.ts';
+import { OllamaProvider, PlaceholderProvider } from '../engines/llm/index.ts';
+import type { ModelProvider } from '../engines/llm/index.ts';
 import { SqliteStore } from '../storage/sqlite-store.ts';
 import type {
   DesktopConversationMessage,

@@ -20,7 +20,7 @@ import type { ActionApprovalPort } from './tools/action-tools.ts';
 import { ShellCommandRunner } from './tools/command-runner.ts';
 import { HttpWebClient } from './tools/web-client.ts';
 import { createLogger } from './diagnostics/logger.ts';
-import { ProviderError } from './engines/llm/ollama/client.ts';
+import { ProviderError } from './engines/llm/index.ts';
 import { PersistenceError, SqliteStore } from './storage/sqlite-store.ts';
 import { ToolExecutionError } from './tools/executor.ts';
 

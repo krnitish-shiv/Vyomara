@@ -27,11 +27,11 @@ import {
 import type { RequestOptions, SavedModelSettings } from '../app/application.ts';
 import type { DesktopFileOperationProposal, DesktopUndoResult, DesktopUndoStatus } from '../desktop/contracts.ts';
 import { loadConfig, validateOllamaModel } from '../config/config.ts';
-import { OllamaProvider } from '../engines/llm/ollama/client.ts';
+import { OllamaProvider } from '../engines/llm/index.ts';
 import { PersistenceError, SqliteStore } from '../storage/sqlite-store.ts';
 import { UsageSampler } from '../desktop/usage-sampler.ts';
 import { MAYA_ENGINE, NaturalVoice } from '../desktop/natural-voice.ts';
-import { ProviderError } from '../engines/llm/ollama/client.ts';
+import { ProviderError } from '../engines/llm/index.ts';
 import { ToolExecutionError } from '../tools/executor.ts';
 import type { Logger } from '../types.ts';
 import type { AppConfig } from '../config/config.ts';

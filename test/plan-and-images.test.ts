@@ -4,7 +4,7 @@ import { runAgent } from '../src/agent/agent.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { parseDesktopChatRequest } from '../src/desktop/validation.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
-import type { ModelProvider } from '../src/engines/llm/ollama/client.ts';
+import type { ModelProvider } from '../src/engines/llm/index.ts';
 import { Session } from '../src/session/session.ts';
 import type { SessionMessage } from '../src/session/session.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';

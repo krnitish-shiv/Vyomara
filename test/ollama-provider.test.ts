@@ -7,7 +7,7 @@ import {
   OllamaProvider,
   ProviderError,
   type FetchImplementation,
-} from '../src/engines/llm/ollama/client.ts';
+} from '../src/engines/llm/index.ts';
 import { Session } from '../src/session/session.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
 import type { ModelToolDefinition } from '../src/tools/contracts.ts';
@@ -567,7 +567,7 @@ test('unload asks Ollama to free the model now and never throws', async () => {
 });
 
 test('gpt-oss gets a reasoning level instead of true/false', async () => {
-  const { ollamaThinkValue } = await import('../src/engines/llm/ollama/client.ts');
+  const { ollamaThinkValue } = await import('../src/engines/llm/index.ts');
   assert.equal(ollamaThinkValue('gpt-oss:20b', false), 'low');
   assert.equal(ollamaThinkValue('gpt-oss:120b', true), 'medium');
   assert.equal(ollamaThinkValue('hf.co/unsloth/gpt-oss-20b-GGUF:Q4_K_M', false), 'low');
