@@ -17,7 +17,7 @@ import {
   runRequest,
 } from '../app/application.ts';
 import type { RequestOptions, SavedModelSettings } from '../app/application.ts';
-import type { DesktopFileOperationProposal, DesktopUndoResult, DesktopUndoStatus } from '../desktop/contracts.ts';
+import type { DesktopFileOperationProposal } from '../desktop/contracts.ts';
 import { loadConfig, validateOllamaModel } from '../config/config.ts';
 import { OllamaProvider } from '../engines/llm/index.ts';
 import { SqliteStore } from '../storage/sqlite-store.ts';
@@ -29,8 +29,6 @@ import type { DiagnosticEvent } from '../diagnostics/logger.ts';
 import {
   isTrustedPageRequest,
   parseDesktopChatRequest,
-  parseDesktopFileOperationApprovalRequest,
-  parseDesktopSessionId,
 } from '../desktop/validation.ts';
 import {
   FileOperationApprovalManager,
@@ -55,6 +53,7 @@ import { registerAssistantIpc } from './ipc/assistant.ts';
 import { registerPermissionIpc } from './ipc/permissions.ts';
 import { cancelModelPull, registerModelIpc } from './ipc/models.ts';
 import { registerPipIpc } from './ipc/pip.ts';
+import { registerApprovalIpc } from './ipc/approvals.ts';
 import { PipWindow } from './windows/pip-window.ts';
 import { createMainWindow } from './windows/main-window.ts';
 import { ollamaProvider } from './services/models.ts';
@@ -539,117 +538,6 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
   }
 });
 
-ipcMain.handle('vyomara:file-operation-approve-all', async (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('File review request is invalid.');
-  if (!activeRequest || !activeFileOperationApproval) throw new Error('There is no active file operation to approve.');
-  if (typeof input !== 'string') throw new Error('File review request is invalid.');
-  try {
-    await activeFileOperationApproval.approveAllEdits(input);
-  } catch (error) {
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-ipcMain.handle('vyomara:file-diff-open', async (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Diff request is invalid.');
-  const proposal = typeof input === 'string' ? activeProposals.get(input) : undefined;
-  if (!proposal) throw new Error('This change is no longer waiting for review.');
-  if (!diffPreview) throw new Error('VS Code diffs are not available yet.');
-  try {
-    await diffPreview.open(proposal);
-  } catch (error) {
-    throw new Error(error instanceof Error ? error.message : 'VS Code could not show the diff.');
-  }
-});
-
-ipcMain.handle('vyomara:undo-status', (event): DesktopUndoStatus => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Undo request is invalid.');
-  const group = changeJournal.last();
-  return group
-    ? { available: true, requestId: group.requestId, paths: group.entries.map(entry => entry.path) }
-    : { available: false, paths: [] };
-});
-
-ipcMain.handle('vyomara:undo-last', async (event): Promise<DesktopUndoResult> => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Undo request is invalid.');
-  if (activeRequest) throw new Error('Wait for the current task to finish, then undo.');
-  const result = await changeJournal.undoLast();
-  const sessionId = result.group?.sessionId;
-  if (sessionId !== undefined && result.restored.length > 0) {
-    const restored = result.restored.map(path => path.split('/').at(-1) ?? path).join(', ');
-    const skipped = result.skipped.map(item => `${item.path.split('/').at(-1) ?? item.path} (${item.reason})`).join('; ');
-    undoNotes.set(sessionId, `[Note from the Vyomara app: the user undid your file changes from the previous request. `
-      + `These are back to how they were before your changes: ${restored}.${skipped ? ` Not restored: ${skipped}.` : ''} `
-      + `Read files again before changing them.]`);
-  }
-  return { restored: result.restored, movedToTrash: result.movedToTrash, skipped: result.skipped };
-});
-
-ipcMain.handle('vyomara:file-operation-approve', async (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('File review request is invalid.');
-  if (!activeRequest || !activeFileOperationApproval) {
-    throw new Error('There is no active file operation to approve.');
-  }
-  try {
-    const approval = parseDesktopFileOperationApprovalRequest(input);
-    await activeFileOperationApproval.approve(approval.id, approval.confirmation);
-  } catch (error) {
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-ipcMain.handle('vyomara:file-operation-reject', (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('File review request is invalid.');
-  if (!activeRequest || !activeFileOperationApproval) {
-    throw new Error('There is no active file operation to reject.');
-  }
-  try {
-    activeFileOperationApproval.reject(parseDesktopSessionId(input));
-  } catch (error) {
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-ipcMain.handle('vyomara:open-link', async (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Link request is invalid.');
-  if (typeof input !== 'string' || input.length > 8_192) throw new Error('This link is not valid.');
-  let url: URL;
-  try {
-    url = new URL(input);
-  } catch {
-    throw new Error('This link is not valid.');
-  }
-  // The user clicked it; only ordinary web links open, in their own browser.
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('Only web links can be opened.');
-  await shell.openExternal(url.href);
-});
-
-ipcMain.handle('vyomara:action-approve', (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Approval request is invalid.');
-  if (!activeRequest || !activeActionApproval) throw new Error('There is no pending action to approve.');
-  try {
-    const request = typeof input === 'object' && input !== null && !Array.isArray(input)
-      ? input as { readonly id?: unknown; readonly always?: unknown }
-      : { id: input };
-    if (request.always !== undefined && typeof request.always !== 'boolean') {
-      throw new ActionApprovalError('The approval request is invalid.');
-    }
-    activeActionApproval.approve(parseDesktopSessionId(request.id), request.always === true);
-  } catch (error) {
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-ipcMain.handle('vyomara:action-reject', (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Approval request is invalid.');
-  if (!activeRequest || !activeActionApproval) throw new Error('There is no pending action to reject.');
-  try {
-    activeActionApproval.reject(parseDesktopSessionId(input));
-  } catch (error) {
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
 ipcMain.handle('vyomara:chat-cancel', () => {
   if (!activeRequest) return false;
   activeRequest.abort();
@@ -670,6 +558,14 @@ registerMemoryIpc(mainContext);
 registerPermissionIpc(mainContext, permissions);
 registerModelIpc(mainContext, warmUpModel);
 registerPipIpc(mainContext, pip, showMainWindow);
+registerApprovalIpc(mainContext, {
+  fileApproval: () => activeFileOperationApproval,
+  actionApproval: () => activeActionApproval,
+  proposals: activeProposals,
+  diffPreview: () => diffPreview,
+  changeJournal,
+  undoNotes,
+});
 registerAssistantIpc(mainContext, assistant, persona => {
   pip.setTitle(personaFor(persona).name);
 });

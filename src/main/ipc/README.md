@@ -11,3 +11,4 @@ Handlers get a `MainContext` (`../context.ts`) instead of reading globals; safe 
 - `permissions.ts`: list, grant, revoke, full control.
 - `models.ts`: Models panel (status, list, settings, select, pull, delete, start Ollama).
 - `pip.ts`: Mini Vyom on/off, state from the main window, commands from the mini window.
+- `approvals.ts`: file-change and action approvals, VS Code diff, undo, opening clicked links.
