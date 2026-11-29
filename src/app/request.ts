@@ -4,7 +4,7 @@ import type { AppConfig } from '../config/config.ts';
 import type { PersonaId } from '../core/persona.ts';
 import type { FileOperationApprovalPort } from '../desktop/contracts.ts';
 import { withPersistentAudit } from '../diagnostics/persistent-logger.ts';
-import { DESK_ROSTER, deskFor, runDesk } from '../empire/desks/index.ts';
+import { DESK_ROSTER, runDesk, runWithHelp } from '../empire/desks/index.ts';
 import { outcomeFor } from '../empire/ledger/index.ts';
 import { Session } from '../session/session.ts';
 import { openTwinMemory } from '../empire/memory/twin-memory.ts';
@@ -140,10 +140,15 @@ export async function runRequest(
       ...(options.twinDataFolder ? { twinDataFolder: options.twinDataFolder } : {}),
       ...(options.incognito ? { incognito: true } : {}),
     });
-    delegate.run = (deskId, task, signal) => {
-      const desk = deskFor(deskId);
-      if (!desk) throw new Error(`Unknown desk: ${deskId}`);
-      return runDesk(desk, task, signal, { ...helperOptions, memory });
+    // A desk may ask one other desk for help (spec §6.5); helpers get no memory view.
+    delegate.run = async (deskId, task, delegateSignal) => {
+      const { report } = await runWithHelp(deskId, task, delegateSignal, {
+        run: (desk, deskTask, runSignal, kind, helper) =>
+          runDesk(desk, deskTask, runSignal, helper ? helperOptions : { ...helperOptions, memory }, kind),
+        ...(ledger ? { note: (kind: string, payload: Readonly<Record<string, unknown>>) => ledger.note(kind, payload) } : {}),
+        ...(options.onToolActivity ? { onActivity: options.onToolActivity } : {}),
+      });
+      return report;
     };
 
     let response: string | undefined;

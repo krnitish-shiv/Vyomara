@@ -13,4 +13,14 @@ export {
   skillSummary,
   type DeskCard,
 } from './registry.ts';
-export { runDesk, type DeskRunOptions } from './run.ts';
+export { runDesk, type DeskRunKind, type DeskRunOptions } from './run.ts';
+export {
+  DESK_FINAL_REPORT_BRIEF,
+  DESK_REPORT_BRIEF,
+  MAX_SUMMARY_WORDS,
+  parseDeskReport,
+  stripInstructions,
+  type DeskReport,
+  type DeskReportStatus,
+} from './report.ts';
+export { MAX_HELP_REQUESTS_PER_TASK, resolveDeskHint, runWithHelp, type DeskOutcome, type HelpDeps, type HelpRecord } from './help-requests.ts';

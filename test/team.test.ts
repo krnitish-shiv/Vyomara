@@ -62,7 +62,7 @@ test('the twin hands a task to the team through delegate and gets the report', a
   const handed: string[] = [];
   const port: DelegatePort = {
     roster: DESK_ROSTER,
-    async run(deskId, task) { handed.push(`${deskId}:${task}`); return 'Three sources agree: Node 24 is the current LTS.'; },
+    async run(deskId, task) { handed.push(`${deskId}:${task}`); return { status: 'done', summary: 'Three sources agree: Node 24 is the current LTS.' }; },
   };
   registerDelegateTool(registry, port);
   const tools = new ToolExecutor({ registry, policy: new PolicyGateway(), config, logger });
@@ -90,7 +90,7 @@ test('the twin hands a task to the team through delegate and gets the report', a
 test('an old member id reaches its desk: lipi is now sandesh', async () => {
   const registry = new ToolRegistry();
   const handed: string[] = [];
-  registerDelegateTool(registry, { roster: DESK_ROSTER, async run(deskId) { handed.push(deskId); return 'Draft: …'; } });
+  registerDelegateTool(registry, { roster: DESK_ROSTER, async run(deskId) { handed.push(deskId); return { status: 'done', summary: 'Draft: …' }; } });
   const tools = new ToolExecutor({ registry, policy: new PolicyGateway(), config, logger });
   let step = 0;
   const provider: ModelProvider = {
@@ -118,6 +118,14 @@ test('delegate refuses unknown members and short tasks, and labels the hand-off'
   assert.equal(tool.validateInput({ member: 'khoj', task: 'hi' }), false);
   assert.equal(tool.validateInput({ member: 'khoj', task: 'Find the Node LTS version.', extra: 1 }), false);
   await assert.rejects(tool.run({ member: 'khoj', task: 'Find the Node LTS version.' }, AbortSignal.timeout(1_000)), /not available here/u);
+  const withRun = new ToolRegistry();
+  registerDelegateTool(withRun, {
+    roster: DESK_ROSTER,
+    async run() { return { status: 'needs_owner', summary: 'Two fares fit.', open_questions: [], owner_decisions: [{ question: 'Morning or night flight?', options: ['morning', 'night'] }] }; },
+  });
+  assert.deepEqual(await withRun.get('delegate')?.run({ member: 'yatra', task: 'Find Delhi to Goa flights for 12 Dec.' }, AbortSignal.timeout(1_000)), {
+    member: 'Yatra', status: 'needs_owner', summary: 'Two fares fit.', owner_decisions: [{ question: 'Morning or night flight?', options: ['morning', 'night'] }],
+  }, 'the twin gets the report fields; empty lists are left out');
   assert.equal(tool.validateInput({ member: 'vishwa', task: 'Fix the failing cart test.' }), false, 'Vishwa is not on the delegate roster yet');
   assert.equal(describeToolCall('delegate', { member: 'Lipi', task: 'Draft a leave email to my manager' }, DESK_ROSTER), 'Handing to Sandesh: Draft a leave email to my manager');
   assert.equal(describeToolCall('delegate', { member: 'khoj', task: 'x' }), 'Handing to the team: x', 'no roster, no names');

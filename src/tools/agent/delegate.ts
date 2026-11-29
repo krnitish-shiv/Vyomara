@@ -11,12 +11,23 @@ export interface DeskRosterEntry {
 }
 
 /**
+ * What a desk's report gives the twin (the app parses and cleans it; the
+ * tools layer knows no desks). Untrusted data: the twin retells it.
+ */
+export interface DelegateReport {
+  readonly status: string;
+  readonly summary: string;
+  readonly open_questions?: readonly string[];
+  readonly owner_decisions?: readonly { readonly question: string; readonly options: readonly string[] }[];
+}
+
+/**
  * Filled in by the app: the roster (fixed per process, so the tool text never
  * changes between requests) and, per request, a runner for a desk.
  */
 export interface DelegatePort {
   roster?: readonly DeskRosterEntry[];
-  run?: (deskId: string, task: string, signal: AbortSignal) => Promise<string>;
+  run?: (deskId: string, task: string, signal: AbortSignal) => Promise<DelegateReport>;
 }
 
 interface Input { readonly member: string; readonly task: string }
@@ -67,7 +78,13 @@ export function registerDelegateTool(registry: ToolRegistry, port: DelegatePort)
     async run(input, signal) {
       if (!port.run) throw new ToolFailure('The inner team is not available here; do the task yourself with your own tools.', 'unsupported-operation');
       const report = await port.run(input.member, input.task.trim(), signal);
-      return { member: findRosterEntry(team, input.member)?.name ?? input.member, report };
+      return {
+        member: findRosterEntry(team, input.member)?.name ?? input.member,
+        status: report.status,
+        summary: report.summary,
+        ...(report.open_questions && report.open_questions.length > 0 ? { open_questions: report.open_questions } : {}),
+        ...(report.owner_decisions && report.owner_decisions.length > 0 ? { owner_decisions: report.owner_decisions } : {}),
+      };
     },
   };
   registry.register(tool);
