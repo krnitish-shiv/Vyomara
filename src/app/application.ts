@@ -5,7 +5,7 @@ import type { Logger } from '../types.ts';
 import { Session } from '../session/session.ts';
 import type { SessionMessage } from '../session/session.ts';
 import { isSmallTalk, primeAgent, runAgent, runExplorer, runTeamMember } from '../agent/index.ts';
-import { routesToTalker, runTalker } from '../engines/talker.ts';
+import { routesToTalker, runTalker, TALKER_NUM_CTX } from '../engines/talker.ts';
 import type { ExplorePort } from '../tools/agent/explore.ts';
 import type { DelegatePort } from '../tools/agent/delegate.ts';
 import type { ToolActivity } from '../agent/index.ts';
@@ -251,6 +251,17 @@ export async function runRequest(
   }
 }
 
+/** The talker engine for `model`, with the pinned context the warm-up also uses. */
+export function createTalkerProvider(config: AppConfig, model: string): OllamaProvider {
+  return new OllamaProvider({
+    baseUrl: config.ollamaBaseUrl,
+    model,
+    numCtx: TALKER_NUM_CTX,
+    think: false,
+    maxResponseChars: 2_000,
+  });
+}
+
 /**
  * ADR-0034: confident chit-chat goes to the small talker first. Undefined
  * means "let the worker answer" (not chit-chat, no talker, or the talker had
@@ -271,13 +282,7 @@ async function tryTalker(
     planOnly: options.planOnly === true,
   };
   if (!routesToTalker(route)) return undefined;
-  const talker = withBreaker(new OllamaProvider({
-    baseUrl: config.ollamaBaseUrl,
-    model: config.talkerModel,
-    numCtx: 4_096,
-    think: false,
-    maxResponseChars: 2_000,
-  }), breakerFor(`ollama-talker:${config.ollamaBaseUrl}`));
+  const talker = withBreaker(createTalkerProvider(config, config.talkerModel), breakerFor(`ollama-talker:${config.ollamaBaseUrl}`));
   let text: string | undefined;
   try {
     text = await runTalker(talker, options.persona, session.messages(), prompt, signal, options.onText);

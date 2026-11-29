@@ -14,6 +14,7 @@ import {
   saveModelSettings,
   withSavedModelSettings,
   primeModel,
+  createTalkerProvider,
   runRequest,
   saveSelectedModel,
 } from '../app/application.ts';
@@ -692,6 +693,10 @@ function warmUpModel(current: AppConfig | undefined): void {
         new ActionApprovalManager({ onProposal: refuse }),
       ),
     }))
+    // The talker answers small talk (ADR-0034); load it too, so the first "hi" is not a cold start.
+    .then(() => controller.signal.aborted || current.talkerModel === undefined
+      ? undefined
+      : createTalkerProvider(current, current.talkerModel).warmUp(AbortSignal.any([controller.signal, AbortSignal.timeout(60_000)])))
     .catch(() => undefined)
     .finally(() => { if (activePrime === controller) activePrime = undefined; });
 }

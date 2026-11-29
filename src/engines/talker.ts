@@ -9,6 +9,9 @@ import type { SessionMessage } from '../session/session.ts';
 import type { ModelProvider } from './llm/index.ts';
 import { stripThinking } from './llm/index.ts';
 
+/** The talker's context window: pinned, so warm-up and requests load it the same way (no reload). */
+export const TALKER_NUM_CTX = 4_096;
+
 /** How many earlier messages the talker sees (enough to keep the thread, small enough to stay fast). */
 const TALKER_HISTORY = 6;
 const MAX_TALKER_REPLY_CHARS = 600;
