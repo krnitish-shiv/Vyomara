@@ -16,6 +16,7 @@ import type {
 import { continuePrompt, UnfinishedTasks } from '../features/ledger/UnfinishedTasks.tsx';
 import { HistoryPanel } from '../features/history/HistoryPanel.tsx';
 import { ActivityPanel } from '../features/activity/ActivityPanel.tsx';
+import { SideNav } from '../features/navigation/SideNav.tsx';
 import { activityLabel } from './activity.ts';
 import { ActionApprovalCard, FileOperationCard } from './approvals.tsx';
 import { BrandMark, ThinkingMark, VoiceOrb } from './brand.tsx';
@@ -1415,154 +1416,44 @@ export function App() {
       </header>
 
       <div className={`workspace${activityOpen ? ' activity-drawer-open' : ''}`}>
-        <nav className="side-nav" aria-label="Main navigation">
-          <div className="side-nav-group">
-            <p className="side-nav-label">ASSISTANT</p>
-            {/* One tab: the current assistant; tap it to switch between Vyom and Vyomara. */}
-            <div className="persona-picker" ref={personaPicker}>
-              <button
-                ref={personaTrigger}
-                className="side-nav-item side-nav-item-active persona-current"
-                type="button"
-                aria-current="page"
-                aria-haspopup="menu"
-                aria-expanded={personaMenuOpen}
-                aria-controls={personaMenuOpen ? 'persona-menu' : undefined}
-                onClick={() => setPersonaMenuOpen(open => !open)}
-                disabled={personaSaving}
-                title="Switch assistant"
-              >
-                <span className={`persona-avatar persona-avatar-${persona}`} aria-hidden="true">{assistantName.charAt(0)}</span>
-                <span className="persona-current-name">{assistantName}</span>
-                <svg className="persona-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 6.5 8 3.5l3 3M5 9.5l3 3 3-3" /></svg>
-              </button>
-              {personaMenuOpen && (
-                <div id="persona-menu" className="persona-menu" role="menu" aria-label="Switch assistant">
-                  {Object.values(PERSONAS).map(option => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={persona === option.id}
-                      className={`persona-menu-item${persona === option.id ? ' persona-menu-item-active' : ''}`}
-                      disabled={requestPending && persona !== option.id}
-                      onClick={event => {
-                        setPersonaMenuOpen(false);
-                        // Keyboard users get focus back on the tab; a mouse click leaves no ring.
-                        if (event.detail === 0) personaTrigger.current?.focus();
-                        void choosePersona(option.id);
-                      }}
-                    >
-                      <span className={`persona-avatar persona-avatar-${option.id}`} aria-hidden="true">{option.name.charAt(0)}</span>
-                      <span className="persona-menu-text">
-                        <strong>{option.name}</strong>
-                        <small>{option.gender === 'male' ? 'Male voice' : 'Female voice'}</small>
-                      </span>
-                      {persona === option.id && <span className="persona-check" aria-hidden="true">✓</span>}
-                    </button>
-                  ))}
-                  {requestPending && <p className="persona-menu-note">Switch after the current task finishes.</p>}
-                </div>
-              )}
-            </div>
-            <button
-              className="side-nav-item"
-              type="button"
-              aria-expanded={activityOpen}
-              onClick={() => {
-                // On narrow windows the activity panel is a drawer: this opens and closes it.
-                setActivityOpen(open => !open);
-                requestAnimationFrame(() => activityHeading.current?.focus());
-              }}
-              title="Tasks & Activity"
-            >
-              <span aria-hidden="true">▤</span> <span className="side-nav-text">Tasks &amp; Activity</span>
-              {requestPending && <span className="nav-indicator" aria-label="Task running">●</span>}
-            </button>
-            <button
-              className={`side-nav-item${pendingApprovals > 0 ? ' side-nav-item-review' : ''}`}
-              type="button"
-              onClick={() => {
-                const review = fileOperationProposals.length > 0
-                  ? fileOperationReview.current
-                  : actionReview.current;
-                review?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }}
-              disabled={pendingApprovals === 0}
-              aria-label={pendingApprovals > 0
-                ? `Review ${pendingApprovals} pending approval${pendingApprovals === 1 ? '' : 's'}`
-                : 'No pending approvals'}
-            >
-              <span aria-hidden="true">◇</span> <span className="side-nav-text">Approvals</span>
-              {pendingApprovals > 0 &&
-                <span className="nav-indicator" aria-label={`${pendingApprovals} pending`}>●</span>}
-            </button>
-          </div>
-          <div className="side-nav-group">
-            <p className="side-nav-label">YOUR DATA</p>
-            <button
-              className="side-nav-item"
-              type="button"
-              onClick={() => void toggleModels()}
-              disabled={requestPending}
-              aria-expanded={modelsOpen}
-            >
-              <span aria-hidden="true">◎</span> <span className="side-nav-text">Models</span>
-            </button>
-            <button
-              ref={permissionsTrigger}
-              className="side-nav-item"
-              type="button"
-              onClick={togglePermissions}
-              aria-expanded={permissionsOpen}
-              aria-controls={permissionsOpen ? 'permissions-panel' : undefined}
-            >
-              <span aria-hidden="true">✓</span> <span className="side-nav-text">Permissions</span>
-            </button>
-            <button
-              ref={memoriesTrigger}
-              className="side-nav-item"
-              type="button"
-              onClick={toggleMemories}
-              aria-expanded={memoriesOpen}
-              aria-controls={memoriesOpen ? 'memories-panel' : undefined}
-            >
-              <span aria-hidden="true">✦</span> <span className="side-nav-text">Memories</span>
-            </button>
-            <button
-              ref={historyTrigger}
-              className="side-nav-item"
-              type="button"
-              onClick={() => void toggleHistory()}
-              disabled={requestPending}
-              aria-expanded={historyOpen}
-              aria-controls={historyOpen ? 'history-panel' : undefined}
-            >
-              <span aria-hidden="true">◷</span> <span className="side-nav-text">History</span>
-            </button>
-          </div>
-          <label className="pip-toggle" title={`When on, a small ${assistantName} floats over other apps (VS Code, Chrome …) whenever you leave this window.`}>
-            <span className="pip-toggle-icon" aria-hidden="true">
-              <svg viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12" rx="2.5" /><rect x="10" y="10" width="6" height="4.5" rx="1.2" className="pip-toggle-icon-fill" /></svg>
-            </span>
-            <span className="pip-toggle-text">
-              <strong>Mini {assistantName}</strong>
-              <small>{pipEnabled ? 'Over all apps' : 'Off'}</small>
-            </span>
-            <input
-              className="pip-toggle-input"
-              type="checkbox"
-              role="switch"
-              checked={pipEnabled}
-              onChange={event => void changePipEnabled(event.target.checked)}
-              aria-label={`Show Mini ${assistantName} over other apps`}
-            />
-            <span className="pip-toggle-switch" aria-hidden="true" />
-          </label>
-          <button className="new-chat-button side-nav-new-chat" type="button" onClick={startNewChat} disabled={requestPending}>
-            <span aria-hidden="true">＋</span> <span className="side-nav-text">New conversation</span>
-          </button>
-        </nav>
+        <SideNav
+          persona={persona}
+          assistantName={assistantName}
+          personaMenuOpen={personaMenuOpen}
+          setPersonaMenuOpen={setPersonaMenuOpen}
+          personaSaving={personaSaving}
+          personaPickerRef={personaPicker}
+          personaTriggerRef={personaTrigger}
+          onChoosePersona={id => void choosePersona(id)}
+          requestPending={requestPending}
+          activityOpen={activityOpen}
+          onToggleActivity={() => {
+            // On narrow windows the activity panel is a drawer: this opens and closes it.
+            setActivityOpen(open => !open);
+            requestAnimationFrame(() => activityHeading.current?.focus());
+          }}
+          pendingApprovals={pendingApprovals}
+          onReviewApprovals={() => {
+            const review = fileOperationProposals.length > 0
+              ? fileOperationReview.current
+              : actionReview.current;
+            review?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }}
+          modelsOpen={modelsOpen}
+          onToggleModels={() => void toggleModels()}
+          permissionsOpen={permissionsOpen}
+          permissionsTriggerRef={permissionsTrigger}
+          onTogglePermissions={togglePermissions}
+          memoriesOpen={memoriesOpen}
+          memoriesTriggerRef={memoriesTrigger}
+          onToggleMemories={toggleMemories}
+          historyOpen={historyOpen}
+          historyTriggerRef={historyTrigger}
+          onToggleHistory={() => void toggleHistory()}
+          pipEnabled={pipEnabled}
+          onPipEnabled={enabled => void changePipEnabled(enabled)}
+          onNewChat={startNewChat}
+        />
 
         <section className="conversation" aria-label="Conversation" ref={conversation}>
           <UnfinishedTasks busy={requestPending} onContinue={continueTask} />
