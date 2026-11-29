@@ -57,7 +57,6 @@ const ALLOWED_VIOLATIONS = new Set<string>([
   'src/renderer/src/ui/models-panel.tsx -> desktop',
   'src/renderer/src/ui/permissions-panel.tsx -> desktop',
   'src/renderer/src/ui/pip.tsx -> desktop',
-  'src/shared/acknowledgement.ts -> agent',
   'src/tools/delegate-tool.ts -> agent',
   'src/types.ts -> diagnostics',
 ]);

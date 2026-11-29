@@ -69,3 +69,8 @@ export const TEAM_IDS = Object.keys(TEAM) as readonly TeamMemberId[];
 export function isTeamMemberId(value: unknown): value is TeamMemberId {
   return typeof value === 'string' && Object.hasOwn(TEAM, value);
 }
+
+/** Display name for a member id ("khoj" → "Khoj"), undefined when unknown. */
+export function teamMemberName(id: string): string | undefined {
+  return isTeamMemberId(id) ? TEAM[id].name : undefined;
+}

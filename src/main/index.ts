@@ -64,6 +64,7 @@ import { SelfEchoGuard } from '../desktop/self-echo.ts';
 import { FullControlApproval } from '../desktop/full-control.ts';
 import type { PreparedSpeech } from '../desktop/mac-speech.ts';
 import { ClauseStream } from '../shared/clause-stream.ts';
+import { teamMemberName } from '../agent/team.ts';
 import { acknowledgementFor, progressLineFor } from '../shared/acknowledgement.ts';
 
 /** At most one spoken progress update this often during a long job. */
@@ -1022,13 +1023,13 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
           if (live && !live.spoke && activity.status === 'running') {
             live.spoke = true;
             live.lastSpokenAt = Date.now();
-            const line = acknowledgementFor(activity.toolId, activity.label, personaFor(persona).gender);
+            const line = acknowledgementFor(activity.toolId, activity.label, personaFor(persona).gender, teamMemberName);
             selfEcho.noteSpoken(line);
             live.queue.enqueue(line);
           } else if (live && activity.status === 'running' && !live.queue.busy && Date.now() - live.lastSpokenAt > PROGRESS_SPACING_MS) {
             // A long job: a short spoken update instead of silence.
             live.lastSpokenAt = Date.now();
-            const line = progressLineFor(activity.toolId, activity.label, personaFor(persona).gender);
+            const line = progressLineFor(activity.toolId, activity.label, personaFor(persona).gender, teamMemberName);
             selfEcho.noteSpoken(line);
             live.queue.enqueue(line);
           }

@@ -3,15 +3,25 @@
  * before the first tool runs, so the user hears that the request landed
  * instead of waiting in silence ("speak first, then work"). Pure code.
  */
-import { isTeamMemberId, TEAM } from '../agent/team.ts';
+/** Looks up a helper's display name by id (e.g. "khoj" → "Khoj"); undefined when unknown. */
+export type HelperName = (id: string) => string | undefined;
 
-/** `label` is the tool activity label, e.g. "Handing to Khoj: …" for delegate. */
-export function acknowledgementFor(toolId: string, label: string, gender: 'male' | 'female'): string {
+/**
+ * `label` is the tool activity label, e.g. "Handing to Khoj: …" for delegate.
+ * `helperName` comes from the caller so this file stays free of agent code.
+ */
+export function acknowledgementFor(
+  toolId: string,
+  label: string,
+  gender: 'male' | 'female',
+  helperName: HelperName = () => undefined,
+): string {
   const verb = gender === 'female' ? 'rahi' : 'raha';
   switch (toolId) {
     case 'delegate': {
       const id = /^Handing to (\w+)/u.exec(label)?.[1]?.toLowerCase();
-      return isTeamMemberId(id) ? `${TEAM[id].name} ko de ${verb} hoon.` : `Team ko de ${verb} hoon.`;
+      const name = id ? helperName(id) : undefined;
+      return name ? `${name} ko de ${verb} hoon.` : `Team ko de ${verb} hoon.`;
     }
     case 'web_search':
     case 'fetch_url':
@@ -55,10 +65,15 @@ const DOING: Readonly<Record<string, string>> = {
  * "Abhi mausam dekh raha hoon." or, for a team member, "Yatra abhi mausam dekh rahi hai."
  * `label` is the activity label ("Yatra: Getting the weather…" for a member's step).
  */
-export function progressLineFor(toolId: string, label: string, gender: 'male' | 'female'): string {
+export function progressLineFor(
+  toolId: string,
+  label: string,
+  gender: 'male' | 'female',
+  helperName: HelperName = () => undefined,
+): string {
   const doing = DOING[toolId] ?? 'kaam kar';
   const member = /^(\w+): /u.exec(label)?.[1];
-  if (member && isTeamMemberId(member.toLowerCase())) {
+  if (member && helperName(member.toLowerCase())) {
     const memberGender = TEAM_GENDER[member.toLowerCase()] ?? 'male';
     return `${member} abhi ${doing} ${memberGender === 'female' ? 'rahi' : 'raha'} hai.`;
   }
