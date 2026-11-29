@@ -15,7 +15,8 @@ import type {
 } from '../../../desktop/contracts.ts';
 import { continuePrompt, UnfinishedTasks } from '../features/ledger/UnfinishedTasks.tsx';
 import { HistoryPanel } from '../features/history/HistoryPanel.tsx';
-import { activityIcon, activityLabel } from './activity.ts';
+import { ActivityPanel } from '../features/activity/ActivityPanel.tsx';
+import { activityLabel } from './activity.ts';
 import { ActionApprovalCard, FileOperationCard } from './approvals.tsx';
 import { BrandMark, ThinkingMark, VoiceOrb } from './brand.tsx';
 import { MemoriesPanel } from './memories-panel.tsx';
@@ -1873,85 +1874,21 @@ export function App() {
         />
         ) : (
         <>
-        <button className="activity-backdrop" type="button" aria-label="Close task activity" tabIndex={-1} onClick={() => setActivityOpen(false)} />
-        <aside className="activity-panel" aria-label="Task activity" onKeyDown={event => { if (event.key === 'Escape') setActivityOpen(false); }}>
-          <div className="panel-heading">
-            <div>
-              <p className="eyebrow">TASK STATUS</p>
-              <h2 ref={activityHeading} tabIndex={-1}>Recent Activity</h2>
-            </div>
-            <span className={`activity-state${taskIsRunning ? ' activity-running' : ''}`}>
-              {taskIsRunning ? 'Working' : 'Ready'}
-            </span>
-            <button className="activity-drawer-close" type="button" aria-label="Close task activity" onClick={() => setActivityOpen(false)}>×</button>
-          </div>
-          {plan.length > 0 && (
-            <section className="plan-card" aria-label={`${assistantName}’s plan`}>
-              <h3>Plan · {plan.filter(step => step.status === 'done').length}/{plan.length}</h3>
-              <ol className="plan-list">
-                {plan.map((step, index) => (
-                  <li key={`${index}-${step.text}`} className={`plan-step plan-step-${step.status}`}>
-                    <span aria-hidden="true">{step.status === 'done' ? '✓' : step.status === 'in_progress' ? '▸' : '○'}</span>
-                    <span>{step.text}<span className="visually-hidden"> ({step.status.replace('_', ' ')})</span></span>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
-          <div className="activity-content" aria-live="polite">
-            {activity.length === 0 && toolActivities.length === 0 ? (
-              <div className="activity-empty">
-                <span aria-hidden="true">◷</span>
-                <p>Every step {assistantName} takes appears here while it works.</p>
-              </div>
-            ) : (
-              <ol className="activity-list">
-                {toolActivities.map(item => (
-                  <li key={item.id} className={`tool-activity tool-activity-${item.status}`}>
-                    <span className="activity-check" aria-hidden="true">{activityIcon(item.status)}</span>
-                    <span>
-                      {item.label}
-                      {item.detail && item.status !== 'done' && <small>{item.detail}</small>}
-                    </span>
-                  </li>
-                ))}
-                {activity.slice(-4).map((item, index) => (
-                  <li key={`${index}-${item}`}>
-                    <span className="activity-check" aria-hidden="true">·</span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
-          <section className="tool-execution-card" aria-label="Current task status">
-            <div className="tool-execution-heading">
-              <span aria-hidden="true">▣</span>
-              <h3>Current Task</h3>
-            </div>
-            <p className="tool-execution-state">{currentTaskState}</p>
-            <p className="tool-execution-detail">{currentTaskDetail}</p>
-            {requestPending && <button className="activity-cancel" type="button" onClick={() => void cancel()}>Stop task</button>}
-          </section>
-          <div className="privacy-card">
-            <span className="privacy-icon" aria-hidden="true">⌂</span>
-            <div>
-              <h3>Local-first</h3>
-              <p>{provider?.provider === 'ollama'
-                  ? 'Ollama is configured on this device. Requests stay on this Mac.'
-                : 'No cloud provider is used by this placeholder.'}</p>
-            </div>
-          </div>
-          <div className="voice-status-card" aria-label="Voice status">
-            <span aria-hidden="true">♩</span>
-            <div>
-              <strong>{voiceStarting ? 'Starting local voice' : voiceListening ? `In conversation with ${assistantName}` : speechSetup?.modelReady ? 'Offline voice ready' : 'Voice setup required'}</strong>
-              <small>{voiceListening ? 'Microphone on · tap the orb or say “bas” to end' : speechSetup?.runtimeAvailable === false ? 'Install whisper.cpp to enable local recognition' : speechSetup?.modelReady ? 'Local multilingual model · on-device audio' : 'Select the voice orb to download the local model'}</small>
-              {voiceTranscript && <small className="voice-live-transcript" aria-live="polite">Heard: {voiceTranscript}</small>}
-            </div>
-          </div>
-          <p className="planned-note">Speech recognition stays on this Mac.</p>
-        </aside>
+        <ActivityPanel
+          headingRef={activityHeading}
+          onClose={() => setActivityOpen(false)}
+          running={taskIsRunning}
+          assistantName={assistantName}
+          plan={plan}
+          activity={activity}
+          toolActivities={toolActivities}
+          taskState={currentTaskState}
+          taskDetail={currentTaskDetail}
+          requestPending={requestPending}
+          onCancel={() => void cancel()}
+          localModel={provider?.provider === 'ollama'}
+          voice={{ starting: voiceStarting, listening: voiceListening, setup: speechSetup, transcript: voiceTranscript }}
+        />
         </>
         )}
       </div>
