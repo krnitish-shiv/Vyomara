@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { asksForCurrentInfo, offersToLookItUp } from '../src/agent/agent.ts';
 import { loadConfig } from '../src/config/config.ts';
-import { encyclopediaQuery } from '../src/tools/actions/index.ts';
+import { encyclopediaQuery } from '../src/tools/web/index.ts';
 import type { ActionProposal, ActionToolPorts } from '../src/tools/actions/index.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
 import { createDefaultToolRegistry } from '../src/tools/default-tools.ts';
