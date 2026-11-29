@@ -53,6 +53,7 @@ const ALLOWED_VIOLATIONS = new Set<string>([
   'src/engines/llm/ollama/wire.ts -> tools',
   'src/engines/llm/placeholder.ts -> tools',
   'src/engines/llm/provider.ts -> tools',
+  'src/renderer/src/features/ledger/UnfinishedTasks.tsx -> desktop',
   'src/renderer/src/ui/App.tsx -> desktop',
   'src/renderer/src/ui/activity.ts -> desktop',
   'src/renderer/src/ui/activity.ts -> diagnostics',

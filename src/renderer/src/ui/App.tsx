@@ -11,7 +11,9 @@ import type {
   DesktopPipState,
   DesktopPlan,
   DesktopToolActivity,
+  DesktopUnfinishedTask,
 } from '../../../desktop/contracts.ts';
+import { continuePrompt, UnfinishedTasks } from '../features/ledger/UnfinishedTasks.tsx';
 import { activityIcon, activityLabel } from './activity.ts';
 import { ActionApprovalCard, FileOperationCard } from './approvals.tsx';
 import { BrandMark, ThinkingMark, VoiceOrb } from './brand.tsx';
@@ -563,11 +565,12 @@ export function App() {
     }
   }
 
-  async function submitPrompt(value: string, speakResponse = false, options: { readonly planOnly?: boolean; readonly images?: readonly Attachment[] } = {}): Promise<void> {
+  async function submitPrompt(value: string, speakResponse = false, options: { readonly planOnly?: boolean; readonly images?: readonly Attachment[]; readonly sessionId?: string } = {}): Promise<void> {
     const sentImages = options.images ?? [];
     const trimmed = value.trim() || (sentImages.length > 0 ? 'Look at the attached picture.' : '');
     if (!trimmed || requestPending) return;
     const planOnly = options.planOnly === true;
+    const targetSession = options.sessionId ?? sessionId;
     setPrompt('');
     setAttachments([]);
     if (planOnly) setPlanMode(false);
@@ -598,7 +601,7 @@ export function App() {
       const result = await window.vyomara.sendMessage({
         prompt: trimmed,
         requestId,
-        ...(sessionId ? { sessionId } : {}),
+        ...(targetSession ? { sessionId: targetSession } : {}),
         ...(speakResponse ? { voice: true } : {}),
         ...(planOnly ? { planOnly: true } : {}),
         ...(sentImages.length > 0 ? { images: sentImages.map(image => image.base64) } : {}),
@@ -1230,6 +1233,13 @@ export function App() {
     }
   }
 
+  /** Continue a task an earlier run left unfinished: reopen its conversation and pick it up again. */
+  async function continueTask(task: DesktopUnfinishedTask): Promise<void> {
+    if (requestPending) return;
+    if (task.sessionId) await openSession(task.sessionId);
+    await submitPrompt(continuePrompt(task), false, task.sessionId ? { sessionId: task.sessionId } : {});
+  }
+
   /** Delete conversations after the in-place confirmation (two clicks, no typing). */
   async function deleteSessions(ids: readonly string[]): Promise<void> {
     if (ids.length === 0 || historyLoading || requestPending) return;
@@ -1592,6 +1602,7 @@ export function App() {
         </nav>
 
         <section className="conversation" aria-label="Conversation" ref={conversation}>
+          <UnfinishedTasks busy={requestPending} onContinue={continueTask} />
           <div
             className="message-list"
             ref={messageList}

@@ -58,6 +58,19 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 | `src/app/application.ts` | 288 | `runRequest`, `createProvider`, `createTools`, sessions, model settings. Shared by the CLI and the desktop. |
 | `src/session/session.ts`, `src/tasks/task-run.ts`, `src/types.ts`, `src/config/config.ts`, `src/diagnostics/*` | — | Session messages, task lifecycle, shared types, config, logging. |
 
+### Empire, padaav 0 (built 2026-11-29)
+
+| Path | What it holds |
+|---|---|
+| `src/storage/ledger.ts` | `LedgerStore`: the `tasks.db` file with `task` and `step_event` tables (spec §7.1). |
+| `src/empire/ledger/index.ts` | `TaskLedger`: one task per request, tool steps as events, honest final state, `outcomeFor(error)`. Never blocks a request. |
+| `src/engines/breaker.ts` | `CircuitBreaker`, `withBreaker`, `breakerFor(engine)`: a dead Ollama fails fast, then one trial call after a cool-down. |
+| `src/engines/talker.ts` | The fast talker (ADR-0034): `routesToTalker`, `talkerSystemPrompt`, `runTalker`. |
+| `src/app/application.ts` | Wires them: `openLedger`, `tryTalker` (talker first for chit-chat, worker on any doubt), `unfinishedTasks`, `closeTask`; `createProvider` wraps Ollama in a breaker. |
+| `src/main/ipc/tasks.ts` | IPC `vyomara:tasks-unfinished`, `vyomara:task-dismiss`. |
+| `src/renderer/src/features/ledger/` | `UnfinishedTasks.tsx` + CSS: the "Pichhla kaam adhoora reh gaya · Continue" banner. |
+| `scripts/measure-talker.ts` | Time to first token for small talk, talker vs worker. |
+
 ### Desktop (main-process services) and voice
 
 | Area | Files |

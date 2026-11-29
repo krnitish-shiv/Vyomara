@@ -24,6 +24,23 @@ await new Promise((resolveClose, rejectClose) => {
   debugPortProbe.close(error => error ? rejectClose(error) : resolveClose());
 });
 
+// An unfinished task from an "earlier run", so the continue banner shows (padaav 0 ledger).
+{
+  const { DatabaseSync } = await import('node:sqlite');
+  const { mkdirSync } = await import('node:fs');
+  mkdirSync(join(temporaryRoot, 'app-data'), { recursive: true, mode: 0o700 });
+  const ledger = new DatabaseSync(join(temporaryRoot, 'app-data', 'tasks.db'));
+  ledger.exec(`CREATE TABLE IF NOT EXISTS task (
+    id TEXT PRIMARY KEY, twin TEXT NOT NULL, request TEXT NOT NULL, session_id TEXT,
+    created_at TEXT NOT NULL, state TEXT NOT NULL,
+    facts_given TEXT, facts_to_lookup TEXT, facts_to_derive TEXT, guesses TEXT,
+    plan TEXT, replans INTEGER NOT NULL DEFAULT 0, stall_count INTEGER NOT NULL DEFAULT 0,
+    budget TEXT, spent TEXT NOT NULL DEFAULT '{"toolCalls":0,"wallSeconds":0}')`);
+  ledger.prepare('INSERT INTO task (id, twin, request, created_at, state) VALUES (?, ?, ?, ?, ?)')
+    .run('7d1f0c52-3a0e-4f7e-9a51-2f4f3c6a9b10', 'vyom', 'Fix the failing cart test', '2026-01-01T00:00:00.000Z', 'working');
+  ledger.close();
+}
+
 const child = spawn(
   resolve(projectRoot, 'node_modules/electron/dist/Electron.app/Contents/MacOS/Electron'),
   [
@@ -706,6 +723,15 @@ try {
       motion.scroll === 'auto',
     'reduced-motion preference disables animation and smooth scrolling',
   );
+
+  const unfinished = await waitFor(async () => {
+    const text = await evaluate(`document.querySelector('.unfinished-task')?.textContent ?? ''`);
+    return text.includes('Fix the failing cart test') ? text : undefined;
+  }, 'the unfinished-task banner');
+  assert(unfinished.includes('Pichhla kaam adhoora') && unfinished.includes('Continue'), 'an unfinished task from an earlier run is offered with Continue');
+  await evaluate(`document.querySelector('.unfinished-dismiss').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('.unfinished-task') === null`)) || undefined, 'the banner to close');
+  assert(true, 'dismissing the unfinished task removes the banner');
 
   console.log('Desktop UI accessibility smoke checks: PASS');
   checks.forEach((check, index) => console.log(`${index + 1}. PASS ${check}`));

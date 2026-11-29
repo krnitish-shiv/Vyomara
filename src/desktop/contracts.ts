@@ -141,6 +141,15 @@ export interface DesktopProviderStatus {
   readonly contextTokens: number;
 }
 
+/** A task from an earlier run that never finished (crash, quit, model gone): offered for "continue". */
+export interface DesktopUnfinishedTask {
+  readonly id: string;
+  readonly request: string;
+  readonly twin: string;
+  readonly createdAt: string;
+  readonly sessionId?: string;
+}
+
 export interface DesktopSessionSummary {
   readonly id: string;
   readonly createdAt: string;
@@ -267,6 +276,10 @@ export interface VyomaraDesktopApi {
   onModelPullProgress(listener: (progress: DesktopModelPullProgress) => void): () => void;
   cancelRequest(): Promise<boolean>;
   listSessions(): Promise<readonly DesktopSessionSummary[]>;
+  /** Tasks from earlier runs that never finished, newest first. */
+  listUnfinishedTasks(): Promise<readonly DesktopUnfinishedTask[]>;
+  /** Closes an unfinished task (continued or dismissed) so it is not offered again. */
+  dismissTask(taskId: string): Promise<void>;
   loadSession(sessionId: string): Promise<DesktopSessionHistory>;
   exportSession(sessionId: string): Promise<DesktopSessionExportResult>;
   deleteSession(sessionId: string, confirmation: string): Promise<boolean>;

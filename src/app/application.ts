@@ -312,6 +312,16 @@ export function unfinishedTasks(config: AppConfig): ReturnType<LedgerStore['unfi
   }
 }
 
+/** Marks a task canceled (the owner continued it as a new task, or dismissed it). */
+export function closeTask(config: AppConfig, taskId: string): void {
+  const store = new LedgerStore(config.dataDirectory);
+  try {
+    if (store.getTask(taskId)) store.setState(taskId, 'canceled');
+  } finally {
+    store.close();
+  }
+}
+
 export function saveSelectedModel(config: AppConfig, model: string): void {
   const store = new SqliteStore(config.dataDirectory);
   try {

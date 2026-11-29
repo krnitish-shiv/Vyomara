@@ -118,6 +118,12 @@ const api: VyomaraDesktopApi = {
   listSessions() {
     return ipcRenderer.invoke('vyomara:sessions-list');
   },
+  listUnfinishedTasks() {
+    return ipcRenderer.invoke('vyomara:tasks-unfinished');
+  },
+  dismissTask(taskId: string) {
+    return ipcRenderer.invoke('vyomara:task-dismiss', taskId);
+  },
   loadSession(sessionId: string) {
     return ipcRenderer.invoke('vyomara:session-load', sessionId);
   },

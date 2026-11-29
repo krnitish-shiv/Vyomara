@@ -65,6 +65,7 @@ import { FullControlApproval } from '../desktop/full-control.ts';
 import type { PreparedSpeech } from '../engines/tts/mac-speech.ts';
 import { ClauseStream } from '../voice/shared/clause-stream.ts';
 import { teamMemberName } from '../agent/team.ts';
+import { registerTaskIpc } from './ipc/tasks.ts';
 import { acknowledgementFor, progressLineFor } from '../voice/shared/acknowledgement.ts';
 
 /** At most one spoken progress update this often during a long job. */
@@ -1219,6 +1220,8 @@ ipcMain.handle('vyomara:sessions-list', () => {
     throw new Error(publicErrorMessage(error));
   }
 });
+
+registerTaskIpc(() => config, publicErrorMessage);
 
 ipcMain.handle('vyomara:session-load', (_event, input: unknown) => {
   if (!config) throw new Error('Application configuration is unavailable.');

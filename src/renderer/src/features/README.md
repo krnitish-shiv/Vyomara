@@ -1,0 +1,5 @@
+# renderer features
+
+One folder per screen feature (docs/code-organisation.md §3.3, §5.3). Each holds its component(s) and its own CSS. `ui/App.tsx` only places them; Step R7 moves the rest of `ui/` here.
+
+- `ledger/`: `UnfinishedTasks.tsx`, the "continue unfinished work" banner (padaav 0). Grows into the Bahi-khata drawer.
