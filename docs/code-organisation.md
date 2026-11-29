@@ -53,7 +53,7 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 | File | Lines | What it holds |
 |---|---|---|
 | `src/engines/llm/` (R3) | 878 | `provider.ts` (the `ModelProvider` port and errors), `ollama/client.ts` (the Ollama engine class), `ollama/wire.ts` (think, keep-alive, message/tool conversion), `ollama/stream.ts` (bounded body/stream reading), `placeholder.ts`; import via `index.ts`. |
-| `src/storage/sqlite-store.ts` | 941 | One store class: migrations, sessions, memory, audit, settings, usage and backups. |
+| `src/storage/` main store (R8d) | 1,181 | `sqlite-store.ts` (the `SqliteStore` facade callers import, 169), `db.ts` (open, pragmas, `migrate` 1→3, `PersistenceError`, row checks, 232), `sessions.ts` (206), `settings.ts` (app settings + filesystem roots, 134), `usage.ts` (42), `memories.ts` (legacy table, 81), `audit.ts` (34), `backups.ts` (export, inspect, restore, 283). See `src/storage/README.md`. |
 | `src/storage/memory-store.ts` | 142 | Fact memory, `relevant()` and `looksSecret`. |
 | `src/app/application.ts` | 288 | `runRequest`, `createProvider`, `createTools`, sessions, model settings. Shared by the CLI and the desktop. |
 | `src/session/session.ts`, `src/tasks/task-run.ts`, `src/types.ts`, `src/config/config.ts`, `src/diagnostics/*` | — | Session messages, task lifecycle, shared types, config, logging. |
