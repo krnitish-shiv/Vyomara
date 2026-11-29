@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { runAgent } from '../src/agent/agent.ts';
+import { runAgent } from '../src/agent/index.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { parseDesktopChatRequest } from '../src/desktop/validation.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
@@ -82,7 +82,7 @@ test('chat requests accept plan mode and up to four real pictures only', () => {
 });
 
 test('the explore helper only looks, then reports back', async () => {
-  const { runExplorer } = await import('../src/agent/agent.ts');
+  const { runExplorer } = await import('../src/agent/index.ts');
   const edits: string[] = [];
   const registry = editRegistry(edits);
   registry.register({

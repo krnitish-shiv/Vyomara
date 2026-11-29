@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AgentError, runAgent } from '../src/agent/agent.ts';
+import { AgentError, runAgent } from '../src/agent/index.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
 import {

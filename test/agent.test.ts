@@ -4,8 +4,8 @@ import test, { type TestContext } from 'node:test';
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { runAgent } from '../src/agent/agent.ts';
-import type { ToolActivity } from '../src/agent/agent.ts';
+import { runAgent } from '../src/agent/index.ts';
+import type { ToolActivity } from '../src/agent/index.ts';
 import { fitMessagesToBudget } from '../src/agent/context.ts';
 import { buildSystemPrompt, buildTurnContext, carriesProjectInstructions, gitSummary } from '../src/agent/system-prompt.ts';
 import { parsePlan } from '../src/tools/agent/plan.ts';
@@ -547,7 +547,7 @@ test('a final answer that only announces the next step is nudged to continue', a
 });
 
 test('next-step detection ignores genuine final answers', async () => {
-  const { announcesNextStep } = await import('../src/agent/agent.ts');
+  const { announcesNextStep } = await import('../src/agent/index.ts');
   assert.equal(announcesNextStep("I'll search for test files next."), true);
   assert.equal(announcesNextStep('Ab main src folder check karta hoon.'), true);
   assert.equal(announcesNextStep('Fixed the bug in cart.js. All tests pass.'), false);
@@ -555,7 +555,7 @@ test('next-step detection ignores genuine final answers', async () => {
 });
 
 test('next-step detection handles file names and commands in the announcement', async () => {
-  const { announcesNextStep } = await import('../src/agent/agent.ts');
+  const { announcesNextStep } = await import('../src/agent/index.ts');
   assert.equal(announcesNextStep('I will now run the test using the command: `node test/cart.test.js`.'), true);
 });
 
@@ -610,7 +610,7 @@ test('invalid calls to action tools are not listed as verified actions', async t
 });
 
 test('activity labels shorten long paths', async () => {
-  const { shortPath } = await import('../src/agent/agent.ts');
+  const { shortPath } = await import('../src/agent/index.ts');
   assert.equal(shortPath('/tmp/a.ts'), '/tmp/a.ts');
   assert.equal(
     shortPath('/private/tmp/some-very-long-scratch-directory-name-0123456789/project/src/cart.js'),
@@ -820,7 +820,7 @@ test('grant IDs round-trip and reject malformed values', async () => {
 });
 
 test('app footers are never taken from the model and are hidden from history', async t => {
-  const { stripAppFooters } = await import('../src/agent/agent.ts');
+  const { stripAppFooters } = await import('../src/agent/index.ts');
   assert.equal(stripAppFooters('Opened Chrome.\n\n---\n**Verified actions**\n- ✅ Opened Google Chrome'), 'Opened Chrome.');
   assert.equal(stripAppFooters('Hi\n\n---\n⚠️ **Chat-only model:** it cannot …'), 'Hi');
   assert.equal(stripAppFooters('No footer here.'), 'No footer here.');
@@ -926,14 +926,14 @@ test('the active project comes from the user\'s message, and its agent notes are
 });
 
 test('a reply that is only an open checklist counts as unfinished work', async () => {
-  const { isUnfinishedPlan } = await import('../src/agent/agent.ts');
+  const { isUnfinishedPlan } = await import('../src/agent/index.ts');
   assert.equal(isUnfinishedPlan("- [> ] Test failed.\n- [ ] Check cartTotal.\n- [ ] Fix it.\n- [ ] Run the tests."), true);
   assert.equal(isUnfinishedPlan('Fixed `src/cart.js:5`: cartTotal now multiplies by quantity. Tests pass.'), false);
   assert.equal(isUnfinishedPlan('Done.\n- [x] Fixed the bug\n- [x] Ran the tests'), false);
 });
 
 test('requests that forbid changes are recognised in English and Hinglish', async () => {
-  const { forbidsChanges } = await import('../src/agent/agent.ts');
+  const { forbidsChanges } = await import('../src/agent/index.ts');
   for (const prompt of ["Is there a bug in cartTotal? Just tell me, don't change anything.", 'do not edit the files, explain the error', 'cart.js mein bug hai kya? kuch mat badlo', 'sirf batao kya galat hai', 'fix mat karo, bas samjhao']) {
     assert.equal(forbidsChanges(prompt), true, prompt);
   }
@@ -943,14 +943,14 @@ test('requests that forbid changes are recognised in English and Hinglish', asyn
 });
 
 test('announcing a change ("Now, I will add …") counts as stopping early', async () => {
-  const { announcesNextStep } = await import('../src/agent/agent.ts');
+  const { announcesNextStep } = await import('../src/agent/index.ts');
   assert.equal(announcesNextStep('I have identified the relevant files. Now, I will add the `formatPrice(cents)` function to `src/cart.js` and export it.'), true);
   assert.equal(announcesNextStep("Next, I'll create the test file."), true);
   assert.equal(announcesNextStep('Added formatPrice and its test; all tests pass.'), false);
 });
 
 test('the browser is offered only when the user asks to open, show, or use it', async () => {
-  const { asksForBrowser } = await import('../src/agent/agent.ts');
+  const { asksForBrowser } = await import('../src/agent/index.ts');
   for (const prompt of ['youtube kholo', 'Chrome mein trending songs dekho', 'jo khula hai wo padho', 'neeche scroll karo', 'open github.com', 'show me the React docs', 'gaana chalao', 'react native docs google karo', 'google pe dekho best laptop', 'search for the Vite docs']) {
     assert.equal(asksForBrowser(prompt), true, prompt);
   }
@@ -960,7 +960,7 @@ test('the browser is offered only when the user asks to open, show, or use it', 
 });
 
 test('a reply that says it cannot reach the internet is recognised', async () => {
-  const { claimsNoWebAccess } = await import('../src/agent/agent.ts');
+  const { claimsNoWebAccess } = await import('../src/agent/index.ts');
   for (const text of [
     "I'm sorry, but I'm not able to access real-time data or the YouTube platform to check the current trending Bhojpuri songs.",
     "I can't browse the internet.",
@@ -972,12 +972,12 @@ test('a reply that says it cannot reach the internet is recognised', async () =>
 });
 
 test('"I cannot access your browser tabs" counts as giving up on the web', async () => {
-  const { claimsNoWebAccess } = await import('../src/agent/agent.ts');
+  const { claimsNoWebAccess } = await import('../src/agent/index.ts');
   assert.equal(claimsNoWebAccess('I cannot directly access or check the content of your browser tabs or pages.'), true);
 });
 
 test('priming reads exactly the system prompt and tools of a new chat, typed or spoken', async t => {
-  const { primeAgent } = await import('../src/agent/agent.ts');
+  const { primeAgent } = await import('../src/agent/index.ts');
   const h = await harness(t);
   const primed: { system: string; tools: string }[] = [];
   const asked: { system: string; tools: string; last: string }[] = [];

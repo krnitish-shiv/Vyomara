@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { AgentError, runAgent } from '../src/agent/agent.ts';
+import { AgentError, runAgent } from '../src/agent/index.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
 import type { ModelProvider, ProviderResponse } from '../src/engines/llm/index.ts';

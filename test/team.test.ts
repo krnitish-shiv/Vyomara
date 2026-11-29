@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { describeToolCall, runAgent, runTeamMember, type ToolActivity } from '../src/agent/agent.ts';
+import { describeToolCall, runAgent, runTeamMember, type ToolActivity } from '../src/agent/index.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
 import type { ModelProvider } from '../src/engines/llm/index.ts';

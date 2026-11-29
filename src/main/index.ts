@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { AgentError } from '../agent/agent.ts';
+import { AgentError } from '../agent/index.ts';
 import {
   deleteDesktopSession,
   exportDesktopSession,

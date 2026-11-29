@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { claimsActionDone, runAgent } from '../src/agent/agent.ts';
+import { claimsActionDone, runAgent } from '../src/agent/index.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
 import type { ModelProvider } from '../src/engines/llm/index.ts';
@@ -52,7 +52,7 @@ test('"Chrome kholega" without a tool call is sent back to actually open it', as
 });
 
 test('greetings and acknowledgements are small talk; requests are not', async () => {
-  const { isSmallTalk } = await import('../src/agent/agent.ts');
+  const { isSmallTalk } = await import('../src/agent/index.ts');
   for (const talk of ['hi', 'acha ji', 'Hi, bhaiya.', 'Haan, theek hai.', 'kaise ho Vyom?', 'thank you', 'Good morning!', 'ok'])
     assert.equal(isSmallTalk(talk), true, talk);
   for (const task of ['Google Chrome kholo', 'hi, shop project ke tests chala do', 'kya time hua hai', 'theek hai, ab commit kar do', 'weather kaisa hai'])
@@ -60,7 +60,7 @@ test('greetings and acknowledgements are small talk; requests are not', async ()
 });
 
 test('time and date questions count as current information', async () => {
-  const { asksForCurrentInfo } = await import('../src/agent/agent.ts');
+  const { asksForCurrentInfo } = await import('../src/agent/index.ts');
   for (const question of ['Abhi kitne baje hain?', 'time kya hua hai', 'aaj kya date hai', 'What time is it in London?'])
     assert.equal(asksForCurrentInfo(question), true, question);
   assert.equal(asksForCurrentInfo('ye function ki time complexity kya hai'), false);
@@ -110,7 +110,7 @@ test('a held reply that is kept is still shown', async () => {
 });
 
 test('more false claims and wrong-tool lookups are caught', async () => {
-  const { claimsActionDone, missingLookup } = await import('../src/agent/agent.ts');
+  const { claimsActionDone, missingLookup } = await import('../src/agent/index.ts');
   assert.equal(claimsActionDone('Main Google Chrome ko khole raha hoon.'), true);
   assert.equal(claimsActionDone('Chrome kholne ja raha hoon'), true);
   assert.equal(missingLookup("Hi, can you tell me the today's weather?", new Set(['current_time'])), 'weather');

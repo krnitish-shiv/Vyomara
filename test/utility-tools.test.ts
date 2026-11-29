@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { asksForCurrentInfo, offersToLookItUp } from '../src/agent/agent.ts';
+import { asksForCurrentInfo, offersToLookItUp } from '../src/agent/index.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { encyclopediaQuery } from '../src/tools/web/index.ts';
 import type { ActionProposal, ActionToolPorts } from '../src/tools/actions/index.ts';
@@ -164,7 +164,7 @@ test('encyclopedia searches drop recency and question words', () => {
 });
 
 test('Roman Hinglish questions and Devanagari replies are recognised', async () => {
-  const { isRomanHinglish, isMostlyDevanagari } = await import('../src/agent/agent.ts');
+  const { isRomanHinglish, isMostlyDevanagari } = await import('../src/agent/index.ts');
   assert.ok(isRomanHinglish('ye total function kya karta hai, samjhao'));
   assert.ok(!isRomanHinglish('explain what the total function does'));
   assert.ok(!isRomanHinglish('यह फंक्शन क्या करता है'));
