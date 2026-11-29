@@ -1,22 +1,15 @@
 import { existsSync } from 'node:fs';
 import { ChromeBrowser } from '../connectors/chrome.ts';
 import { MacSystemControl } from '../connectors/mac/system-control.ts';
-import { MemoryStore } from '../storage/memory-store.ts';
 import { canShowDiff, VSCodeDiffPreview } from '../connectors/vscode/diff.ts';
 import { ChangeJournal } from '../desktop/change-journal.ts';
 import { DEFAULT_PERSONA, isPersonaId, personaFor, type PersonaId } from '../core/persona.ts';
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Notification, screen, session, shell, systemPreferences } from 'electron';
-import type { SaveDialogOptions } from 'electron';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { AgentError } from '../agent/index.ts';
 import {
-  deleteDesktopSession,
-  exportDesktopSession,
-  readDesktopSession,
-  readDesktopSessions,
   readModelSettings,
   saveModelSettings,
   withSavedModelSettings,
@@ -28,25 +21,20 @@ import type { RequestOptions, SavedModelSettings } from '../app/application.ts';
 import type { DesktopFileOperationProposal, DesktopUndoResult, DesktopUndoStatus } from '../desktop/contracts.ts';
 import { loadConfig, validateOllamaModel } from '../config/config.ts';
 import { OllamaProvider } from '../engines/llm/index.ts';
-import { PersistenceError, SqliteStore } from '../storage/sqlite-store.ts';
+import { SqliteStore } from '../storage/sqlite-store.ts';
 import { UsageSampler } from '../connectors/mac/usage-sampler.ts';
 import { MAYA_ENGINE, NaturalVoice } from '../engines/tts/natural-voice.ts';
 import { ProviderError } from '../engines/llm/index.ts';
-import { ToolExecutionError } from '../tools/executor.ts';
 import type { Logger } from '../types.ts';
 import type { AppConfig } from '../config/config.ts';
 import type { DiagnosticEvent } from '../diagnostics/logger.ts';
 import {
-  DesktopValidationError,
   isTrustedPageRequest,
   parseDesktopChatRequest,
   parseDesktopFileOperationApprovalRequest,
-  parseDesktopSessionDeleteRequest,
   parseDesktopSessionId,
 } from '../desktop/validation.ts';
-import { exportToSelectedFile } from '../desktop/session-export.ts';
 import {
-  FileOperationApprovalError,
   FileOperationApprovalManager,
 } from '../desktop/file-operation-approval.ts';
 import { ActionApprovalError, ActionApprovalManager } from '../desktop/action-approval.ts';
@@ -56,7 +44,7 @@ import { McpManager, readMcpConfig } from '../connectors/mcp/client.ts';
 import { ShellCommandRunner } from '../connectors/shell/runner.ts';
 import { HttpWebClient } from '../connectors/web/client.ts';
 import { ApprovalMemory, DEFAULT_BROWSER, grantId, parseGrantId } from '../tools/actions/index.ts';
-import { MacSpeechError, MacSpeechRunner } from '../engines/tts/mac-speech.ts';
+import { MacSpeechRunner } from '../engines/tts/mac-speech.ts';
 import { isSpeechModelId, LocalSpeechError, LocalWhisperRunner, resolveWhisperBinary, SPEECH_MODEL_IDS, SPEECH_MODELS } from '../engines/stt/local-whisper.ts';
 import { SpeechQueue } from '../voice/speech-queue.ts';
 import { uiZoomFor } from '../desktop/ui-scale.ts';
@@ -66,6 +54,10 @@ import type { PreparedSpeech } from '../engines/tts/mac-speech.ts';
 import { ClauseStream } from '../voice/shared/clause-stream.ts';
 import { teamMemberName } from '../agent/team.ts';
 import { registerTaskIpc } from './ipc/tasks.ts';
+import { registerSessionIpc } from './ipc/sessions.ts';
+import { registerMemoryIpc } from './ipc/memory.ts';
+import type { MainContext } from './context.ts';
+import { publicErrorMessage } from './errors.ts';
 import { acknowledgementFor, progressLineFor } from '../voice/shared/acknowledgement.ts';
 
 /** At most one spoken progress update this often during a long job. */
@@ -250,22 +242,6 @@ if (hasSingleInstanceLock) {
   });
 } else {
   app.quit();
-}
-
-function publicErrorMessage(error: unknown): string {
-  if (
-    error instanceof AgentError ||
-    error instanceof ProviderError ||
-    error instanceof ToolExecutionError ||
-    error instanceof PersistenceError ||
-    error instanceof MacSpeechError ||
-    error instanceof LocalSpeechError ||
-    error instanceof FileOperationApprovalError ||
-    error instanceof ActionApprovalError
-  ) {
-    return error.message;
-  }
-  return 'The request failed safely. No success is implied; review local configuration and retry.';
 }
 
 function createDesktopLogger(): Logger {
@@ -1138,24 +1114,6 @@ ipcMain.handle('vyomara:open-link', async (event, input: unknown) => {
   await shell.openExternal(url.href);
 });
 
-function memoryStore(): MemoryStore {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  return new MemoryStore(config.dataDirectory);
-}
-
-ipcMain.handle('vyomara:memories-list', event => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Memory request is invalid.');
-  return memoryStore().list();
-});
-
-ipcMain.handle('vyomara:memory-forget', (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Memory request is invalid.');
-  if (typeof input !== 'string') throw new Error('Choose a memory to forget.');
-  const store = memoryStore();
-  store.remove(input);
-  return store.list();
-});
-
 ipcMain.handle('vyomara:permissions-list', () => permissionsState());
 
 ipcMain.handle('vyomara:full-control-set', async (event, input: unknown) => {
@@ -1212,70 +1170,14 @@ ipcMain.handle('vyomara:chat-cancel', () => {
   return true;
 });
 
-ipcMain.handle('vyomara:sessions-list', () => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  try {
-    return readDesktopSessions(config);
-  } catch (error) {
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-registerTaskIpc(() => config, publicErrorMessage);
-
-ipcMain.handle('vyomara:session-load', (_event, input: unknown) => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  try {
-    const sessionId = parseDesktopSessionId(input);
-    return readDesktopSession(config, sessionId);
-  } catch (error) {
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-ipcMain.handle('vyomara:session-export', async (_event, input: unknown) => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  if (activeRequest) {
-    throw new Error('Wait for the active operation to finish before exporting a conversation.');
-  }
-
-  try {
-    const sessionId = parseDesktopSessionId(input);
-    const contents = exportDesktopSession(config, sessionId);
-    const options: SaveDialogOptions = {
-      title: 'Export complete Vyomara conversation',
-      buttonLabel: 'Export conversation',
-      defaultPath: `vyomara-session-${sessionId}.json`,
-      filters: [{ name: 'JSON', extensions: ['json'] }],
-    };
-    const status = await exportToSelectedFile(contents, async () => {
-      const result = mainWindow
-        ? await dialog.showSaveDialog(mainWindow, options)
-        : await dialog.showSaveDialog(options);
-      return result.canceled ? undefined : result.filePath;
-    });
-    return { status };
-  } catch (error) {
-    if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'EEXIST') {
-      throw new Error('That file already exists. Choose a new name; Vyomara will not overwrite exports.');
-    }
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-ipcMain.handle('vyomara:session-delete', (_event, input: unknown) => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  if (activeRequest) {
-    throw new Error('Wait for the active operation to finish before deleting a conversation.');
-  }
-  try {
-    const request = parseDesktopSessionDeleteRequest(input);
-    return deleteDesktopSession(config, request.id);
-  } catch (error) {
-    if (error instanceof DesktopValidationError) throw new Error(error.message);
-    throw new Error(publicErrorMessage(error));
-  }
-});
+const mainContext: MainContext = {
+  config: () => config,
+  busy: () => activeRequest !== undefined,
+  mainWindow: () => mainWindow,
+};
+registerTaskIpc(mainContext);
+registerSessionIpc(mainContext);
+registerMemoryIpc(mainContext);
 
 ipcMain.handle('vyomara:speech-setup-status', () => speechStatus());
 

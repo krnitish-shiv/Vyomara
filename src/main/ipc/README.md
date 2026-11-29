@@ -3,3 +3,7 @@
 One file per feature registers its `ipcMain` handlers (`register<Feature>Ipc`). `main/index.ts` only calls them. Step R6 moves the remaining handlers here.
 
 - `tasks.ts`: unfinished tasks from the ledger (list, dismiss).
+- `sessions.ts`: saved conversations (list, open, export, delete).
+- `memory.ts`: saved memories (list, forget).
+
+Handlers get a `MainContext` (`../context.ts`) instead of reading globals; safe error text comes from `../errors.ts`.
