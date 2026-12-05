@@ -165,6 +165,10 @@ export function registerUtilityTools(registry: ToolRegistry, ports?: ActionToolP
     },
   }, input => {
     if (!text(input.place, 80)) return 'place must be a city name.';
+    // "current", "here", "my location": not a place. Ask instead of looking up a town called "Current".
+    if (/^(?:current|current location|here|my location|my city|local|nearby|home|yahan|idhar)$/iu.test(String(input.place).trim())) {
+      return 'place must be a real city name. Use the owner\'s city from what you remember; if you do not know it, ask the owner once and remember it.';
+    }
     if (input.days !== undefined && (!Number.isInteger(input.days) || (input.days as number) < 1 || (input.days as number) > 7)) return 'days must be 1-7.';
     return undefined;
   }, async (input, signal) => {

@@ -171,3 +171,13 @@ test('Roman Hinglish questions and Devanagari replies are recognised', async () 
   assert.ok(isMostlyDevanagari('यह `total` फंक्शन सभी कीमतों को जोड़ता है और कुल रकम लौटाता है।'));
   assert.ok(!isMostlyDevanagari('Ye `total` function saari prices ko jodta hai aur kul rakam return karta hai.'));
 });
+
+test('weather refuses a non-place like "current" before asking for approval', async () => {
+  const { registry, asked } = utilityRegistry({});
+  const tool = registry.get('weather');
+  assert.ok(tool);
+  assert.match(String(tool.inputError?.({ place: 'current' })), /real city name/u);
+  assert.match(String(tool.inputError?.({ place: 'my location' })), /real city name/u);
+  assert.equal(tool.inputError?.({ place: 'Pune' }), undefined);
+  assert.equal(asked.length, 0);
+});
