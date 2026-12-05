@@ -39,6 +39,11 @@ export interface DeskCard {
   readonly gender: 'male' | 'female';
   /** Whether the twin may hand work here with delegate today. */
   readonly delegable: boolean;
+  /**
+   * After a run that changed files, the clean-context verifier checks the
+   * change (spec §10.3; Engineering today). On fail the desk is resumed once.
+   */
+  readonly verify?: boolean;
   /** Old member ids that now mean this desk (e.g. "lipi" → sandesh). */
   readonly formerly?: readonly string[];
   /** One line for the catalog and the twin: when to hand work here. */
@@ -73,6 +78,7 @@ export function checkDeskCard(value: unknown): DeskCard {
   if (!isText(card.name, 40) || !isText(card.domain, 40) || !isText(card.role, 40)) fail('name, domain and role are required');
   if (card.gender !== 'male' && card.gender !== 'female') fail('gender must be male or female');
   if (typeof card.delegable !== 'boolean') fail('delegable must be true or false');
+  if (card.verify !== undefined && typeof card.verify !== 'boolean') fail('verify must be true or false when set');
   if (card.formerly !== undefined && !isNameList(card.formerly)) fail('formerly must list ids');
   if (!isText(card.when, 200) || card.when.includes('\n')) fail('when must be one line');
   if (!isText(card.brief, MAX_BRIEF_CHARS)) fail(`brief must be 1–${MAX_BRIEF_CHARS} characters`);
@@ -116,9 +122,10 @@ export function deskHelper(id: string): { readonly name: string; readonly gender
 
 /**
  * The desks the twin may hand work to, in the order the old inner team had
- * (khoj, yatra, kavach, then sandesh in lipi's place). Frozen once per process.
+ * (khoj, yatra, kavach, then sandesh in lipi's place), then vishwa for larger
+ * coding jobs. Frozen once per process.
  */
-const ROSTER_ORDER = ['khoj', 'yatra', 'kavach', 'sandesh'];
+const ROSTER_ORDER = ['khoj', 'yatra', 'kavach', 'sandesh', 'vishwa'];
 export const DESK_ROSTER: readonly DeskRosterEntry[] = Object.freeze(
   DESKS.filter(desk => desk.delegable)
     .sort((left, right) => rosterRank(left.id) - rosterRank(right.id))

@@ -126,7 +126,8 @@ test('delegate refuses unknown members and short tasks, and labels the hand-off'
   assert.deepEqual(await withRun.get('delegate')?.run({ member: 'yatra', task: 'Find Delhi to Goa flights for 12 Dec.' }, AbortSignal.timeout(1_000)), {
     member: 'Yatra', status: 'needs_owner', summary: 'Two fares fit.', owner_decisions: [{ question: 'Morning or night flight?', options: ['morning', 'night'] }],
   }, 'the twin gets the report fields; empty lists are left out');
-  assert.equal(tool.validateInput({ member: 'vishwa', task: 'Fix the failing cart test.' }), false, 'Vishwa is not on the delegate roster yet');
+  assert.equal(tool.validateInput({ member: 'vishwa', task: 'Refactor the cart module across its files.' }), true, 'Vishwa takes larger coding jobs');
+  assert.match(tool.description, /vishwa \(a larger coding job in a project/u);
   assert.equal(describeToolCall('delegate', { member: 'Lipi', task: 'Draft a leave email to my manager' }, DESK_ROSTER), 'Handing to Sandesh: Draft a leave email to my manager');
   assert.equal(describeToolCall('delegate', { member: 'khoj', task: 'x' }), 'Handing to the team: x', 'no roster, no names');
   assert.match(tool.description, /khoj \(questions that need looking things up/u);

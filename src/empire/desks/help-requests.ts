@@ -12,18 +12,29 @@
  *
  * Every hop is a ledger note (`desk.help_requested`, `desk.help_done`) and a
  * line in the activity drawer ("Vishwa ne Khoj se madad maangi").
+ *
+ * 4. A desk with `verify: true` (Vishwa) that changed files gets the
+ *    clean-context verifier on its final run (spec §10.3). On `fail` the desk
+ *    is resumed once with the reasons, then checked again; the verdict rides
+ *    in the report (`verification`, confidence low unless it passed) and in
+ *    the ledger (`verify.done`).
  */
 import { randomUUID } from 'node:crypto';
-import type { ToolActivity } from '../../agent/index.ts';
+import { EMPTY_WORK, mergeWork, type ToolActivity, type Verdict, type VerifierInput, type WorkEvidence } from '../../agent/index.ts';
 import { DESKS, deskFor, isDeskId, type DeskCard } from './registry.ts';
-import type { DeskRunKind } from './run.ts';
-import { parseDeskReport, type DeskHelpRequest, type DeskReport } from './report.ts';
+import type { DeskRunKind, DeskRunResult } from './run.ts';
+import { parseDeskReport, stripInstructions, type DeskHelpRequest, type DeskReport } from './report.ts';
 
 export const MAX_HELP_REQUESTS_PER_TASK = 2;
 
 export interface HelpDeps {
-  /** Runs a desk and returns its raw final reply. `helper` runs get no memory view. */
-  readonly run: (desk: DeskCard, task: string, signal: AbortSignal, kind: DeskRunKind, helper: boolean) => Promise<string>;
+  /**
+   * Runs a desk and returns its raw final reply, or the reply with its work
+   * (`runDeskWork`) so the verifier can check it. `helper` runs get no memory view.
+   */
+  readonly run: (desk: DeskCard, task: string, signal: AbortSignal, kind: DeskRunKind, helper: boolean) => Promise<string | DeskRunResult>;
+  /** The clean-context verifier (`runVerifier`); without it no desk is verified. */
+  readonly verify?: (input: VerifierInput, signal: AbortSignal) => Promise<Verdict>;
   /** Ledger notes (`TaskLedger.note`). */
   readonly note?: (kind: string, payload: Readonly<Record<string, unknown>>) => void;
   /** Activity drawer lines. */
@@ -56,17 +67,23 @@ export function resolveDeskHint(hint: string | undefined): DeskCard | undefined 
   return DESKS.find(desk => desk.formerly?.includes(key));
 }
 
-/** Runs a desk and, when it asks, one hop of help. Never recursive; at most 2 helpers and 1 resume. */
+/** Runs a desk and, when it asks, one hop of help; then the verifier when the desk has one. Never recursive. */
 export async function runWithHelp(deskId: string, task: string, signal: AbortSignal, deps: HelpDeps): Promise<DeskOutcome> {
   const desk = deskFor(deskId);
   if (!desk) throw new Error(`Unknown desk: ${deskId}`);
   if (desk.engine !== undefined) throw new Error(`Desk ${deskId} runs on its own engine; use its runner.`);
-  const first = parseDeskReport(await deps.run(desk, task, signal, 'first', false));
-  if (first.status !== 'needs_help' || first.help_requests.length === 0) return { report: first, help: [] };
+  const run = async (runTask: string, kind: DeskRunKind): Promise<{ report: DeskReport; work: WorkEvidence }> => {
+    const result = asResult(await deps.run(desk, runTask, signal, kind, false));
+    return { report: parseDeskReport(result.reply), work: result.work };
+  };
+  const first = await run(task, 'first');
+  if (first.report.status !== 'needs_help' || first.report.help_requests.length === 0) {
+    return { report: await verified(desk, task, task, first.report, first.work, [], signal, deps), help: [] };
+  }
 
   const help: HelpRecord[] = [];
   const answers: string[] = [];
-  for (const request of first.help_requests) {
+  for (const request of first.report.help_requests) {
     signal.throwIfAborted();
     if (answers.length >= MAX_HELP_REQUESTS_PER_TASK) {
       help.push(skipped(request, `at most ${MAX_HELP_REQUESTS_PER_TASK} help requests per task`));
@@ -85,12 +102,84 @@ export async function runWithHelp(deskId: string, task: string, signal: AbortSig
     help.push({ to: target.id, need: request.need, status: answer.status });
     answers.push(`Help from ${target.name} (${answer.status}): ${answer.summary}`);
   }
-  if (answers.length === 0) return { report: withUnmet(first, help), help };
+  if (answers.length === 0) return { report: await verified(desk, task, task, first.report, first.work, help, signal, deps), help };
 
   signal.throwIfAborted();
-  const resumed = parseDeskReport(await deps.run(desk, `${task}\n\n${answers.join('\n\n')}`, signal, 'final', false));
+  const withHelp = `${task}\n\n${answers.join('\n\n')}`;
+  const resumed = await run(withHelp, 'final');
   // The resumed run had its one hop; any further need goes back to the twin to replan.
-  return { report: withUnmet(resumed, help), help };
+  return { report: await verified(desk, task, withHelp, resumed.report, mergeWork(first.work, resumed.work), help, signal, deps), help };
+}
+
+function asResult(value: string | DeskRunResult): DeskRunResult {
+  return typeof value === 'string' ? { reply: value, work: EMPTY_WORK } : value;
+}
+
+/**
+ * The verifier step: only for a desk with `verify`, a verifier, and file
+ * changes. A `fail` resumes the desk once (`resumeTask` + the reasons; it
+ * cannot ask for help) and checks again. Unmet help becomes open questions.
+ */
+async function verified(
+  desk: DeskCard,
+  task: string,
+  resumeTask: string,
+  report: DeskReport,
+  work: WorkEvidence,
+  help: readonly HelpRecord[],
+  signal: AbortSignal,
+  deps: HelpDeps,
+): Promise<DeskReport> {
+  const verify = deps.verify;
+  if (!desk.verify || !verify || work.changes.length === 0 || report.status === 'needs_help') return withUnmet(report, help);
+  let verdict = await check(desk, { task, work }, 1, signal, verify, deps);
+  if (verdict.verdict === 'fail') {
+    signal.throwIfAborted();
+    const retry = asResult(await deps.run(desk, `${resumeTask}\n\n${reviewNote(verdict)}`, signal, 'final', false));
+    report = parseDeskReport(retry.reply);
+    const all = mergeWork(work, retry.work);
+    verdict = await check(desk, { task, work: all }, 2, signal, verify, deps);
+  }
+  return withVerdict(withUnmet(report, help), verdict);
+}
+
+async function check(desk: DeskCard, input: VerifierInput, attempt: number, signal: AbortSignal, verify: NonNullable<HelpDeps['verify']>, deps: HelpDeps): Promise<Verdict> {
+  const id = `verify-${randomUUID()}`;
+  const label = `${desk.name} ka kaam jaancha`;
+  deps.onActivity?.({ id, toolId: 'desk_verify', label, status: 'running' });
+  let verdict: Verdict;
+  try {
+    verdict = clean(await verify(input, signal));
+  } catch (error) {
+    if (signal.aborted) {
+      deps.onActivity?.({ id, toolId: 'desk_verify', label, status: 'failed' });
+      throw error;
+    }
+    verdict = { verdict: 'unsure', reasons: ['The verifier could not run.'], missing: [] };
+  }
+  deps.note?.('verify.done', { desk: desk.id, verdict: verdict.verdict, attempt });
+  deps.onActivity?.({ id, toolId: 'desk_verify', label, status: verdict.verdict === 'fail' ? 'failed' : 'done', detail: verdict.verdict });
+  return verdict;
+}
+
+/** The verdict is model output: instruction-like sentences are dropped before a desk or twin sees it. */
+function clean(verdict: Verdict): Verdict {
+  const lines = (list: readonly string[]) => list.map(stripInstructions).filter(line => line !== '');
+  return { verdict: verdict.verdict, reasons: lines(verdict.reasons), missing: lines(verdict.missing) };
+}
+
+function reviewNote(verdict: Verdict): string {
+  const reasons = verdict.reasons.map(reason => `- ${reason}`).join('\n') || '- (no reason given)';
+  const missing = verdict.missing.length > 0 ? `\nMissing:\n${verdict.missing.map(item => `- ${item}`).join('\n')}` : '';
+  return `A reviewer checked your change and it does not pass yet:\n${reasons}${missing}\nFix this (read the files again first), run the checks, and report.`;
+}
+
+function withVerdict(report: DeskReport, verdict: Verdict): DeskReport {
+  if (verdict.verdict === 'pass') return { ...report, verification: verdict };
+  const note = verdict.verdict === 'fail'
+    ? `Verifier: the change does not pass yet${verdict.reasons[0] ? ` (${verdict.reasons[0]})` : ''}.`
+    : `Verifier: could not confirm the change works${verdict.reasons[0] ? ` (${verdict.reasons[0]})` : ''}.`;
+  return { ...report, confidence: 'low', verification: verdict, open_questions: [note, ...report.open_questions].slice(0, 8) };
 }
 
 async function askHelper(from: DeskCard, to: DeskCard, request: DeskHelpRequest, signal: AbortSignal, deps: HelpDeps): Promise<DeskReport> {
@@ -102,7 +191,7 @@ async function askHelper(from: DeskCard, to: DeskCard, request: DeskHelpRequest,
   const text = request.why ? `${request.need}\n\nWhy it is needed: ${request.why}` : request.need;
   let report: DeskReport;
   try {
-    report = parseDeskReport(await deps.run(to, text, signal, 'final', true));
+    report = parseDeskReport(asResult(await deps.run(to, text, signal, 'final', true)).reply);
   } catch (error) {
     deps.note?.('desk.help_done', { from: from.id, to: to.id, status: 'failed' });
     deps.onActivity?.({ id, toolId: 'desk_help', label, status: 'failed' });

@@ -11,3 +11,19 @@ export { asksForBrowser, asksForCurrentInfo, claimsNoWebAccess, offersToLookItUp
 export { announcesNextStep, isUnfinishedPlan } from './nudges/plan.ts';
 export { isSmallTalk, missingLookup } from './nudges/small-talk.ts';
 export { EXPLORE_TOOLS, runExplorer } from './subagents.ts';
+export {
+  buildVerifierPrompt,
+  collectWork,
+  EMPTY_WORK,
+  mergeWork,
+  parseVerdict,
+  runVerifier,
+  VERDICTS,
+  type CheckRun,
+  type FileChange,
+  type Verdict,
+  type VerdictKind,
+  type VerifierInput,
+  type VerifierOptions,
+  type WorkEvidence,
+} from './verifier.ts';

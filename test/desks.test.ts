@@ -46,7 +46,7 @@ test('Badal is an engine-backed desk outside the ten, on the roster only when th
   assert.ok(!(deskIds as readonly string[]).includes('badal'));
   // Off: exactly the old roster object, so the delegate text and system prompt are unchanged.
   assert.equal(deskRoster(false), DESK_ROSTER);
-  assert.deepEqual(deskRoster(true).map(entry => entry.id), ['khoj', 'yatra', 'kavach', 'sandesh', 'badal']);
+  assert.deepEqual(deskRoster(true).map(entry => entry.id), ['khoj', 'yatra', 'kavach', 'sandesh', 'vishwa', 'badal']);
   assert.equal(deskRoster(true), deskRoster(true));
   assert.ok(Object.isFrozen(deskRoster(true)));
   // Desks can never route a help request to the cloud.
@@ -77,8 +77,11 @@ test('every desk tool exists in the default tool registry', () => {
   }
 });
 
-test('the delegate roster keeps the old team order, with sandesh in lipi\'s place and vishwa off it', () => {
-  assert.deepEqual(DESK_ROSTER.map(entry => entry.id), ['khoj', 'yatra', 'kavach', 'sandesh']);
+test('the delegate roster keeps the old team order, with sandesh in lipi\'s place, then vishwa', () => {
+  assert.deepEqual(DESK_ROSTER.map(entry => entry.id), ['khoj', 'yatra', 'kavach', 'sandesh', 'vishwa']);
+  assert.equal(deskFor('vishwa')?.verify, true, 'Engineering changes get the verifier');
+  assert.ok(DESKS.filter(desk => desk.id !== 'vishwa').every(desk => desk.verify !== true), 'only Engineering is verified today');
+  assert.throws(() => checkDeskCard({ ...deskFor('vishwa'), verify: 'yes' }), /verify/u);
   assert.deepEqual(DESK_ROSTER.find(entry => entry.id === 'sandesh')?.formerly, ['lipi']);
   assert.ok(Object.isFrozen(DESK_ROSTER));
 });

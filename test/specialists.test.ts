@@ -45,8 +45,8 @@ test('the twin knows their twin and the user\'s character reaches the turn conte
   assert.doesNotMatch(system, /inner team/, 'no team guidance without the delegate tool');
   const delegateTool = [{ id: 'delegate', description: 'd', parameters: { type: 'object' as const, properties: {}, additionalProperties: false as const } }];
   const withTeam = buildSystemPrompt(environment, delegateTool, { persona: 'vyom', team: DESK_ROSTER });
-  assert.match(withTeam, /inner team[\s\S]*Khoj \(khoj\)[\s\S]*Sandesh \(sandesh\)/);
-  assert.doesNotMatch(withTeam, /Vishwa/, 'the twin does coding work itself; Vishwa is not on the delegate roster yet');
+  assert.match(withTeam, /inner team[\s\S]*Khoj \(khoj\)[\s\S]*Sandesh \(sandesh\)[\s\S]*Vishwa \(vishwa\) for a larger coding job/);
+  assert.match(withTeam, /do small coding work \(a fix or change in one or two files\) yourself/u, 'small coding stays with the twin');
 });
 
 test('the usage sampler parses macOS probes and nudges once per threshold', () => {

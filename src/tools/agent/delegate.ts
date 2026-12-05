@@ -19,6 +19,8 @@ export interface DelegateReport {
   readonly summary: string;
   readonly open_questions?: readonly string[];
   readonly owner_decisions?: readonly { readonly question: string; readonly options: readonly string[] }[];
+  /** The clean-context verifier's verdict on the desk's code change, when one ran. */
+  readonly verification?: { readonly verdict: string; readonly reasons: readonly string[]; readonly missing: readonly string[] };
 }
 
 /**
@@ -84,6 +86,7 @@ export function registerDelegateTool(registry: ToolRegistry, port: DelegatePort)
         summary: report.summary,
         ...(report.open_questions && report.open_questions.length > 0 ? { open_questions: report.open_questions } : {}),
         ...(report.owner_decisions && report.owner_decisions.length > 0 ? { owner_decisions: report.owner_decisions } : {}),
+        ...(report.verification ? { verification: report.verification } : {}),
       };
     },
   };

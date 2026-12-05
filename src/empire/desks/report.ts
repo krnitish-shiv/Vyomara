@@ -9,6 +9,8 @@
  * report is ever executed: help requests are routed by code (help-requests.ts)
  * and any action still goes through the owner's approval.
  */
+import type { Verdict } from '../../agent/index.ts';
+import { findJsonObject } from '../../core/text/json-object.ts';
 
 export const DESK_REPORT_STATUSES = ['done', 'partial', 'failed', 'needs_help', 'needs_owner'] as const;
 export type DeskReportStatus = typeof DESK_REPORT_STATUSES[number];
@@ -34,11 +36,15 @@ export interface DeskReport {
   readonly open_questions: readonly string[];
   readonly help_requests: readonly DeskHelpRequest[];
   readonly owner_decisions: readonly DeskOwnerDecision[];
+  /**
+   * Set by code, never parsed from the reply: the clean-context verifier's
+   * verdict on a desk's file changes (Engineering, spec §10.3).
+   */
+  readonly verification?: Verdict;
 }
 
 export const MAX_SUMMARY_WORDS = 120;
 const MAX_INPUT_CHARS = 12_000;
-const MAX_JSON_ATTEMPTS = 24;
 const MAX_HELP_REQUESTS = 5;
 
 /**
@@ -127,53 +133,8 @@ function oneOf<T extends string>(value: unknown, options: readonly T[]): T | und
   return options.find(option => option === key);
 }
 
-/** The JSON candidates in a reply, best first: fenced blocks (last first), then bare objects (last first). */
-function jsonCandidates(text: string): string[] {
-  const fenced = [...text.matchAll(/```(?:json)?\s*\n?([\s\S]*?)```/giu)].map(match => match[1] ?? '').reverse();
-  const bare: string[] = [];
-  let attempts = 0;
-  for (let end = text.lastIndexOf('}'); end > 0 && attempts < MAX_JSON_ATTEMPTS; end = text.lastIndexOf('}', end - 1)) {
-    attempts += 1;
-    const start = matchingOpen(text, end);
-    if (start !== undefined) {
-      bare.push(text.slice(start, end + 1));
-      end = start; // skip the inner braces of this object
-    }
-  }
-  return [...fenced, ...bare];
-}
-
-/** The `{` that opens the object closing at `end`, honouring JSON strings; undefined when unbalanced. */
-function matchingOpen(text: string, end: number): number | undefined {
-  let depth = 0;
-  let inString = false;
-  for (let index = end; index >= 0; index -= 1) {
-    const char = text[index];
-    if (char === '"' && !escaped(text, index)) inString = !inString;
-    if (inString) continue;
-    if (char === '}') depth += 1;
-    if (char === '{') {
-      depth -= 1;
-      if (depth === 0) return index;
-    }
-  }
-  return undefined;
-}
-
-function escaped(text: string, index: number): boolean {
-  let slashes = 0;
-  for (let at = index - 1; at >= 0 && text[at] === '\\'; at -= 1) slashes += 1;
-  return slashes % 2 === 1;
-}
-
 function findReportObject(text: string): { readonly value: Record<string, unknown>; readonly raw: string } | undefined {
-  for (const candidate of jsonCandidates(text)) {
-    try {
-      const value = record(JSON.parse(candidate.trim()));
-      if (value && ('status' in value || 'summary' in value)) return { value, raw: candidate };
-    } catch { /* not JSON; try the next candidate */ }
-  }
-  return undefined;
+  return findJsonObject(text, value => 'status' in value || 'summary' in value);
 }
 
 /** The prose around the JSON (fences removed), used when the object has no summary. */

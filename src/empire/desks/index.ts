@@ -15,7 +15,7 @@ export {
   skillSummary,
   type DeskCard,
 } from './registry.ts';
-export { runDesk, type DeskRunKind, type DeskRunOptions } from './run.ts';
+export { runDesk, runDeskWork, type DeskRunKind, type DeskRunOptions, type DeskRunResult } from './run.ts';
 export {
   DESK_FINAL_REPORT_BRIEF,
   DESK_REPORT_BRIEF,

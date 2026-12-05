@@ -1,10 +1,10 @@
 /** One request end to end: talker or worker, tools, ledger, saved history; and priming. */
-import { primeAgent, runAgent, runExplorer, type ToolActivity } from '../agent/index.ts';
+import { primeAgent, runAgent, runExplorer, runVerifier, type ToolActivity } from '../agent/index.ts';
 import type { AppConfig } from '../config/config.ts';
 import type { PersonaId } from '../core/persona.ts';
 import type { FileOperationApprovalPort } from '../desktop/contracts.ts';
 import { withPersistentAudit } from '../diagnostics/persistent-logger.ts';
-import { deskFor, deskRoster, runCloudDesk, runDesk, runWithHelp } from '../empire/desks/index.ts';
+import { deskFor, deskRoster, runCloudDesk, runDesk, runDeskWork, runWithHelp } from '../empire/desks/index.ts';
 import { forbiddenForBoth, ownerNamesFrom } from '../empire/governance/privacy.ts';
 import { outcomeFor } from '../empire/ledger/index.ts';
 import { Session } from '../session/session.ts';
@@ -153,6 +153,7 @@ export async function runRequest(
       ...(options.incognito ? { incognito: true } : {}),
     });
     // A desk may ask one other desk for help (spec §6.5); helpers get no memory view.
+    // Vishwa's code changes get the clean-context verifier (spec §10.3): no memory, read-only tools.
     const cloudEngines = createCloudEngines(config);
     delegate.run = async (deskId, task, delegateSignal) => {
       const desk = deskFor(deskId);
@@ -170,7 +171,8 @@ export async function runRequest(
       }
       const { report } = await runWithHelp(deskId, task, delegateSignal, {
         run: (desk, deskTask, runSignal, kind, helper) =>
-          runDesk(desk, deskTask, runSignal, helper ? helperOptions : { ...helperOptions, memory }, kind),
+          runDeskWork(desk, deskTask, runSignal, helper ? helperOptions : { ...helperOptions, memory }, kind),
+        verify: (input, verifySignal) => runVerifier(input, verifySignal, helperOptions),
         ...(ledger ? { note: (kind: string, payload: Readonly<Record<string, unknown>>) => ledger.note(kind, payload) } : {}),
         ...(options.onToolActivity ? { onActivity: options.onToolActivity } : {}),
       });
