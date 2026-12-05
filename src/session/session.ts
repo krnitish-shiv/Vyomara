@@ -57,4 +57,16 @@ export class Session {
   messages(): readonly SessionMessage[] {
     return this.#messages.map(copyMessage);
   }
+
+  /**
+   * Replaces the text of the assistant message at `index` (a tool-call message
+   * keeps its calls). Used when a reply must not be kept as written, such as a
+   * blocked privacy leak. Returns false when `index` is not an assistant message.
+   */
+  replaceAssistantContent(index: number, content: string): boolean {
+    const message = this.#messages[index];
+    if (message?.role !== 'assistant') return false;
+    this.#messages[index] = copyMessage({ ...message, content });
+    return true;
+  }
 }

@@ -186,6 +186,20 @@ export class MemoryItemStore {
   }
 
   /**
+   * What `addressed` must never say (spec §4.2 output leak check): live items kept
+   * secret from it, and everything in the other twin's private vault. Its own items
+   * not kept from it, and shared items not kept from it, are never returned.
+   * Hidden items are included: the owner hid them from view, not made them sayable.
+   */
+  forbiddenFor(addressed: TwinId, limit = 500): readonly MemoryItem[] {
+    return this.#db.prepare(`SELECT * FROM memory_item
+      WHERE deleted_at IS NULL AND valid_to IS NULL
+        AND ((owner = :other AND visibility = 'private')
+          OR (secret_from IS NOT NULL AND EXISTS (SELECT 1 FROM json_each(secret_from) WHERE value = :me)))
+      ORDER BY learned_at DESC LIMIT :limit`).all({ me: addressed, other: otherTwin(addressed), limit }).map(rowToItem);
+  }
+
+  /**
    * Full-text search over what `me` may see; the access rule runs before ranking.
    * Each hit's access count is bumped unless `touch` is false (incognito writes nothing).
    */

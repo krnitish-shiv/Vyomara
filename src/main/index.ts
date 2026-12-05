@@ -293,6 +293,7 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
     speaking.echo.noteSpoken(opening);
     live.queue.enqueue(opening);
   }
+  let replaced = false;
   try {
     const result = await runRequest(
       undoNote === undefined ? request.prompt : `${undoNote}\n\n${request.prompt}`,
@@ -318,6 +319,16 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
             live.queue.enqueue(clause);
           }
         },
+        // The leak check replaced a reply that already streamed: stop saying it
+        // (clauses already spoken cannot be unsaid) and say the deflection.
+        // The renderer swaps the streamed text for `result.response` at the end.
+        onReplyReplaced: text => {
+          if (!live) return;
+          replaced = true;
+          void live.queue.cancel();
+          speaking.stop();
+          void speaking.say(text);
+        },
         onToolActivity: activity => {
           send('vyomara:tool-activity', { requestId: request.requestId, ...activity });
           // Speak first, then work: a short line when the first tool starts and nothing was said yet.
@@ -340,7 +351,7 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
       },
     );
     changeJournal.setSession(request.requestId, result.sessionId);
-    if (live) speaking.finishLive(live);
+    if (live && !replaced) speaking.finishLive(live);
     return { ...result, ...(live ? { spokenLive: true } : {}) };
   } catch (error) {
     if (live) void live.queue.cancel();

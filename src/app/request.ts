@@ -7,6 +7,7 @@ import { withPersistentAudit } from '../diagnostics/persistent-logger.ts';
 import { DESK_ROSTER, runDesk, runWithHelp } from '../empire/desks/index.ts';
 import { outcomeFor } from '../empire/ledger/index.ts';
 import { Session } from '../session/session.ts';
+import { checkReply, findLeaks, leakDeflection } from '../empire/memory/leak-check.ts';
 import { openTwinMemory } from '../empire/memory/twin-memory.ts';
 import { loadIdentity, renderIdentity } from '../empire/twins/index.ts';
 import type { TwinAskPort } from '../tools/agent/twin-ask.ts';
@@ -32,6 +33,13 @@ export interface RequestResult {
 export interface RequestOptions {
   readonly sessionId?: string;
   readonly onText?: (text: string) => void;
+  /**
+   * The streamed reply was replaced after it streamed (spec §4.2: the output
+   * leak check blocked it). `text` is what the twin says instead; the caller
+   * must stop speaking the streamed clauses and show/say `text`. The returned
+   * `response` is `text` too.
+   */
+  readonly onReplyReplaced?: (text: string) => void;
   readonly onToolActivity?: (activity: ToolActivity) => void;
   readonly onPlan?: (steps: readonly PlanStep[]) => void;
   /** The request was spoken; replies should be short enough to read aloud. */
@@ -151,6 +159,7 @@ export async function runRequest(
       return report;
     };
 
+    const historyStart = session.messages().length;
     let response: string | undefined;
     let requestError: unknown;
     try {
@@ -180,6 +189,29 @@ export async function runRequest(
         ...(options.incognito ? { incognito: true } : {}),
         memory,
       });
+    } catch (error) {
+      requestError = error;
+    }
+    // Spec §4.2 output leak check, after the reply is drafted and before it is returned.
+    if (response !== undefined && requestError === undefined) try {
+      const twin = options.persona ?? DEFAULT_PERSONA;
+      const check = await checkReply(twinMemory.store, twin, response);
+      if (check.leaked) {
+        response = leakDeflection(twin);
+        // The history keeps the deflection, never the leak: every assistant text of this turn that leaks is replaced.
+        const messages = session.messages();
+        const forbidden = twinMemory.store.forbiddenFor(twin);
+        for (let index = historyStart; index < messages.length; index += 1) {
+          const message = messages[index]!;
+          if (message.role !== 'assistant') continue;
+          const last = index === messages.length - 1;
+          if (last || (await findLeaks(message.content, forbidden)).length > 0) {
+            session.replaceAssistantContent(index, message.kind === 'tool-call' ? '' : response);
+          }
+        }
+        ledger?.note('privacy.leak_blocked', { twin, items: check.itemIds.length });
+        options.onReplyReplaced?.(response);
+      }
     } catch (error) {
       requestError = error;
     }
