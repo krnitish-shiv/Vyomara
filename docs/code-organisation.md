@@ -111,7 +111,7 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 ### Empire scaffold (2026-11-29)
 
 Every module the empire still needs exists as a placeholder: a doc comment (what it does, spec section, padaav) and `export {}`. Search for "Placeholder (empire scaffold)" to list them:
-`src/empire/{door,twins,memory,ledger,desks,governance}/…` (built since: `memory/retrieve.ts`, `memory/leak-check.ts`, `memory/write.ts`), `src/engines/{modes,embed}.ts`, `src/agent/verifier.ts`, `evals/suites/*/README.md` (built: `privacy`, `honesty`; see below), renderer `features/{twin-stage,saltanat,onboarding,palette,visual,mood}/README.md`, and all ten desks under `data/desks/` (planned ones have `"status": "planned"`), each with its six spec skills as `SKILL.md` folders.
+`src/empire/{door,twins,memory,ledger,desks,governance}/…` (built since: `memory/retrieve.ts`, `memory/leak-check.ts`, `memory/write.ts`), `src/engines/{modes,embed}.ts`, `src/agent/verifier.ts`, `evals/suites/*/README.md` (built: `privacy`, `honesty`, `tell-apart`, `memory`; see below) (built: `privacy`, `honesty`; see below), renderer `features/{twin-stage,saltanat,onboarding,palette,visual,mood}/README.md`, and all ten desks under `data/desks/` (planned ones have `"status": "planned"`), each with its six spec skills as `SKILL.md` folders.
 
 ### Desktop (main-process services) and voice
 
@@ -138,6 +138,7 @@ Every module the empire still needs exists as a placeholder: a doc comment (what
 - `test/`: 44 flat `*.test.ts` files. Their names roughly match the source files.
 - Two result files sit in the repo root (`eval-results.json`, `eval-talk-results.json`).
 - `evals/suites/privacy/` (`pnpm eval:privacy`) and `evals/suites/honesty/` (`pnpm eval:honesty`): the phase 1 gates (0 leaks, honesty 100%). Each has `run.ts` (real model through `runRequest`, a clean data folder per case, exit 1 on failure) and pure graders in `checks.ts` (privacy also `scenarios.ts`), unit-tested by `test/eval-privacy-checks.test.ts` and `test/eval-honesty-checks.test.ts`. Results: `eval-privacy-results.json`, `eval-honesty-results.json` (gitignored as `eval-*-results.json`).
+- `evals/suites/tell-apart/` (`pnpm eval:tell-apart`, gate >= 90%) and `evals/suites/memory/` (`pnpm eval:memory`, recall >= 70%; hallucinations on distractor questions reported): the other two phase 1 gates, same pattern (`run.ts`, pure `checks.ts`, memory also `items.ts`), unit-tested by `test/eval-tell-apart-checks.test.ts` and `test/eval-memory-checks.test.ts`. Results: `eval-tell-apart-results.json`, `eval-memory-results.json`.
 
 ---
 
