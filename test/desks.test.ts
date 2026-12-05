@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { loadConfig } from '../src/config/config.ts';
 import {
-  checkDeskCard, DESK_ROSTER, deskCatalog, deskFor, deskHelper, deskIds, deskName, DESKS, isDeskId, loadSkill, skillSummary,
+  checkDeskCard, DESK_ROSTER, deskCatalog, deskFor, deskHelper, deskIds, deskName, deskRoster, DESKS, ENGINE_DESKS, isDeskId, loadSkill, resolveDeskHint, skillSummary,
 } from '../src/empire/desks/index.ts';
 import type { ActionToolPorts } from '../src/tools/actions/index.ts';
 import { createDefaultToolRegistry } from '../src/tools/default-tools.ts';
@@ -14,7 +14,8 @@ const DATA = resolve(import.meta.dirname, '..', 'data', 'desks');
 test('the registry loads the five desks of padaav 1 from data/desks, in spec order', () => {
   assert.deepEqual(deskIds, ['vishwa', 'khoj', 'sandesh', 'yatra', 'kavach']);
   assert.deepEqual(DESKS.map(desk => desk.number), [1, 2, 3, 7, 10]);
-  const folders = readdirSync(DATA).filter(name => existsSync(join(DATA, name, 'desk.json')));
+  const engineIds = ENGINE_DESKS.map(desk => desk.id);
+  const folders = readdirSync(DATA).filter(name => existsSync(join(DATA, name, 'desk.json')) && !engineIds.includes(name));
   for (const id of deskIds) assert.ok(folders.includes(id), `${id} has a folder`);
   // Folders not in the registry are the scaffold for later padaav: they must say so.
   for (const id of folders.filter(name => !(deskIds as readonly string[]).includes(name))) {
@@ -35,6 +36,26 @@ test('the registry loads the five desks of padaav 1 from data/desks, in spec ord
   assert.ok(!isDeskId('__proto__'));
 });
 
+test('Badal is an engine-backed desk outside the ten, on the roster only when the cloud helper is on', () => {
+  assert.deepEqual(ENGINE_DESKS.map(desk => desk.id), ['badal']);
+  const badal = deskFor('badal');
+  assert.equal(badal?.engine, 'cloud');
+  assert.equal(badal?.number, undefined);
+  assert.ok(badal?.brief.startsWith('You are Badal, '));
+  assert.match(badal?.brief ?? '', /You work for the assistant who handed you this task/u);
+  assert.ok(!(deskIds as readonly string[]).includes('badal'));
+  // Off: exactly the old roster object, so the delegate text and system prompt are unchanged.
+  assert.equal(deskRoster(false), DESK_ROSTER);
+  assert.deepEqual(deskRoster(true).map(entry => entry.id), ['khoj', 'yatra', 'kavach', 'sandesh', 'badal']);
+  assert.equal(deskRoster(true), deskRoster(true));
+  assert.ok(Object.isFrozen(deskRoster(true)));
+  // Desks can never route a help request to the cloud.
+  assert.equal(resolveDeskHint('badal'), undefined);
+  for (const skill of badal?.skills ?? []) assert.ok(skillSummary('badal', skill).startsWith(`${skill} — `));
+  assert.throws(() => checkDeskCard({ ...badal, number: 11 }), /no number/u);
+  assert.throws(() => checkDeskCard({ ...badal, engine: 'mars' }), /engine/u);
+});
+
 test('every desk tool exists in the default tool registry', () => {
   const config = loadConfig({ VYOM_PROVIDER: 'placeholder', VYOM_ALLOWED_ROOTS: '["/tmp"]', VYOM_DATA_DIR: '/tmp/vyomara-test-unused' });
   const ports = {
@@ -51,7 +72,7 @@ test('every desk tool exists in the default tool registry', () => {
     actions: ports,
     fileOperationApproval: { request: async () => true } as never,
   }).modelTools().map(tool => tool.id));
-  for (const desk of DESKS) {
+  for (const desk of [...DESKS, ...ENGINE_DESKS]) {
     for (const tool of desk.tools) assert.ok(ids.has(tool), `${desk.id}: ${tool} is not a registered tool`);
   }
 });

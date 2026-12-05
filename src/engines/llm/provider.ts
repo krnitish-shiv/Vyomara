@@ -55,6 +55,7 @@ export type ProviderErrorCode =
   | 'malformed-response'
   | 'response-too-large'
   | 'request-too-large'
+  | 'quota'
   | 'cancelled';
 
 const providerErrorMessages: Record<ProviderErrorCode, string> = {
@@ -64,6 +65,7 @@ const providerErrorMessages: Record<ProviderErrorCode, string> = {
   'malformed-response': 'Ollama returned an invalid response. Check the local Ollama version and retry.',
   'response-too-large': 'Ollama response exceeded the configured safety limit.',
   'request-too-large': 'Ollama request exceeded the configured safety limit.',
+  quota: 'The cloud model refused the request: its free quota or rate limit is used up for now.',
   cancelled: 'Ollama request was cancelled.',
 };
 

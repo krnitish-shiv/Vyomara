@@ -212,6 +212,7 @@ loaded. [`.env.example`](.env.example) lists every setting.
 | `VYOM_COMMAND_TIMEOUT_MS` | `120000` | Maximum command run time |
 | `VYOM_ALLOWED_ROOTS` | whole Mac | JSON array to restrict file access |
 | `VYOM_SEARXNG_URL` | unset | Your SearXNG instance for web search; without it, DuckDuckGo is used (Wikipedia and Google News if it is unavailable) |
+| `VYOM_CLOUD_HELPER` | off | `coarena` turns on the opt-in cloud helper Badal ([ADR-0035](./docs/adr/0035-opt-in-cloud-helper.md)); also needs `COARENA_API_KEY`. The twins may hand hard, non-private tasks to it; Coarena keeps every prompt, so private tasks are refused in code. `VYOM_CLOUD_MODEL` picks the first model (default `ergo-1-0`). |
 | `VYOM_PROVIDER` | `ollama` | `placeholder` runs without a model |
 | `VYOM_DEBUG` | unset | `1` prints diagnostic events |
 

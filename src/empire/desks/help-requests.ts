@@ -47,7 +47,12 @@ export interface DeskOutcome {
 export function resolveDeskHint(hint: string | undefined): DeskCard | undefined {
   if (hint === undefined) return undefined;
   const key = hint.trim().toLowerCase().replace(/\s+desk$/u, '').replace(/[^a-z-]/gu, '');
-  if (isDeskId(key)) return deskFor(key);
+  // Engine-backed desks (Badal, the cloud helper) are never help targets: a desk's
+  // request may carry what it read locally, and only a twin may choose the cloud.
+  if (isDeskId(key)) {
+    const desk = deskFor(key);
+    return desk?.engine === undefined ? desk : undefined;
+  }
   return DESKS.find(desk => desk.formerly?.includes(key));
 }
 
@@ -55,6 +60,7 @@ export function resolveDeskHint(hint: string | undefined): DeskCard | undefined 
 export async function runWithHelp(deskId: string, task: string, signal: AbortSignal, deps: HelpDeps): Promise<DeskOutcome> {
   const desk = deskFor(deskId);
   if (!desk) throw new Error(`Unknown desk: ${deskId}`);
+  if (desk.engine !== undefined) throw new Error(`Desk ${deskId} runs on its own engine; use its runner.`);
   const first = parseDeskReport(await deps.run(desk, task, signal, 'first', false));
   if (first.status !== 'needs_help' || first.help_requests.length === 0) return { report: first, help: [] };
 

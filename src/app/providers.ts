@@ -1,7 +1,27 @@
+/**
+ * The cloud helper's models (ADR-0035) in fallback order, each behind its own
+ * breaker; empty when the cloud helper is off, so no cloud call can happen.
+ */
+export function createCloudEngines(config: AppConfig): readonly CloudEngine[] {
+  const cloud = config.cloudHelper;
+  if (!cloud) return [];
+  return cloud.models.map(model => ({
+    model,
+    provider: withBreaker(new OpenAICompatibleProvider({
+      id: cloud.service,
+      baseUrl: cloud.baseUrl,
+      model,
+      apiKey: cloud.apiKey,
+      maxResponseChars: 16_000,
+    }), breakerFor(`cloud:${cloud.baseUrl}:${model}`)),
+  }));
+}
+
 /** The worker engine (with its breaker) and the talker engine for a configuration. */
 import type { AppConfig } from '../config/config.ts';
 import { breakerFor, withBreaker } from '../engines/breaker.ts';
-import { type ModelProvider, OllamaProvider, PlaceholderProvider } from '../engines/llm/index.ts';
+import { type ModelProvider, OllamaProvider, OpenAICompatibleProvider, PlaceholderProvider } from '../engines/llm/index.ts';
+import type { CloudEngine } from '../empire/desks/index.ts';
 import { TALKER_NUM_CTX } from '../engines/talker.ts';
 
 export function createProvider(config: AppConfig): ModelProvider {

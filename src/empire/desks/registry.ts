@@ -15,12 +15,22 @@ import khojCard from '../../../data/desks/khoj/desk.json' with { type: 'json' };
 import yatraCard from '../../../data/desks/yatra/desk.json' with { type: 'json' };
 import kavachCard from '../../../data/desks/kavach/desk.json' with { type: 'json' };
 import sandeshCard from '../../../data/desks/sandesh/desk.json' with { type: 'json' };
+import badalCard from '../../../data/desks/badal/desk.json' with { type: 'json' };
 import type { DeskRosterEntry } from '../../tools/agent/delegate.ts';
 
 export interface DeskCard {
   readonly id: string;
-  /** The desk's number in spec §6.2 (1 Engineering … 10 Devices & Security). */
-  readonly number: number;
+  /**
+   * The desk's number in spec §6.2 (1 Engineering … 10 Devices & Security).
+   * Engine-backed desks (Badal) are not one of the ten and have none.
+   */
+  readonly number?: number;
+  /**
+   * `cloud`: the desk runs on the opt-in cloud helper (ADR-0035), not the local
+   * worker; it is on the roster only when the cloud helper is on, and `tools`
+   * are what its local fallback may use (the cloud call itself gets none).
+   */
+  readonly engine?: 'cloud';
   readonly name: string;
   readonly domain: string;
   /** How the desk names its specialty to itself ("Yatra, the travel specialist"). */
@@ -54,7 +64,12 @@ export function checkDeskCard(value: unknown): DeskCard {
   const fail = (what: string): never => { throw new Error(`Desk card ${String(card?.id)}: ${what}`); };
   if (typeof value !== 'object' || value === null) fail('not an object');
   if (typeof card.id !== 'string' || !NAME.test(card.id)) fail('bad id');
-  if (!Number.isInteger(card.number) || (card.number as number) < 1 || (card.number as number) > 10) fail('number must be 1–10');
+  if (card.engine !== undefined && card.engine !== 'cloud') fail('engine must be cloud when set');
+  if (card.engine === 'cloud') {
+    if (card.number !== undefined) fail('an engine-backed desk is not one of the ten and has no number');
+  } else if (!Number.isInteger(card.number) || (card.number as number) < 1 || (card.number as number) > 10) {
+    fail('number must be 1–10');
+  }
   if (!isText(card.name, 40) || !isText(card.domain, 40) || !isText(card.role, 40)) fail('name, domain and role are required');
   if (card.gender !== 'male' && card.gender !== 'female') fail('gender must be male or female');
   if (typeof card.delegable !== 'boolean') fail('delegable must be true or false');
@@ -67,15 +82,19 @@ export function checkDeskCard(value: unknown): DeskCard {
   return card as unknown as DeskCard;
 }
 
-/** All desks, in spec order (by desk number). */
+/** The spec's desks, in spec order (by desk number). */
 export const DESKS: readonly DeskCard[] = Object.freeze(
-  [vishwaCard, khojCard, yatraCard, kavachCard, sandeshCard].map(checkDeskCard).sort((left, right) => left.number - right.number),
+  [vishwaCard, khojCard, yatraCard, kavachCard, sandeshCard].map(checkDeskCard).sort((left, right) => (left.number ?? 0) - (right.number ?? 0)),
 );
 
-const BY_ID: ReadonlyMap<string, DeskCard> = new Map(DESKS.map(desk => [desk.id, desk]));
+/** Engine-backed desks outside the ten: Badal, the opt-in cloud helper (ADR-0035). */
+export const ENGINE_DESKS: readonly DeskCard[] = Object.freeze([badalCard].map(checkDeskCard));
+
+const BY_ID: ReadonlyMap<string, DeskCard> = new Map([...DESKS, ...ENGINE_DESKS].map(desk => [desk.id, desk]));
 
 export const deskIds: readonly string[] = Object.freeze(DESKS.map(desk => desk.id));
 
+/** A known desk id (the ten's desks and engine-backed desks). */
 export function isDeskId(value: unknown): value is string {
   return typeof value === 'string' && BY_ID.has(value);
 }
@@ -105,6 +124,22 @@ export const DESK_ROSTER: readonly DeskRosterEntry[] = Object.freeze(
     .sort((left, right) => rosterRank(left.id) - rosterRank(right.id))
     .map(desk => Object.freeze({ id: desk.id, name: desk.name, when: desk.when, ...(desk.formerly ? { formerly: desk.formerly } : {}) })),
 );
+
+/** The roster with Badal at the end, for processes where the cloud helper is on. Frozen once. */
+const CLOUD_ROSTER: readonly DeskRosterEntry[] = Object.freeze([
+  ...DESK_ROSTER,
+  ...ENGINE_DESKS.filter(desk => desk.delegable).map(desk => Object.freeze({ id: desk.id, name: desk.name, when: desk.when })),
+]);
+
+/**
+ * The delegate roster for this process. The cloud helper is set once from the
+ * environment, so the roster (and the tool text and system prompt built from
+ * it) is byte-identical for every request; with the helper off it is exactly
+ * `DESK_ROSTER`.
+ */
+export function deskRoster(cloudHelper: boolean): readonly DeskRosterEntry[] {
+  return cloudHelper ? CLOUD_ROSTER : DESK_ROSTER;
+}
 
 function rosterRank(id: string): number {
   const rank = ROSTER_ORDER.indexOf(id);

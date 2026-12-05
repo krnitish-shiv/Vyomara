@@ -1,5 +1,6 @@
 import { isAbsolute, join } from 'node:path';
 import { homedir } from 'node:os';
+import { cloudBaseUrl } from '../engines/llm/index.ts';
 
 export interface AppConfig {
   readonly provider: 'ollama' | 'placeholder';
@@ -27,7 +28,25 @@ export interface AppConfig {
   readonly maxFileBytes: number;
   readonly maxDirectoryEntries: number;
   readonly maxTreeDepth: number;
+  /**
+   * The opt-in cloud helper (ADR-0035): set only when VYOM_CLOUD_HELPER=coarena
+   * and COARENA_API_KEY are both present. Absent means no cloud call can happen.
+   */
+  readonly cloudHelper?: CloudHelperConfig;
 }
+
+export interface CloudHelperConfig {
+  readonly service: 'coarena';
+  readonly baseUrl: string;
+  /** The chosen model first, then the others to try when one is at capacity. */
+  readonly models: readonly string[];
+  /** The key, read on use. A function so it never shows up when the config is printed or serialised. */
+  readonly apiKey: () => string;
+}
+
+export const COARENA_BASE_URL = 'https://coarena.ai/api/v1';
+/** Coarena's free models in fallback order (ergo → deepseek → gemini). */
+export const COARENA_FREE_MODELS: readonly string[] = ['ergo-1-0', 'deepseek-v4-1-flash-1017', 'gemini-3-8-flash'];
 
 type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -153,6 +172,37 @@ function dataDirectory(raw: string | undefined): string {
   return value;
 }
 
+/**
+ * VYOM_CLOUD_HELPER=coarena turns the cloud helper on (default off); it also
+ * needs COARENA_API_KEY. VYOM_CLOUD_MODEL picks the first model (default
+ * ergo-1-0); VYOM_CLOUD_BASE_URL overrides the service URL (https, or http on
+ * loopback for tests).
+ */
+function cloudHelperSetting(env: Environment): { cloudHelper?: CloudHelperConfig } {
+  const service = env.VYOM_CLOUD_HELPER?.trim().toLowerCase();
+  if (service === undefined || service === '' || service === 'off') return {};
+  if (service !== 'coarena') throw new Error("VYOM_CLOUD_HELPER must be 'coarena' or 'off'.");
+  const key = env.COARENA_API_KEY?.trim();
+  if (key === undefined || key === '') return {};
+  if (!/^[\x21-\x7e]{8,512}$/u.test(key)) throw new Error('COARENA_API_KEY has an unexpected format.');
+  const chosen = env.VYOM_CLOUD_MODEL?.trim() || COARENA_FREE_MODELS[0]!;
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$/u.test(chosen)) throw new Error('VYOM_CLOUD_MODEL must be a model name.');
+  let baseUrl: string;
+  try {
+    baseUrl = cloudBaseUrl(env.VYOM_CLOUD_BASE_URL?.trim() || COARENA_BASE_URL);
+  } catch {
+    throw new Error('VYOM_CLOUD_BASE_URL must be https (or http on loopback), without credentials or query parameters.');
+  }
+  return {
+    cloudHelper: {
+      service: 'coarena',
+      baseUrl,
+      models: [chosen, ...COARENA_FREE_MODELS.filter(model => model !== chosen)],
+      apiKey: () => key,
+    },
+  };
+}
+
 export function loadConfig(env: Environment): AppConfig {
   const providerValue = env.VYOM_PROVIDER?.trim() || 'ollama';
   if (providerValue !== 'ollama' && providerValue !== 'placeholder') {
@@ -184,5 +234,6 @@ export function loadConfig(env: Environment): AppConfig {
     maxFileBytes: boundedInteger(env, 'VYOM_MAX_FILE_BYTES', 2_097_152, 1, 16_777_216),
     maxDirectoryEntries: boundedInteger(env, 'VYOM_MAX_DIRECTORY_ENTRIES', 300, 1, 2_000),
     maxTreeDepth: boundedInteger(env, 'VYOM_MAX_TREE_DEPTH', 4, 1, 12),
+    ...cloudHelperSetting(env),
   };
 }

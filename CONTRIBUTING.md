@@ -33,6 +33,8 @@ notable results in [docs/ollama.md](./docs/ollama.md#how-well-it-works).
   The runtime today is just React and Electron.
 - **Local-first.** Never add a network call to anything other than the
   loopback Ollama service without an ADR and a visible disclosure to the user.
+  The one exception so far is the opt-in cloud helper of ADR-0035 (off by
+  default, behind the privacy wall in `empire/governance/privacy.ts`).
 - **The user approves every change to the world.**
   - New tools that edit files, run programs, open things, or reach the network
     must go through an approval port (`FileOperationApprovalPort` or

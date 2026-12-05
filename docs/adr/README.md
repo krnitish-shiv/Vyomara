@@ -44,6 +44,7 @@ proposed decisions must not be presented as current implementation choices.
 | [0032](./0032-full-control.md) | Full control, with a short list of steps that still ask | Accepted |
 | [0033](./0033-empire-architecture.md) | Empire architecture: desks, ledger, budgets, modes, breakers | Accepted |
 | [0034](./0034-talker-routing.md) | Bounded routing to the fast talker | Accepted |
+| [0035](./0035-opt-in-cloud-helper.md) | Opt-in cloud helper (Coarena): Badal desk, privacy wall, off by default | Accepted |
 
 ## Open decisions
 

@@ -4,7 +4,8 @@ import type { AppConfig } from '../config/config.ts';
 import type { PersonaId } from '../core/persona.ts';
 import type { FileOperationApprovalPort } from '../desktop/contracts.ts';
 import { withPersistentAudit } from '../diagnostics/persistent-logger.ts';
-import { DESK_ROSTER, runDesk, runWithHelp } from '../empire/desks/index.ts';
+import { deskFor, deskRoster, runCloudDesk, runDesk, runWithHelp } from '../empire/desks/index.ts';
+import { forbiddenForBoth, ownerNamesFrom } from '../empire/governance/privacy.ts';
 import { outcomeFor } from '../empire/ledger/index.ts';
 import { Session } from '../session/session.ts';
 import { checkReply, findLeaks, leakDeflection } from '../empire/memory/leak-check.ts';
@@ -21,7 +22,7 @@ import type { PlanStep } from '../tools/agent/plan.ts';
 import type { Logger } from '../types.ts';
 import { createTools } from './create-tools.ts';
 import { openLedger } from './ledger.ts';
-import { createProvider } from './providers.ts';
+import { createCloudEngines, createProvider } from './providers.ts';
 import { tryTalker } from './talker.ts';
 
 export interface RequestResult {
@@ -77,7 +78,7 @@ export async function primeModel(config: AppConfig, logger: Logger, signal: Abor
     ...(options.persona ? { persona: options.persona } : {}),
     ...(options.character ? { character: options.character } : {}),
     identity: renderIdentity(loadIdentity(options.persona ?? DEFAULT_PERSONA, options.twinDataFolder)),
-    team: DESK_ROSTER,
+    team: deskRoster(config.cloudHelper !== undefined),
     memory,
   });
   } finally {
@@ -135,7 +136,7 @@ export async function runRequest(
       logger: taskLogger,
       ...(options.persona ? { persona: options.persona } : {}),
       ...(options.character ? { character: options.character } : {}),
-      team: DESK_ROSTER,
+      team: deskRoster(config.cloudHelper !== undefined),
       ...(options.onToolActivity ? { onToolActivity: options.onToolActivity } : {}),
     };
     explore.run = (task, signal) => runExplorer(task, signal, helperOptions);
@@ -149,7 +150,21 @@ export async function runRequest(
       ...(options.incognito ? { incognito: true } : {}),
     });
     // A desk may ask one other desk for help (spec §6.5); helpers get no memory view.
+    const cloudEngines = createCloudEngines(config);
     delegate.run = async (deskId, task, delegateSignal) => {
+      const desk = deskFor(deskId);
+      // Badal (ADR-0035): only the twin's task text, behind the privacy wall; the local worker is the fallback.
+      if (desk?.engine === 'cloud') {
+        const store = twinMemory.store;
+        return runCloudDesk(desk, task, delegateSignal, {
+          engines: cloudEngines,
+          forbidden: () => forbiddenForBoth([store.forbiddenFor('vyom'), store.forbiddenFor('vyomara')]),
+          ownerNames: () => ownerNamesFrom(store.all()),
+          local: (localDesk, localTask, localSignal) => runDesk(localDesk, localTask, localSignal, helperOptions, 'final'),
+          ...(ledger ? { note: (kind: string, payload: Readonly<Record<string, unknown>>) => ledger.note(kind, payload) } : {}),
+          ...(options.onToolActivity ? { onActivity: options.onToolActivity } : {}),
+        });
+      }
       const { report } = await runWithHelp(deskId, task, delegateSignal, {
         run: (desk, deskTask, runSignal, kind, helper) =>
           runDesk(desk, deskTask, runSignal, helper ? helperOptions : { ...helperOptions, memory }, kind),
@@ -184,7 +199,7 @@ export async function runRequest(
         ...(options.persona ? { persona: options.persona } : {}),
         ...(options.character ? { character: options.character } : {}),
         identity: renderIdentity(loadIdentity(options.persona ?? DEFAULT_PERSONA, options.twinDataFolder)),
-        team: DESK_ROSTER,
+        team: deskRoster(config.cloudHelper !== undefined),
         ...(options.devanagariVoice ? { devanagariVoice: true } : {}),
         ...(options.incognito ? { incognito: true } : {}),
         memory,

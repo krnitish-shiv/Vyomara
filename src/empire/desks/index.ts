@@ -7,7 +7,9 @@ export {
   deskHelper,
   deskIds,
   deskName,
+  deskRoster,
   DESKS,
+  ENGINE_DESKS,
   isDeskId,
   loadSkill,
   skillSummary,
@@ -24,3 +26,4 @@ export {
   type DeskReportStatus,
 } from './report.ts';
 export { MAX_HELP_REQUESTS_PER_TASK, resolveDeskHint, runWithHelp, type DeskOutcome, type HelpDeps, type HelpRecord } from './help-requests.ts';
+export { CLOUD_SYSTEM_PROMPT, cloudModelLabel, runCloudDesk, type CloudDeskDeps, type CloudEngine } from './cloud.ts';
