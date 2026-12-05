@@ -22,6 +22,7 @@ import type { PlanStep } from '../tools/agent/plan.ts';
 import type { Logger } from '../types.ts';
 import { createTools } from './create-tools.ts';
 import { openLedger } from './ledger.ts';
+import { cancelMemoryWrites, scheduleMemoryWrite } from './memory-autowrite.ts';
 import { createCloudEngines, createProvider } from './providers.ts';
 import { tryTalker } from './talker.ts';
 
@@ -93,6 +94,8 @@ export async function runRequest(
   logger: Logger,
   options: RequestOptions = {},
 ): Promise<RequestResult> {
+  // A memory write from the previous turn must not hold this answer up in the model queue.
+  cancelMemoryWrites();
   const store = new SqliteStore(config.dataDirectory);
   let closeMemory = (): void => undefined;
   try {
@@ -249,6 +252,14 @@ export async function runRequest(
     if (response === undefined) {
       throw new Error('The request ended without a response.');
     }
+    // Spec §4.4, off the reply path: runs after this returns; off unless VYOM_MEMORY_AUTOWRITE is on.
+    scheduleMemoryWrite(config, {
+      twin: options.persona ?? DEFAULT_PERSONA,
+      utterance: prompt,
+      reply: response,
+      ...(ledger ? { taskId: ledger.taskId } : {}),
+      ...(options.incognito ? { incognito: true } : {}),
+    }, provider);
     return {
       response,
       sessionId: session.id,

@@ -8,6 +8,12 @@ export {
 } from './retrieve.ts';
 export { secretFrom } from './secrets.ts';
 export {
+  EXTRACTOR_PROMPT, extractCandidates, MAX_CANDIDATES, modelJudge, NEIGHBOURS, normalise, parseCandidates,
+  RECONCILE_PROMPT, reconcile, toCandidate, writeTurnMemory,
+  type CandidateKind, type MemoryCandidate, type MemoryWriteSummary, type ReconcileDecision, type ReconcileJudge,
+  type WriteStore, type WriteTurnOptions, type WriteTurnResult,
+} from './write.ts';
+export {
   ACCESS_RULE,
   MemoryItemStore,
   otherTwin,

@@ -33,6 +33,12 @@ export interface AppConfig {
    * and COARENA_API_KEY are both present. Absent means no cloud call can happen.
    */
   readonly cloudHelper?: CloudHelperConfig;
+  /**
+   * The memory write pipeline (spec §4.4) after each turn: absent = off (the
+   * default), 'rules' = deterministic reconcile, 'judge' = plus a model
+   * judgement. VYOM_MEMORY_AUTOWRITE=on|judge|off.
+   */
+  readonly memoryAutoWrite?: 'rules' | 'judge';
 }
 
 export interface CloudHelperConfig {
@@ -105,6 +111,15 @@ export function validateOllamaModel(value: string): string {
 export const DEFAULT_OLLAMA_MODEL = 'qwen3:14b';
 
 export const DEFAULT_TALKER_MODEL = 'qwen3:4b-instruct-2507-q4_K_M';
+
+/** VYOM_MEMORY_AUTOWRITE: off (default), on, or judge. */
+function memoryAutoWriteSetting(raw: string | undefined): { memoryAutoWrite?: 'rules' | 'judge' } {
+  const value = raw?.trim().toLowerCase() ?? '';
+  if (['', '0', 'false', 'no', 'off'].includes(value)) return {};
+  if (['1', 'true', 'yes', 'on', 'rules'].includes(value)) return { memoryAutoWrite: 'rules' };
+  if (value === 'judge') return { memoryAutoWrite: 'judge' };
+  throw new Error("VYOM_MEMORY_AUTOWRITE must be 'on', 'judge' or 'off'.");
+}
 
 /** VYOM_TALKER_MODEL: a model name, or "off". Default: the 4B talker. */
 function talkerSetting(raw: string | undefined, usesOllama: boolean): { talkerModel?: string } {
@@ -235,5 +250,6 @@ export function loadConfig(env: Environment): AppConfig {
     maxDirectoryEntries: boundedInteger(env, 'VYOM_MAX_DIRECTORY_ENTRIES', 300, 1, 2_000),
     maxTreeDepth: boundedInteger(env, 'VYOM_MAX_TREE_DEPTH', 4, 1, 12),
     ...cloudHelperSetting(env),
+    ...memoryAutoWriteSetting(env.VYOM_MEMORY_AUTOWRITE),
   };
 }
