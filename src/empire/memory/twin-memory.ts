@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import { looksSecret, MAX_MEMORY_CHARS, MemoryStore, type MemoryEntry, type MemoryPort } from '../../storage/memory-store.ts';
 import { MemoryItemStore, type MemoryItem, type TwinId } from '../../storage/memory-items.ts';
 import { resolveDate } from './dates.ts';
+import { retrieve, RETRIEVAL_BUDGET_CHARS } from './retrieve.ts';
 import { secretFrom } from './secrets.ts';
 
 const LEGACY_IMPORTED = 'legacy-memories-imported';
@@ -49,25 +50,15 @@ export class TwinMemory implements MemoryPort {
     this.readOnly = options.readOnly === true;
   }
 
-  /** This project's and general memories first, ones matching the request ahead of the rest, within a size budget. */
-  relevant(project: string | undefined, maxChars = 4_000, query = ''): MemoryEntry[] {
-    const root = project === undefined ? undefined : resolve(project);
-    const matched = query.trim() === '' ? [] : this.#store.search(this.#twin, query, 20, !this.readOnly);
-    const seen = new Set(matched.map(item => item.id));
-    const rest = this.#store.visibleTo(this.#twin).filter(item => !seen.has(item.id));
-    const ordered = [...matched, ...rest];
-    const byProject = [
-      ...ordered.filter(item => item.project === undefined || item.project === root),
-      ...ordered.filter(item => item.project !== undefined && item.project !== root),
-    ];
-    const chosen: MemoryEntry[] = [];
-    let used = 0;
-    for (const item of byProject) {
-      used += item.text.length + (item.project?.length ?? 0) + 20;
-      if (used > maxChars) break;
-      chosen.push(toEntry(item));
-    }
-    return chosen;
+  /**
+   * This project's and general memories first, then other projects', picked by
+   * recency + importance + relevance to the request within a size budget (spec §4.3).
+   */
+  relevant(project: string | undefined, maxChars = RETRIEVAL_BUDGET_CHARS, query = ''): MemoryEntry[] {
+    return retrieve(this.#store, this.#twin, {
+      query, budgetChars: maxChars, touch: !this.readOnly,
+      ...(project === undefined ? {} : { project }),
+    }).map(entry => toEntry(entry.item));
   }
 
   add(text: string, project?: string): { readonly entry: MemoryEntry; readonly duplicate: boolean } {

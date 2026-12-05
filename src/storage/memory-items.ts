@@ -43,6 +43,8 @@ export interface MemoryItem extends NewMemoryItem {
   readonly pinned: boolean;
   readonly hidden: boolean;
   readonly accessCount: number;
+  /** When a search last recalled it; absent until then (retrieval falls back to `learnedAt`). */
+  readonly lastAccessedAt?: string;
 }
 
 const VISIBILITY_RANK: Readonly<Record<MemoryVisibility, number>> = { private: 0, twin_shared: 1, household: 2 };
@@ -124,6 +126,7 @@ function rowToItem(raw: unknown): MemoryItem {
     pinned: Number(row.user_pinned) === 1,
     hidden: Number(row.user_hidden) === 1,
     accessCount: Number(row.access_count) || 0,
+    ...(optional('last_accessed_at') ? { lastAccessedAt: optional('last_accessed_at')! } : {}),
   };
 }
 
@@ -216,6 +219,21 @@ export class MemoryItemStore {
     const at = this.#now().toISOString();
     for (const item of items) bump.run(at, item.id);
     return items;
+  }
+
+  /** Pinned items and promises `me` may see, newest first: retrieval always considers them (spec §4.3). */
+  anchorsFor(me: TwinId, limit = 50): readonly MemoryItem[] {
+    return this.#db.prepare(`SELECT * FROM memory_item WHERE ${ACCESS_RULE}
+      AND (user_pinned = 1 OR kind = 'promise') ORDER BY learned_at DESC LIMIT :limit`)
+      .all({ me, other: otherTwin(me), limit }).map(rowToItem);
+  }
+
+  /** Marks items as recalled now (access count, last access); only items `me` may see are touched. */
+  touch(me: TwinId, ids: readonly string[]): void {
+    const bump = this.#db.prepare(`UPDATE memory_item SET access_count = access_count + 1, last_accessed_at = :at
+      WHERE id = :id AND ${ACCESS_RULE}`);
+    const at = this.#now().toISOString();
+    for (const id of ids.slice(0, 200)) bump.run({ at, id, me, other: otherTwin(me) });
   }
 
   /** Replaces an item with a newer version; the old one keeps its history (`valid_to`), never hard-deleted. */
