@@ -21,6 +21,8 @@
     "eval": "node --disable-warning=ExperimentalWarning --experimental-strip-types evals/agent.ts",
     "setup:hinglish": "node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/setup-hinglish-speech.ts",
     "eval:talk": "node --disable-warning=ExperimentalWarning --experimental-strip-types evals/talk.ts",
+    "eval:privacy": "node --disable-warning=ExperimentalWarning --experimental-strip-types evals/suites/privacy/run.ts",
+    "eval:honesty": "node --disable-warning=ExperimentalWarning --experimental-strip-types evals/suites/honesty/run.ts",
     "setup:maya": "node scripts/setup-maya-voice.mjs"
   },
   "engines": {
