@@ -15,8 +15,9 @@ export function ReplyFeedback({ onRate }: { readonly onRate: (rating: Rating, no
   const downButton = useRef<HTMLButtonElement>(null);
   /** Closing the note puts focus back on 👎, not on the page. */
   const closeNote = (): void => {
+    // Move focus first, while the note is still there, so it never falls to the page.
+    downButton.current?.focus();
     setNoteOpen(false);
-    requestAnimationFrame(() => downButton.current?.focus());
   };
 
   async function rate(next: Rating, withNote?: string): Promise<void> {

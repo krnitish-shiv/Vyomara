@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { PersonaId } from '../../../../core/persona.ts';
 import { PERSONAS } from '../../../../core/persona.ts';
 import { ACTIVITY_LABEL, type TwinActivity } from './stage-state.ts';
@@ -10,7 +11,8 @@ const TWINS: readonly PersonaId[] = ['vyom', 'vyomara'];
  * and Vyomara violet. The lit twin is the one answering (or just called by
  * name: door feedback before any reply); the other is dimmed and idle. Each
  * shows what it is doing and an AI badge; while the lit twin speaks, its
- * caption shows under the stage. Clicking a twin makes it active.
+ * caption shows under the stage, otherwise its mood line (padaav 2). Clicking
+ * a twin makes it active.
  */
 export function TwinStage({
   lit,
@@ -18,6 +20,7 @@ export function TwinStage({
   caption,
   disabled,
   onChoose,
+  mood,
 }: {
   readonly lit: PersonaId;
   readonly activity: TwinActivity;
@@ -25,6 +28,8 @@ export function TwinStage({
   readonly caption?: string;
   readonly disabled: boolean;
   readonly onChoose: (twin: PersonaId) => void;
+  /** The active twin's mood line (features/mood), under the stage. */
+  readonly mood?: ReactNode;
 }) {
   return (
     <section className="twin-stage" aria-label="Twins">
@@ -58,6 +63,7 @@ export function TwinStage({
           );
         })}
       </div>
+      {activity === 'speaking' && caption ? null : mood}
       {activity === 'speaking' && caption && (
         <p className={`twin-caption twin-caption-${lit}`} aria-hidden="true">{caption}</p>
       )}

@@ -5,4 +5,4 @@ Twin stage (code-organisation §5.3, padaav 1): both twins side by side, Vyom bl
 - `TwinStage.tsx` + `twin-stage.css`: the component (placed by `ui/App.tsx` at the top of the conversation).
 - `stage-state.ts`: pure helpers. `litTwin` is the door feedback: the twin called by name in the sent request, the live voice turn or the draft being typed lights at once, before any reply (uses `voice/shared/addressee.ts`, the same rule `empire/door` uses). `activityOf` maps app state to the lit twin's state; the other twin is always idle (it never speaks unprompted, spec §8).
 
-Later: the mood line under the active twin (padaav 2), the hologram (roadmap milestone 6).
+The lit twin's mood line (`features/mood/MoodLine`) shows under the stage when it is not speaking (padaav 2). Later: the hologram (roadmap milestone 6).

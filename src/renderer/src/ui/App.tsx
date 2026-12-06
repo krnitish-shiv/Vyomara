@@ -1272,6 +1272,8 @@ export function App() {
     : 'When a task starts, every step it takes appears here.';
   const pendingApprovals = fileOperationProposals.length + actionProposals.length;
   const voiceOrbAction = speechSetup?.modelReady ? toggleVoiceListening : downloadVoiceModel;
+  /** The twin lit on the stage: called by name in the request, voice turn or draft, else the active twin. */
+  const stageTwin = litTwin(persona, { ...(sentPrompt ? { sent: sentPrompt } : {}), ...(liveTurn ? { heard: liveTurn } : {}), ...(prompt ? { draft: prompt } : {}) });
 
   /** What the command palette offers right now; conversations and memories load when it opens. */
   const paletteCommands: PaletteCommand[] = [
@@ -1490,7 +1492,6 @@ export function App() {
           personaPickerRef={personaPicker}
           personaTriggerRef={personaTrigger}
           onChoosePersona={id => void choosePersona(id)}
-          moodSlot={<MoodLine twin={persona} refreshKey={requestPending} />}
           requestPending={requestPending}
           activityOpen={activityOpen}
           onToggleActivity={() => {
@@ -1526,11 +1527,12 @@ export function App() {
 
         <section className="conversation" aria-label="Conversation" ref={conversation}>
           <TwinStage
-            lit={litTwin(persona, { ...(sentPrompt ? { sent: sentPrompt } : {}), ...(liveTurn ? { heard: liveTurn } : {}), ...(prompt ? { draft: prompt } : {}) })}
+            lit={stageTwin}
             activity={activityOf({ speaking: vyomSpeaking, thinking: requestPending, listening: voiceListening })}
             {...(vyomSpeaking && lastReply ? { caption: speechText(lastReply, 160) } : {})}
             disabled={requestPending || personaSaving}
             onChoose={id => void choosePersona(id)}
+            mood={<MoodLine twin={stageTwin} refreshKey={requestPending} />}
           />
           <UnfinishedTasks busy={requestPending} onContinue={continueTask} />
           <div

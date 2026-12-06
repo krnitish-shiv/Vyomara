@@ -3,7 +3,7 @@
  * panels (Models, Permissions, Memories, Pehchaan, History), the Mini toggle and New
  * conversation. The redesign replaces it with the rail (code-organisation §5.4).
  */
-import type { Dispatch, ReactNode, RefObject, SetStateAction } from 'react';
+import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { PERSONAS, type PersonaId } from '../../../../core/persona.ts';
 
 export function SideNav(props: {
@@ -15,8 +15,6 @@ export function SideNav(props: {
   readonly personaPickerRef: RefObject<HTMLDivElement | null>;
   readonly personaTriggerRef: RefObject<HTMLButtonElement | null>;
   readonly onChoosePersona: (id: PersonaId) => void;
-  /** Shown under the twin picker (the mood line). */
-  readonly moodSlot?: ReactNode;
   readonly requestPending: boolean;
   readonly activityOpen: boolean;
   readonly onToggleActivity: () => void;
@@ -92,7 +90,6 @@ export function SideNav(props: {
             </div>
           )}
         </div>
-        {props.moodSlot}
         <button
           className="side-nav-item"
           type="button"
