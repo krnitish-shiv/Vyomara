@@ -191,6 +191,26 @@ in the same format as Claude Desktop:
 - MCP servers are programs you run with your own permissions. Only add ones
   you trust, and keep tokens in `env`, never in the chat.
 
+### Which connectors help which desk
+
+Built in (no MCP needed): Calendar and Reminders (`planner`, desks Samay,
+Griha, Kosh, Guru), the text on screen (`mac_control` → `read_screen`), Mac
+controls and screen time (Kavach), the web, weather and currency (Khoj, Yatra,
+Kosh). With every built-in tool on, about 41 of the 64 tool slots are used, so
+roughly 20 MCP tools fit; prefer small servers and turn off (`"enabled": false`)
+what you do not use.
+
+| Desk | Useful MCP servers (check the current package name before adding) |
+|---|---|
+| Vishwa (Engineering) | GitHub's official server (issues, PRs) |
+| Khoj (Research) | a fetch server (`uvx mcp-server-fetch`) for pages the built-in fetch cannot read |
+| Sandesh (Communication) | a mail or Slack server you trust; every send is still approved |
+| Kosh (Money) | a spreadsheet server for your own statements (read-only first) |
+| Kala (Creative) | a design tool's server (Figma, Canva) if you use one |
+
+A desk only sees the tools listed in its `data/desks/<id>/desk.json`; MCP tools
+reach the twin directly, so the twin uses them or hands the result to a desk.
+
 ## Bounds
 
 | Bound | Limit | Setting |
