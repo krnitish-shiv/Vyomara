@@ -45,6 +45,9 @@ proposed decisions must not be presented as current implementation choices.
 | [0033](./0033-empire-architecture.md) | Empire architecture: desks, ledger, budgets, modes, breakers | Accepted |
 | [0034](./0034-talker-routing.md) | Bounded routing to the fast talker | Accepted |
 | [0035](./0035-opt-in-cloud-helper.md) | Opt-in cloud helper (Coarena): Badal desk, privacy wall, off by default | Accepted |
+| [0036](./0036-check-before-speak.md) | Check before speak: clause vetting, regenerate once, string + embedding backstop | Accepted |
+| [0037](./0037-safety-wellbeing-proactivity.md) | Safety path (helplines), wellbeing hints, the proactive gate, mood without pressure | Accepted |
+| [0038](./0038-knowledge-index-and-exclusive-engines.md) | Knowledge index and exclusive heavy engines (embedder, images, text-only Deep work), off by default | Accepted |
 
 ## Open decisions
 
