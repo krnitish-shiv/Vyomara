@@ -965,6 +965,26 @@ try {
     'Permissions has a Cloud helper switch, off by default, that says what stays on the Mac and that the key is missing',
   );
 
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Models')).click()`);
+  const workMode = await waitFor(async () => {
+    const state = await evaluate(`(() => {
+      const section = document.querySelector('#models-panel #work-mode');
+      if (!section) return undefined;
+      return {
+        modes: [...section.querySelectorAll('[role=radio]')].map(button => ({ text: button.textContent, checked: button.getAttribute('aria-checked') })),
+        detail: section.querySelector('#work-mode-detail')?.textContent ?? '',
+      };
+    })()`);
+    return state ?? undefined;
+  }, 'the work mode switch');
+  assert(
+    workMode.modes.length === 2 &&
+      workMode.modes.some(mode => mode.text === 'Voice + work' && mode.checked === 'true') &&
+      workMode.modes.some(mode => mode.text === 'Deep work' && mode.checked === 'false') &&
+      workMode.detail.startsWith('Voice + work:'),
+    'Models shows the work mode switch (spec §9.2), Voice + work by default, with Deep work one visible click away',
+  );
+
   await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Pehchaan')).click()`);
   const identity = await waitFor(async () => {
     const state = await evaluate(`(() => {

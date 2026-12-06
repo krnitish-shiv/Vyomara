@@ -32,6 +32,35 @@ export interface ToolActivity {
   readonly detail?: string;
 }
 
+/** One finished (or refused) tool step, as the step governor sees it. */
+export interface GovernedStep {
+  readonly toolId: string;
+  readonly arguments: Readonly<Record<string, unknown>>;
+  /** False when the tool failed or the loop refused the call. */
+  readonly ok: boolean;
+  /** The tool message the model sees (JSON), used to tell new results from repeats. */
+  readonly result: string;
+}
+
+/** What the governor wants after a step: carry on, nudge the model once, or stop the run. */
+export type GovernorVerdict =
+  | { readonly kind: 'continue' }
+  | { readonly kind: 'nudge'; readonly message: string }
+  | { readonly kind: 'stop'; readonly message: string };
+
+/**
+ * Budgets and loop prevention (spec §7.2–7.3), implemented outside the agent
+ * (empire/governance/resources.ts) and enforced by the loop: a `stop` ends the
+ * run with that honest message, a `nudge` travels as a user message with the
+ * next model call only (the system prompt and tools never change).
+ */
+export interface StepGovernor {
+  /** Before each model call (wall clock). */
+  beforeModelCall(): GovernorVerdict;
+  /** After each tool step, including calls the loop refused. */
+  afterTool(step: GovernedStep): GovernorVerdict;
+}
+
 export interface AgentOptions {
   readonly provider: ModelProvider;
   readonly tools: ToolExecutor;
@@ -91,6 +120,8 @@ export interface AgentOptions {
    * same roster to every run so the cached prompt prefix holds.
    */
   readonly team?: readonly DeskRosterEntry[];
+  /** Budgets and loop prevention for this run (spec §7.3); absent = only the config limits apply. */
+  readonly governor?: StepGovernor;
   /** Overrides environment discovery (used by tests). */
   readonly environment?: AgentEnvironment;
 }

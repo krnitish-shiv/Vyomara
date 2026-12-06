@@ -1,0 +1,14 @@
+# empire/governance (layer 4)
+
+Kanoon: code-owned rules around every step (spec §10). One file per concern; none of them asks a model to judge itself.
+
+| File | What it holds |
+|---|---|
+| `resources.ts` | The Resources governor (spec §7.3, §9): `ResourceGovernor`, the agent's `StepGovernor` for one run. Wall-clock budget before each model call, loop stop (same call + same result twice more), stall → replan nudge, more than 2 replans → honest partial stop. Records `budget.exceeded`, `loop.stopped`, `progress.replan` in the ledger. `stopMessage` (Roman Hinglish lines), `MODE_MEMORY_GB`, `reconcileLoaded` (what `/api/ps` shows vs the mode). Numbers live in `ledger/budget.ts`, the progress check in `ledger/progress.ts`. |
+| `fallback.ts` | Fallback tiers (spec §10.4): `withRetry` (tier 1, one jittered retry of an unreachable LLM call that streamed nothing), `withEngineFallback` (tier 2, Deep work → the normal worker when the deep model is down or missing; ledger `fallback.engine`), `fallbackOutcome` (tier 3: a dead Ollama pauses the task, state `input_required`, so it is offered for "continue"). |
+| `escalation.ts` | Rule-based escalation (spec §9.4): `escalationFor` (verifier failed twice, stall after a replan, task type architecture/large_refactor) → suggest Deep work, or ask the owner when already in Deep work. Never switches by itself: `escalationLine` goes under the reply and the ledger gets `escalation.suggested`. |
+| `privacy.ts` | The cloud privacy wall (ADR-0035): `prepareForCloud`. |
+| `safety/` | Full control and approvals (ADR-0032), still in `src/desktop/` until Step R moves them. |
+| `quality.ts` | Placeholder (padaav 3). |
+
+Wiring: `app/request.ts` builds one `ResourceGovernor` per request (budget from `interactiveBudget(config.maxToolCalls, config.taskWallSeconds)`) and passes it as `AgentOptions.governor`; `empire/desks/run.ts` builds one per desk run (`deskBudget`: 15 tool calls). The worker provider comes from `app/providers.ts` `createWorkerProvider` (tiers 1–2).

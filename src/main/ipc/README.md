@@ -14,6 +14,7 @@ Handlers get a `MainContext` (`../context.ts`) instead of reading globals; safe 
 - `permissions.ts`: list, grant, revoke, full control.
 - `cloud-helper.ts`: the cloud helper switch (get, set; set waits while a request runs and re-primes the model after a flip).
 - `onboarding.ts`: the first-run introduction (done?, finish). `speaking.ts` also takes an optional twin so onboarding can speak in both voices.
+- `work-mode.ts`: the work mode switch (`vyomara:mode-get`, `vyomara:mode-set`; set waits while a request runs, refuses a missing model, then saves and re-primes).
 - `models.ts`: Models panel (status, list, settings, select, pull, delete, start Ollama).
 - `pip.ts`: Mini Vyom on/off, state from the main window, commands from the mini window.
 - `approvals.ts`: file-change and action approvals, VS Code diff, undo, opening clicked links.

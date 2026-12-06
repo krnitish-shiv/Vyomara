@@ -6,7 +6,11 @@ import type { FileOperationApprovalPort } from '../desktop/contracts.ts';
 import { withPersistentAudit } from '../diagnostics/persistent-logger.ts';
 import { deskFor, deskRoster, runCloudDesk, runDesk, runDeskWork, runWithHelp } from '../empire/desks/index.ts';
 import { forbiddenForBoth, ownerNamesFrom } from '../empire/governance/privacy.ts';
-import { outcomeFor } from '../empire/ledger/index.ts';
+import { escalationFor, escalationLine } from '../empire/governance/escalation.ts';
+import { fallbackOutcome } from '../empire/governance/fallback.ts';
+import { ResourceGovernor } from '../empire/governance/resources.ts';
+import { interactiveBudget, type LedgerOutcome } from '../empire/ledger/index.ts';
+import { withMode } from '../engines/modes.ts';
 import { Session } from '../session/session.ts';
 import { checkReply, findLeaks, leakDeflection, leakingItems } from '../empire/memory/leak-check.ts';
 import { openTwinMemory } from '../empire/memory/twin-memory.ts';
@@ -24,7 +28,7 @@ import type { Logger } from '../types.ts';
 import { createTools } from './create-tools.ts';
 import { openLedger } from './ledger.ts';
 import { cancelMemoryWrites, scheduleMemoryWrite } from './memory-autowrite.ts';
-import { createCloudEngines, createProvider } from './providers.ts';
+import { createCloudEngines, createProvider, createWorkerProvider } from './providers.ts';
 import { talkerEligible, tryTalker } from './talker.ts';
 import { addMoodEvent, requestMoodEvents, turnTwinState } from './twin-state.ts';
 import { startTrace } from './tracing.ts';
@@ -81,6 +85,7 @@ export interface RequestOptions {
  */
 export async function primeModel(config: AppConfig, logger: Logger, signal: AbortSignal, options: RequestOptions = {}): Promise<void> {
   if (config.provider !== 'ollama') return;
+  config = withMode(config);
   const { memory, close } = openTwinMemory(config.dataDirectory, options.persona ?? DEFAULT_PERSONA);
   try {
   await primeAgent(signal, {
@@ -108,6 +113,9 @@ export async function runRequest(
 ): Promise<RequestResult> {
   // A memory write from the previous turn must not hold this answer up in the model queue.
   cancelMemoryWrites();
+  // Spec §9.2: the mode (normal or Deep work) decides the worker, its context and the talker.
+  const configBeforeMode = config;
+  config = withMode(config);
   const store = new SqliteStore(config.dataDirectory);
   let closeMemory = (): void => undefined;
   try {
@@ -167,8 +175,21 @@ export async function runRequest(
     };
     options = { ...options, onToolActivity };
     const tools = createTools(config, taskLogger, memory, options, explore, delegate, twinAsk);
-    const workerEngine = createProvider(config);
+    if (config.mode === 'deep') ledger?.note('mode', { mode: 'deep', model: config.ollamaModel });
+    // Spec §10.4 tiers 1–2: retry once; Deep work falls back to the normal worker.
+    const workerEngine = createWorkerProvider(configBeforeMode, event => ledger?.note('fallback.engine', { ...event }));
     const provider = traceProvider(workerEngine, trace, { role: 'worker', model: config.ollamaModel });
+    // Spec §7.3: budgets and loop prevention for this request (Resources governor).
+    const governor = new ResourceGovernor({
+      budget: interactiveBudget(config.maxToolCalls, config.taskWallSeconds),
+      ...(ledger ? { note: (kind: string, payload: Readonly<Record<string, unknown>>) => ledger.note(kind, payload) } : {}),
+    });
+    // Spec §9.4: verifier failures are counted for rule-based escalation.
+    let verifierFailures = 0;
+    const deskNote = (kind: string, payload: Readonly<Record<string, unknown>>): void => {
+      if (kind === 'verify.done' && payload.verdict === 'fail') verifierFailures += 1;
+      ledger?.note(kind, payload);
+    };
     const helperOptions = {
       provider,
       tools,
@@ -208,9 +229,9 @@ export async function runRequest(
       }
       const { report } = await runWithHelp(deskId, task, delegateSignal, {
         run: (desk, deskTask, runSignal, kind, helper) =>
-          runDeskWork(desk, deskTask, runSignal, helper ? helperOptions : { ...helperOptions, memory }, kind),
+          runDeskWork(desk, deskTask, runSignal, { ...(helper ? helperOptions : { ...helperOptions, memory }), budgetNote: deskNote }, kind),
         verify: (input, verifySignal) => runVerifier(input, verifySignal, helperOptions),
-        ...(ledger ? { note: (kind: string, payload: Readonly<Record<string, unknown>>) => ledger.note(kind, payload) } : {}),
+        note: deskNote,
         ...(options.onToolActivity ? { onActivity: options.onToolActivity } : {}),
       });
       return report;
@@ -279,9 +300,19 @@ export async function runRequest(
         ...(options.devanagariVoice ? { devanagariVoice: true } : {}),
         ...(options.incognito ? { incognito: true } : {}),
         memory,
+        governor,
       });
     } catch (error) {
       requestError = error;
+    }
+    // Spec §9.4: a code-observed trigger suggests Deep work (never a switch by itself).
+    const escalation = escalationFor({ verifierFailures, stalledAfterReplan: governor.stalledAfterReplan }, config.mode ?? 'normal');
+    const escalationText = escalationLine(escalation);
+    if (escalationText !== undefined && escalation.action !== 'none' && response !== undefined && requestError === undefined) {
+      ledger?.note('escalation.suggested', { trigger: escalation.trigger, action: escalation.action });
+      response = `${response}\n\n${escalationText}`;
+      const last = session.messages().length - 1;
+      if (last >= historyStart && session.messages()[last]?.role === 'assistant') session.replaceAssistantContent(last, response);
     }
     // Spec §4.2 backstop, on the finished reply: a leak only the whole reply shows, or a secret added mid-request.
     if (response !== undefined && requestError === undefined) try {
@@ -311,8 +342,16 @@ export async function runRequest(
     } catch (error) {
       requestError = error;
     }
-    const outcome = requestError === undefined ? { kind: 'completed' as const } : outcomeFor(requestError);
-    ledger?.finish(outcome);
+    // A governor stop or a dead worker leaves the task resumable (input_required), never "completed".
+    const outcome: LedgerOutcome = requestError !== undefined
+      ? fallbackOutcome(requestError)
+      : governor.stopped ? { kind: 'paused', reason: governor.stopped } : { kind: 'completed' };
+    const spent = governor.spent();
+    ledger?.finish(outcome, {
+      budget: { toolCalls: governor.budget.toolCalls, wallSeconds: governor.budget.wallSeconds, replans: governor.budget.replans },
+      replans: spent.replans,
+      stallCount: spent.stallCount,
+    });
     // Spec §5: what the app saw this turn moves the twin's mood (incognito writes nothing).
     if (!options.incognito) {
       addMoodEvent(config.dataDirectory, twin, requestMoodEvents({ failed: outcome.kind === 'failed', canceled: outcome.kind === 'canceled', toolsSucceeded }));

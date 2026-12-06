@@ -129,6 +129,9 @@ async function runAgentTask(
 
   for (let iteration = 1; iteration <= config.maxAgentIterations; iteration += 1) {
     if (signal.aborted) throw new AgentError('Operation cancelled.', 'cancelled');
+    // Spec §7.3: the wall-clock budget is checked before every model call.
+    const beforeCall = options.governor?.beforeModelCall();
+    if (beforeCall?.kind === 'stop') return finish(beforeCall.message, iteration, true);
     const visible = summary ? [summary.message, ...session.messages().slice(summary.cut)] : session.messages();
     const fitted = fitMessagesToBudget(visible, budgetChars).map(message =>
       message.role === 'assistant' && message.kind !== 'tool-call'
@@ -308,8 +311,22 @@ async function runAgentTask(
     });
     if (task.state === 'planning') task.transition('running');
 
+    /** Set when the governor stops the run (spec §7.3); the remaining calls are answered, not run. */
+    let governorStop: string | undefined;
+    let governorNudge: string | undefined;
+    // Every tool message goes through here, so the governor sees refused calls too (loops of refusals).
+    const toolResult = (call: { toolId: string; arguments: Record<string, unknown> }, content: string, ok: boolean): void => {
+      session.add({ role: 'tool', toolId: call.toolId, content });
+      const verdict = options.governor?.afterTool({ toolId: call.toolId, arguments: call.arguments, ok, result: content });
+      if (verdict?.kind === 'stop') governorStop = verdict.message;
+      else if (verdict?.kind === 'nudge') governorNudge = verdict.message;
+    };
     for (const call of calls) {
       if (signal.aborted) throw new AgentError('Operation cancelled.', 'cancelled');
+      if (governorStop !== undefined) {
+        session.add({ role: 'tool', toolId: call.toolId, content: JSON.stringify({ ok: false, error: 'Not run: the task was stopped by its budget.' }) });
+        continue;
+      }
       toolCalls += 1;
       const toolCallId = randomUUID();
       const signature = `${call.toolId}:${JSON.stringify(call.arguments)}`;
@@ -328,67 +345,43 @@ async function runAgentTask(
       // small models loop on it. Point them back to the file instead.
       const earlierFailure = attempt > 1 ? failedCalls.get(signature) : undefined;
       if (earlierFailure !== undefined) {
-        session.add({
-          role: 'tool',
-          toolId: call.toolId,
-          content: JSON.stringify({
+        toolResult(call, JSON.stringify({
             ok: false,
             error: `You already made this exact call and it failed: ${clip(earlierFailure, 200)} Do not repeat it. Read the file again with read_file, copy old_text exactly from that fresh output (the file may have changed since your last edit), and make a different change — or explain what is blocking you.`,
-          }),
-        });
+          }), false);
         continue;
       }
 
       if (attempt > 2 && !MUTATING_TOOLS.has(call.toolId) && !call.toolId.startsWith('mcp_')) {
-        session.add({
-          role: 'tool',
-          toolId: call.toolId,
-          content: JSON.stringify({
+        toolResult(call, JSON.stringify({
             ok: false,
             error: 'You already made this exact call. Use the earlier result above, or try a different approach.',
-          }),
-        });
+          }), false);
         continue;
       }
 
       if (smallTalk) {
-        session.add({ role: 'tool', toolId: call.toolId, content: JSON.stringify({ ok: false, error: SMALL_TALK_REFUSAL }) });
+        toolResult(call, JSON.stringify({ ok: false, error: SMALL_TALK_REFUSAL }), false);
         continue;
       }
 
       if (options.allowedTools && !options.allowedTools.has(call.toolId)) {
-        session.add({
-          role: 'tool',
-          toolId: call.toolId,
-          content: JSON.stringify({ ok: false, error: `You are ${options.helperRole ?? 'a read-only helper'}: ${call.toolId} is not available to you. Use only ${[...options.allowedTools].join(', ')}, then report what you found.` }),
-        });
+        toolResult(call, JSON.stringify({ ok: false, error: `You are ${options.helperRole ?? 'a read-only helper'}: ${call.toolId} is not available to you. Use only ${[...options.allowedTools].join(', ')}, then report what you found.` }), false);
         continue;
       }
 
       if (options.planOnly && PLAN_MODE_BLOCKED.has(call.toolId)) {
-        session.add({
-          role: 'tool',
-          toolId: call.toolId,
-          content: JSON.stringify({ ok: false, error: 'Plan mode: nothing may be changed, run, or opened yet. Finish investigating with read-only tools, then reply with the plan and wait for the user to say go ahead.' }),
-        });
+        toolResult(call, JSON.stringify({ ok: false, error: 'Plan mode: nothing may be changed, run, or opened yet. Finish investigating with read-only tools, then reply with the plan and wait for the user to say go ahead.' }), false);
         continue;
       }
 
       if (!browserAllowed && BROWSER_TOOLS.has(call.toolId)) {
-        session.add({
-          role: 'tool',
-          toolId: call.toolId,
-          content: JSON.stringify({ ok: false, error: 'The user did not ask to open or use the browser. Find the answer with web_search, fetch_url, or news_headlines and reply in the chat; if that is not enough, say so and offer to look in Chrome.' }),
-        });
+        toolResult(call, JSON.stringify({ ok: false, error: 'The user did not ask to open or use the browser. Find the answer with web_search, fetch_url, or news_headlines and reply in the chat; if that is not enough, say so and offer to look in Chrome.' }), false);
         continue;
       }
 
       if (readOnlyRequest && FILE_CHANGE_TOOLS.has(call.toolId)) {
-        session.add({
-          role: 'tool',
-          toolId: call.toolId,
-          content: JSON.stringify({ ok: false, error: 'The user asked not to change anything in this request. Answer in words; describe the fix instead of making it.' }),
-        });
+        toolResult(call, JSON.stringify({ ok: false, error: 'The user asked not to change anything in this request. Answer in words; describe the fix instead of making it.' }), false);
         continue;
       }
 
@@ -412,7 +405,7 @@ async function runAgentTask(
         const content = JSON.stringify(rejected
           ? { ...result, note: 'The user declined this action. Do not retry it unchanged; adapt or ask the user.' }
           : hook && isRecord(result) ? { ...result, afterEditHook: hook } : result);
-        session.add({ role: 'tool', toolId: call.toolId, content });
+        toolResult(call, content, !rejected && !(action && !action.ok));
         options.onToolActivity?.({
           id: toolCallId,
           toolId: call.toolId,
@@ -435,14 +428,12 @@ async function runAgentTask(
         if (MUTATING_TOOLS.has(call.toolId) && !INVALID_CALL_CODES.has(code)) {
           actions.push({ ok: false, text: `${label} failed: ${clip(message, 140)}` });
         }
-        session.add({
-          role: 'tool',
-          toolId: call.toolId,
-          content: JSON.stringify({ ok: false, error: { code, message } }),
-        });
+        toolResult(call, JSON.stringify({ ok: false, error: { code, message } }), false);
         options.onToolActivity?.({ id: toolCallId, toolId: call.toolId, label, status: 'failed', detail: clip(message, 160) });
       }
     }
+    if (governorStop !== undefined) return finish(governorStop, iteration, true);
+    if (governorNudge !== undefined) pendingNudge = governorNudge;
     if (task.state === 'running') task.transition('planning');
   }
 

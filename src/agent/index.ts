@@ -2,7 +2,7 @@
 export { describeToolCall, shortPath } from './describe-tool-call.ts';
 export { runAgent } from './loop/run.ts';
 export { primeAgent } from './loop/turn.ts';
-export { AgentError, type AgentOptions, type ToolActivity } from './loop/types.ts';
+export { AgentError, type AgentOptions, type GovernedStep, type GovernorVerdict, type StepGovernor, type ToolActivity } from './loop/types.ts';
 export { stripAppFooters } from './loop/verified-actions.ts';
 export { forbidsChanges } from './nudges/changes.ts';
 export { asksForCodeChange, claimsActionDone } from './nudges/claims.ts';

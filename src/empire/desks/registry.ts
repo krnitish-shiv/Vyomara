@@ -44,6 +44,8 @@ export interface DeskCard {
    * change (spec §10.3; Engineering today). On fail the desk is resumed once.
    */
   readonly verify?: boolean;
+  /** Spec §6.1 `budgets`: tool calls per run (default 15, spec §7.3; the config's limit still caps it). */
+  readonly budgets?: { readonly toolCalls?: number };
   /** Old member ids that now mean this desk (e.g. "lipi" → sandesh). */
   readonly formerly?: readonly string[];
   /** One line for the catalog and the twin: when to hand work here. */
@@ -79,6 +81,13 @@ export function checkDeskCard(value: unknown): DeskCard {
   if (card.gender !== 'male' && card.gender !== 'female') fail('gender must be male or female');
   if (typeof card.delegable !== 'boolean') fail('delegable must be true or false');
   if (card.verify !== undefined && typeof card.verify !== 'boolean') fail('verify must be true or false when set');
+  if (card.budgets !== undefined) {
+    const budgets = card.budgets as Record<string, unknown> | null;
+    const calls = budgets?.toolCalls;
+    if (typeof budgets !== 'object' || budgets === null || (calls !== undefined && (!Number.isInteger(calls) || (calls as number) < 1 || (calls as number) > 80))) {
+      fail('budgets.toolCalls must be 1–80 when set');
+    }
+  }
   if (card.formerly !== undefined && !isNameList(card.formerly)) fail('formerly must list ids');
   if (!isText(card.when, 200) || card.when.includes('\n')) fail('when must be one line');
   if (!isText(card.brief, MAX_BRIEF_CHARS)) fail(`brief must be 1–${MAX_BRIEF_CHARS} characters`);

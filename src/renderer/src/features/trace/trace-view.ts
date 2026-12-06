@@ -13,10 +13,11 @@ export function traceHeadline(trace: DesktopTraceSummary): string {
   return [time, TWIN_NAMES[trace.twin] ?? trace.twin, trace.route, formatDuration(trace.durationMs)].filter(Boolean).join(' · ');
 }
 
-/** ok · failed (code) · stopped. */
+/** ok · failed (code) · stopped · paused (reason; resumable). */
 export function outcomeLabel(outcome: string): string {
   if (outcome === 'completed') return 'ok';
   if (outcome === 'canceled') return 'stopped';
+  if (outcome.startsWith('paused:')) return `paused (${outcome.slice(7)})`;
   return outcome.startsWith('failed:') ? `failed (${outcome.slice(7)})` : outcome;
 }
 

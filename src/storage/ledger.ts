@@ -108,6 +108,16 @@ export class LedgerStore {
     this.#db.prepare('UPDATE task SET spent = ? WHERE id = ?').run(JSON.stringify(spent), id);
   }
 
+  /** Spec §7.1 progress columns: how often the task replanned and its stall count at the end. */
+  setProgress(id: string, progress: { readonly replans: number; readonly stallCount: number }): void {
+    this.#db.prepare('UPDATE task SET replans = ?, stall_count = ? WHERE id = ?').run(progress.replans, progress.stallCount, id);
+  }
+
+  /** Spec §7.1 `budget` column: the limits the task ran under (JSON). */
+  setBudget(id: string, budget: Readonly<Record<string, number>>): void {
+    this.#db.prepare('UPDATE task SET budget = ? WHERE id = ?').run(JSON.stringify(budget), id);
+  }
+
   addEvent(event: LedgerEvent): void {
     const payload = JSON.stringify(event.payload).slice(0, MAX_PAYLOAD_CHARS);
     this.#db.prepare('INSERT INTO step_event (task_id, step_id, at, kind, payload) VALUES (?, ?, ?, ?, ?)')

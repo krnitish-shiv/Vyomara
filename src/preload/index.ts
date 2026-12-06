@@ -90,6 +90,12 @@ const api: VyomaraDesktopApi = {
   setCloudHelper(enabled: boolean) {
     return ipcRenderer.invoke('vyomara:cloud-helper-set', enabled);
   },
+  getWorkMode() {
+    return ipcRenderer.invoke('vyomara:mode-get');
+  },
+  setWorkMode(mode: 'normal' | 'deep') {
+    return ipcRenderer.invoke('vyomara:mode-set', mode);
+  },
   grantPermission(id: string) {
     return ipcRenderer.invoke('vyomara:permission-grant', id);
   },

@@ -6,6 +6,7 @@ import type {
   DesktopModelPullProgress,
   DesktopProviderStatus,
   DesktopSpeechSetupStatus,
+  DesktopWorkMode,
 } from '../../../../desktop/contracts.ts';
 
 const CONTEXT_OPTIONS = [4_096, 8_192, 16_384, 32_768, 65_536, 131_072, 262_144];
@@ -40,6 +41,43 @@ function modelSource(name: string): string | undefined {
 function modelMeta(model: DesktopModelInfo): string {
   return [modelSource(model.name), model.parameterSize, formatBytes(model.sizeBytes), model.contextLength ? `${formatTokens(model.contextLength)} max` : undefined]
     .filter(Boolean).join(' · ');
+}
+
+/**
+ * Spec §9.2 mode switch: explicit and visible, never per request. A switch
+ * unloads the old worker (and the talker for Deep work) and loads the new one.
+ */
+function WorkModeSwitch({ workMode, locked, onSwitch }: {
+  readonly workMode: DesktopWorkMode;
+  readonly locked: boolean;
+  readonly onSwitch: (mode: 'normal' | 'deep') => void;
+}) {
+  return (
+    <section id="work-mode" className="model-voice" aria-label="Work mode">
+      <p className="model-group-title" title="Deep work loads a bigger model for big code jobs; the small talker and its instant replies are off until you switch back. Each switch loads one model (it can take a minute).">
+        Mode
+      </p>
+      <div className="model-segmented" role="radiogroup" aria-label="Work mode">
+        {(['normal', 'deep'] as const).map(mode => (
+          <button
+            key={mode}
+            type="button"
+            role="radio"
+            aria-checked={workMode.mode === mode}
+            className={workMode.mode === mode ? 'model-segment-active' : ''}
+            onClick={() => onSwitch(mode)}
+            disabled={locked || workMode.mode === mode}
+            title={mode === 'deep' ? `Deep work · ${workMode.deepModel}` : 'Voice + work · the model in use below, plus the talker'}
+          >
+            {mode === 'deep' ? 'Deep work' : 'Voice + work'}
+          </button>
+        ))}
+      </div>
+      <span className="model-meta" id="work-mode-detail">
+        {workMode.label}: {shortName(workMode.model)} · {formatTokens(workMode.contextTokens)} context · ~{workMode.memoryGb} GB
+      </span>
+    </section>
+  );
 }
 
 function CapabilityBadges({ model }: { readonly model: DesktopModelInfo }) {
@@ -85,6 +123,7 @@ export function ModelsPanel({
   const pulling = pull !== undefined && pull.done !== true;
   const [speech, setSpeech] = useState<DesktopSpeechSetupStatus>();
   const [speechProgress, setSpeechProgress] = useState<number>();
+  const [workMode, setWorkMode] = useState<DesktopWorkMode>();
   const locked = disabled || busy || pulling;
 
   async function refresh(): Promise<void> {
@@ -103,6 +142,7 @@ export function ModelsPanel({
     headingRef.current?.focus();
     void refresh();
     void window.vyomara.getSpeechSetupStatus().then(setSpeech).catch(() => undefined);
+    void window.vyomara.getWorkMode().then(setWorkMode).catch(() => undefined);
     const stopPull = window.vyomara.onModelPullProgress(progress => setPull(progress));
     const stopSpeech = window.vyomara.onSpeechRecognition(event => {
       if (event.type === 'model-progress' && event.total > 0) setSpeechProgress(Math.round(event.received / event.total * 100));
@@ -113,6 +153,15 @@ export function ModelsPanel({
       stopSpeech();
     };
   }, []);
+
+  const switchMode = (mode: 'normal' | 'deep') => act(async () => {
+    setNotice(mode === 'deep' ? 'Deep work: loading the bigger model…' : 'Voice + work: loading the usual model…');
+    const next = await window.vyomara.setWorkMode(mode);
+    setWorkMode(next);
+    setNotice(mode === 'deep'
+      ? `Deep work on: ${shortName(next.model)} is loaded; the talker is off until you switch back.`
+      : `Voice + work on: ${shortName(next.model)} and the talker are back.`);
+  }, 'The mode could not be switched.');
 
   const chooseSpeech = (model: 'fast' | 'best' | 'hinglish') => act(async () => {
     setSpeech(await window.vyomara.selectSpeechModel(model));
@@ -201,6 +250,9 @@ export function ModelsPanel({
         <button className="history-close" type="button" onClick={onClose}>Close</button>
       </div>
       <div className="history-content models-content" aria-live="polite">
+        {workMode && (
+          <WorkModeSwitch workMode={workMode} locked={locked || loading || modelList?.available === false} onSwitch={mode => void switchMode(mode)} />
+        )}
         {loading ? (
           <p className="history-message" role="status">Loading installed models…</p>
         ) : modelList && !modelList.available ? (

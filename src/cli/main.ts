@@ -1,7 +1,7 @@
 /** The terminal app: argument parsing, interactive chat, and one-shot requests. */
 import { existsSync } from 'node:fs';
 import { AgentError } from '../agent/index.ts';
-import { readModelSettings, runRequest, withSavedModelSettings } from '../app/application.ts';
+import { readModelSettings, runRequest, withMode, withSavedModelSettings } from '../app/application.ts';
 import { runTaskCommand, TASK_COMMANDS } from './tasks.ts';
 import { type AppConfig, loadConfig, validateOllamaModel } from '../config/config.ts';
 import { ChromeBrowser } from '../connectors/chrome.ts';
@@ -138,8 +138,10 @@ async function main(): Promise<void> {
     },
   };
   const fileOperationApproval = terminalFileApproval(config);
+  // VYOM_MODE=deep (spec §9.2): the deep model at its pinned context, no talker; shown here so the switch is visible.
+  const worker = withMode(config);
   console.error(dim(config.provider === 'ollama'
-    ? `${personaFor(persona).name} · local Ollama · ${config.ollamaModel} · ${config.ollamaNumCtx.toLocaleString()} token context`
+    ? `${personaFor(persona).name} · local Ollama · ${config.mode === 'deep' ? 'Deep work · ' : ''}${worker.ollamaModel} · ${worker.ollamaNumCtx.toLocaleString()} token context`
     : `${personaFor(persona).name} · deterministic placeholder (no model service is contacted)`));
 
   const ask = async (prompt: string): Promise<boolean> => {

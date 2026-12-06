@@ -108,6 +108,22 @@ export interface DesktopCloudHelper {
   readonly leftUsdToday?: number;
 }
 
+/**
+ * The work mode (spec §9.2): `normal` (Voice + work) or `deep` (Deep work:
+ * the bigger model, pinned 16k context, no talker). Switched only by the owner.
+ */
+export interface DesktopWorkMode {
+  readonly mode: 'normal' | 'deep';
+  readonly label: string;
+  /** The worker model and its context in the current mode. */
+  readonly model: string;
+  readonly contextTokens: number;
+  /** The Deep-work model tag (VYOM_DEEP_MODEL). */
+  readonly deepModel: string;
+  /** Estimated memory the mode keeps loaded on a 24 GB Mac, in GB. */
+  readonly memoryGb: number;
+}
+
 export interface DesktopModelInfo {
   readonly name: string;
   readonly sizeBytes?: number;
@@ -313,6 +329,9 @@ export interface VyomaraDesktopApi {
   setFullControl(enabled: boolean): Promise<DesktopPermissions>;
   getCloudHelper(): Promise<DesktopCloudHelper>;
   setCloudHelper(enabled: boolean): Promise<DesktopCloudHelper>;
+  getWorkMode(): Promise<DesktopWorkMode>;
+  /** Switches the mode: unloads the old models and loads the new worker (one load). */
+  setWorkMode(mode: 'normal' | 'deep'): Promise<DesktopWorkMode>;
   onPlan(listener: (plan: DesktopPlan) => void): () => void;
   listModels(): Promise<DesktopModelList>;
   selectModel(model: string): Promise<DesktopProviderStatus>;

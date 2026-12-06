@@ -6,3 +6,4 @@ export { createProvider, createTalkerProvider } from './providers.ts';
 export { primeModel, type RequestOptions, type RequestResult, runRequest } from './request.ts';
 export { deleteDesktopSession, exportDesktopSession, readDesktopSession, readDesktopSessions } from './sessions.ts';
 export { noteTraceLater, readTrace, recentTraces, startTrace } from './tracing.ts';
+export { isModeId, MODE_IDS, MODE_MEMORY_GB, modeLabel, modeProfile, modeSwitchError, switchMode, withMode, type ModeId, type ModeSwitchResult } from './modes.ts';

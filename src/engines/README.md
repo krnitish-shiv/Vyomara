@@ -7,4 +7,9 @@ The models Vyomara runs on.
 - `tts/`: text-to-speech (macOS `say`, natural voices: Maya, Kokoro).
 
 May import layers 0–1. `llm` still imports the `ModelToolDefinition` type from `tools` (allow-listed until that type moves to `core`).
-Padaav 0 adds `talker.ts`, `modes.ts`, `breaker.ts`.
+- `breaker.ts`: circuit breakers per engine (`withBreaker`, `breakerFor`).
+- `talker.ts`: the fast talker (ADR-0034).
+- `modes.ts`: work modes (spec §9.2): `normal` (Voice + work, today's worker and context, plus the talker) and `deep` (Deep work: `config.deepModel`, default `vyom-deep`, pinned `DEEP_NUM_CTX` 16384, no talker). `withMode(config)` is the one place a config becomes the mode's config (requests, priming, warm-up, quit). `switchModels` unloads what the new mode does not use and loads exactly one worker; a missing model refuses the switch.
+- `residency.ts`: what Ollama has loaded (`/api/ps`).
+
+Modelfiles with pinned contexts live in `scripts/modelfiles/` (`pnpm setup:modelfiles`).

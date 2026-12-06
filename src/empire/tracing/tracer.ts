@@ -29,7 +29,9 @@ export interface TraceClock {
 export type TraceOutcome =
   | { readonly kind: 'completed' }
   | { readonly kind: 'canceled' }
-  | { readonly kind: 'failed'; readonly code: string };
+  | { readonly kind: 'failed'; readonly code: string }
+  /** Stopped by the Resources governor (budget, loop) or a dead engine; resumable. */
+  | { readonly kind: 'paused'; readonly reason: string };
 
 /** The subset of a tool activity event a trace records (same shape as the agent's ToolActivity). */
 export interface TraceToolActivity {
@@ -192,7 +194,7 @@ export class RequestTrace {
       twin: this.#twin,
       startedAt: this.#startedAt.toISOString(),
       durationMs: this.#clock.now() - this.#t0,
-      outcome: outcome.kind === 'failed' ? `failed:${outcome.code}` : outcome.kind,
+      outcome: outcome.kind === 'failed' ? `failed:${outcome.code}` : outcome.kind === 'paused' ? `paused:${outcome.reason}` : outcome.kind,
       route: this.#route,
       preview: this.#preview,
       spanCount: this.#spans.length,

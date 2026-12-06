@@ -27,7 +27,8 @@
     "eval:tell-apart": "node --disable-warning=ExperimentalWarning --experimental-strip-types evals/suites/tell-apart/run.ts",
     "eval:memory": "node --disable-warning=ExperimentalWarning --experimental-strip-types evals/suites/memory/run.ts",
     "eval:routing": "node --disable-warning=ExperimentalWarning --experimental-strip-types evals/suites/routing/run.ts",
-    "setup:maya": "node scripts/setup-maya-voice.mjs"
+    "setup:maya": "node scripts/setup-maya-voice.mjs",
+    "setup:modelfiles": "node scripts/modelfiles/create.mjs"
   },
   "engines": {
     "node": ">=22.22.1"

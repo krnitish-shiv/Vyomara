@@ -15,6 +15,8 @@ import {
 } from '../../storage/ledger.ts';
 
 export { FINAL_TASK_STATES, LedgerStore, type LedgerEvent, type LedgerTask, type LedgerTaskState };
+export * from './budget.ts';
+export * from './progress.ts';
 
 /** The subset of a tool activity event the ledger records. */
 export interface LedgerToolActivity {
@@ -28,7 +30,20 @@ export interface LedgerToolActivity {
 export type LedgerOutcome =
   | { readonly kind: 'completed' }
   | { readonly kind: 'canceled' }
-  | { readonly kind: 'failed'; readonly code: string };
+  | { readonly kind: 'failed'; readonly code: string }
+  /**
+   * Stopped but resumable (state `input_required`, offered for "continue"):
+   * a budget or loop stop by the Resources governor, or the worker engine
+   * went down mid-task (fallback, spec §10.4).
+   */
+  | { readonly kind: 'paused'; readonly reason: string };
+
+/** Budget and progress numbers the Resources governor hands the ledger at the end. */
+export interface LedgerUsage {
+  readonly budget?: Readonly<Record<string, number>>;
+  readonly replans: number;
+  readonly stallCount: number;
+}
 
 export class TaskLedger {
   readonly taskId: string;
@@ -94,16 +109,21 @@ export class TaskLedger {
     });
   }
 
-  finish(outcome: LedgerOutcome): void {
+  finish(outcome: LedgerOutcome, usage?: LedgerUsage): void {
     if (this.#finished) return;
     this.#finished = true;
-    const state: LedgerTaskState = outcome.kind;
+    const state: LedgerTaskState = outcome.kind === 'paused' ? 'input_required' : outcome.kind;
     this.#write(() => {
       this.#store.setSpent(this.taskId, {
         toolCalls: this.#toolCalls,
         wallSeconds: Math.round((this.#now().getTime() - this.#startedAt) / 1000),
       });
+      if (usage) {
+        this.#store.setProgress(this.taskId, { replans: usage.replans, stallCount: usage.stallCount });
+        if (usage.budget) this.#store.setBudget(this.taskId, usage.budget);
+      }
       if (outcome.kind === 'failed') this.note('task.failed', { code: outcome.code });
+      if (outcome.kind === 'paused') this.note('task.paused', { reason: outcome.reason });
       this.#store.setState(this.taskId, state);
     });
     try { this.#store.close(); } catch { /* already closed */ }

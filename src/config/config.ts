@@ -10,6 +10,14 @@ export interface AppConfig {
   readonly ollamaNumCtx: number;
   /** Whether thinking-capable models should reason before answering. */
   readonly ollamaThink: boolean;
+  /**
+   * Spec §9.2 mode: absent or 'normal' = Voice + work (today's models), 'deep' =
+   * Deep work (the deep model, pinned 16k context, no talker; see engines/modes.ts).
+   * VYOM_MODE in the CLI; the desktop's owner switch in the Models panel.
+   */
+  readonly mode?: 'normal' | 'deep';
+  /** The Deep-work model (VYOM_DEEP_MODEL); default `vyom-deep`, made by pnpm setup:modelfiles (scripts/modelfiles/create.mjs). */
+  readonly deepModel: string;
   /** Small fast model for chit-chat (ADR-0034); undefined turns the talker off. */
   readonly talkerModel?: string;
   /** Optional SearXNG instance used by web_search (JSON format must be enabled). */
@@ -18,6 +26,8 @@ export interface AppConfig {
   readonly dataDirectory: string;
   readonly maxAgentIterations: number;
   readonly maxToolCalls: number;
+  /** Wall-clock budget of one interactive task, in seconds (spec §7.3: 10 min). VYOM_TASK_WALL_SECONDS. */
+  readonly taskWallSeconds: number;
   readonly requestTimeoutMs: number;
   readonly toolTimeoutMs: number;
   readonly maxInputChars: number;
@@ -111,6 +121,17 @@ export function validateOllamaModel(value: string): string {
 export const DEFAULT_OLLAMA_MODEL = 'qwen3:14b';
 
 export const DEFAULT_TALKER_MODEL = 'qwen3:4b-instruct-2507-q4_K_M';
+
+/** The Deep-work model: a Modelfile with a pinned context (scripts/modelfiles/vyom-deep.Modelfile). */
+export const DEFAULT_DEEP_MODEL = 'vyom-deep';
+
+/** VYOM_MODE: normal (default) or deep. */
+function modeSetting(raw: string | undefined): { mode?: 'deep' } {
+  const value = raw?.trim().toLowerCase() ?? '';
+  if (value === '' || value === 'normal') return {};
+  if (value === 'deep') return { mode: 'deep' };
+  throw new Error("VYOM_MODE must be 'normal' or 'deep'.");
+}
 
 /** VYOM_MEMORY_AUTOWRITE: off (default), on, or judge. */
 function memoryAutoWriteSetting(raw: string | undefined): { memoryAutoWrite?: 'rules' | 'judge' } {
@@ -255,11 +276,14 @@ export function loadConfig(env: Environment): AppConfig {
     ollamaNumCtx: boundedInteger(env, 'VYOM_OLLAMA_NUM_CTX', 32_768, 2_048, 262_144),
     ollamaThink: booleanSetting(env, 'VYOM_OLLAMA_THINK', false),
     ...talkerSetting(env.VYOM_TALKER_MODEL, usesOllama),
+    ...modeSetting(env.VYOM_MODE),
+    deepModel: validateOllamaModel(env.VYOM_DEEP_MODEL?.trim() || DEFAULT_DEEP_MODEL),
     searxngUrl: searxngUrl(env.VYOM_SEARXNG_URL),
     filesystemAllowedRoots: allowedRoots(env.VYOM_ALLOWED_ROOTS),
     dataDirectory: dataDirectory(env.VYOM_DATA_DIR),
     maxAgentIterations: boundedInteger(env, 'VYOM_MAX_AGENT_ITERATIONS', 40, 1, 200),
     maxToolCalls: boundedInteger(env, 'VYOM_MAX_TOOL_CALLS', 80, 0, 400),
+    taskWallSeconds: boundedInteger(env, 'VYOM_TASK_WALL_SECONDS', 600, 30, 86_400),
     requestTimeoutMs: boundedInteger(env, 'VYOM_REQUEST_TIMEOUT_MS', 300_000, 1_000, 1_800_000),
     toolTimeoutMs: boundedInteger(env, 'VYOM_TOOL_TIMEOUT_MS', 30_000, 50, 300_000),
     commandTimeoutMs: boundedInteger(env, 'VYOM_COMMAND_TIMEOUT_MS', 120_000, 1_000, 1_800_000),

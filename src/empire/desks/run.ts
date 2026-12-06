@@ -6,10 +6,15 @@
  */
 import { collectWork, runAgent, stripAppFooters, type AgentOptions, type WorkEvidence } from '../../agent/index.ts';
 import { Session } from '../../session/session.ts';
+import { ResourceGovernor, type GovernorNote } from '../governance/resources.ts';
+import { deskBudget } from '../ledger/budget.ts';
 import type { DeskCard } from './registry.ts';
 import { DESK_FINAL_REPORT_BRIEF, DESK_REPORT_BRIEF } from './report.ts';
 
-export type DeskRunOptions = Pick<AgentOptions, 'provider' | 'tools' | 'config' | 'logger' | 'persona' | 'character' | 'environment' | 'onToolActivity' | 'memory' | 'team'>;
+export type DeskRunOptions = Pick<AgentOptions, 'provider' | 'tools' | 'config' | 'logger' | 'persona' | 'character' | 'environment' | 'onToolActivity' | 'memory' | 'team'> & {
+  /** Ledger notes from the desk run's Resources governor (budget hits, loop stops). */
+  readonly budgetNote?: GovernorNote;
+};
 
 /**
  * `first` runs may ask another desk for help in their report; `final` runs
@@ -31,7 +36,13 @@ export async function runDesk(desk: DeskCard, task: string, signal: AbortSignal,
 /** `runDesk`, keeping the run's evidence (its session's tool calls and results). */
 export async function runDeskWork(desk: DeskCard, task: string, signal: AbortSignal, options: DeskRunOptions, kind: DeskRunKind = 'first'): Promise<DeskRunResult> {
   const session = new Session();
-  const config = { ...options.config, maxAgentIterations: Math.min(options.config.maxAgentIterations, 20), maxToolCalls: Math.min(options.config.maxToolCalls, 40) };
+  // Spec §7.3: 15 tool calls per desk run (a card's `budgets.toolCalls` may change it), loops stopped.
+  const budget = deskBudget(options.config.maxToolCalls, undefined, desk.budgets?.toolCalls);
+  const config = { ...options.config, maxAgentIterations: Math.min(options.config.maxAgentIterations, 20), maxToolCalls: budget.toolCalls };
+  const governor = new ResourceGovernor({
+    budget,
+    ...(options.budgetNote ? { note: (kind: string, payload: Readonly<Record<string, unknown>>) => options.budgetNote?.(kind, { desk: desk.id, ...payload }) } : {}),
+  });
   const report = await runAgent(`${desk.brief}\n\nTask: ${task}\n\n${kind === 'first' ? DESK_REPORT_BRIEF : DESK_FINAL_REPORT_BRIEF}`, signal, {
     provider: options.provider,
     tools: options.tools,
@@ -40,6 +51,7 @@ export async function runDeskWork(desk: DeskCard, task: string, signal: AbortSig
     logger: options.logger,
     allowedTools: new Set(desk.tools),
     helperRole: `${desk.name}, the ${desk.role} specialist`,
+    governor,
     ...(options.persona ? { persona: options.persona } : {}),
     ...(options.character ? { character: options.character } : {}),
     ...(options.team ? { team: options.team } : {}),

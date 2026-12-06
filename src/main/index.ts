@@ -14,6 +14,7 @@ import {
   primeModel,
   createTalkerProvider,
   runRequest,
+  withMode,
 } from '../app/application.ts';
 import type { RequestOptions, SavedModelSettings } from '../app/application.ts';
 import type { DesktopFileOperationProposal } from '../desktop/contracts.ts';
@@ -52,6 +53,8 @@ import { registerCloudHelperIpc } from './ipc/cloud-helper.ts';
 import { registerOnboardingIpc } from './ipc/onboarding.ts';
 import { registerFeedbackIpc } from './ipc/feedback.ts';
 import { OnboardingStore } from './services/onboarding.ts';
+import { registerWorkModeIpc } from './ipc/work-mode.ts';
+import { WorkModeService } from './services/work-mode.ts';
 import { cancelModelPull, registerModelIpc } from './ipc/models.ts';
 import { registerPipIpc } from './ipc/pip.ts';
 import { registerSpeakingIpc } from './ipc/speaking.ts';
@@ -86,6 +89,8 @@ const mcpAllowed = new Set<string>();
 const permissions = new PermissionsService(join(app.getPath('userData'), 'permissions.json'));
 /** The owner's cloud helper switch (ADR-0035), off by default; it decides for desktop requests. */
 const cloudHelper = new CloudHelperService(join(app.getPath('userData'), 'cloud.json'));
+/** The owner's work mode (spec §9.2): Voice + work or Deep work, saved in mode.json. */
+const workMode = new WorkModeService(join(app.getPath('userData'), 'mode.json'));
 const hearing = new Hearing({ dataFolder: app.getPath('userData'), mainWindow: () => mainWindow });
 const speaking = new Speaking({
   dataFolder: app.getPath('userData'),
@@ -184,7 +189,8 @@ function registerVoiceShortcut(): void {
 function desktopConfigFor(current: AppConfig): AppConfig {
   // The cloud helper follows the owner's switch, not the environment: off means no cloud call.
   // Priming and requests both come through here, so the roster stays the same until the switch flips.
-  return withCloudHelper({ ...current, filesystemAllowedRoots: ['/'] }, cloudHelper.enabled, cloudHelper.activeHelper());
+  // The work mode too (spec §9.2): requests, priming and warm-up apply it with withMode.
+  return withCloudHelper({ ...current, filesystemAllowedRoots: ['/'], mode: workMode.mode }, cloudHelper.enabled, cloudHelper.activeHelper());
 }
 
 /** Tools of a desktop chat request; priming must use the same ones, or the cached prompt does not match. */
@@ -228,10 +234,12 @@ function warmUpModel(current: AppConfig | undefined): void {
   activePrime = controller;
   const desktopConfig = desktopConfigFor(current);
   const refuse = (): never => { throw new Error('Priming never runs tools.'); };
+  // The mode's worker and talker (Deep work: the deep model, no talker).
+  const worker = withMode(desktopConfig);
   void new OllamaProvider({
-    baseUrl: current.ollamaBaseUrl,
-    model: current.ollamaModel,
-    numCtx: current.ollamaNumCtx,
+    baseUrl: worker.ollamaBaseUrl,
+    model: worker.ollamaModel,
+    numCtx: worker.ollamaNumCtx,
   }).warmUp(AbortSignal.any([controller.signal, AbortSignal.timeout(120_000)]))
     .then(() => controller.signal.aborted ? undefined : primeModel(desktopConfig, createDesktopLogger(), AbortSignal.any([controller.signal, AbortSignal.timeout(180_000)]), {
       persona: assistant.persona,
@@ -244,9 +252,9 @@ function warmUpModel(current: AppConfig | undefined): void {
       ),
     }))
     // The talker answers small talk (ADR-0034); load it too, so the first "hi" is not a cold start.
-    .then(() => controller.signal.aborted || current.talkerModel === undefined
+    .then(() => controller.signal.aborted || worker.talkerModel === undefined
       ? undefined
-      : createTalkerProvider(current, current.talkerModel).warmUp(AbortSignal.any([controller.signal, AbortSignal.timeout(60_000)])))
+      : createTalkerProvider(worker, worker.talkerModel).warmUp(AbortSignal.any([controller.signal, AbortSignal.timeout(60_000)])))
     .catch(() => undefined)
     .finally(() => { if (activePrime === controller) activePrime = undefined; });
 }
@@ -404,6 +412,7 @@ registerSessionIpc(mainContext);
 registerMemoryIpc(mainContext);
 registerPermissionIpc(mainContext, permissions);
 registerCloudHelperIpc(mainContext, cloudHelper, () => warmUpModel(config));
+registerWorkModeIpc(mainContext, workMode, () => assistant.persona, () => warmUpModel(config));
 registerModelIpc(mainContext, warmUpModel);
 registerPipIpc(mainContext, pip, showMainWindow);
 registerSpeakingIpc(mainContext, speaking);
@@ -492,6 +501,7 @@ app.whenReady().then(async () => {
       helper = undefined;
     }
     await cloudHelper.load(helper);
+    await workMode.load(loaded.mode ?? 'normal');
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Configuration is invalid.';
     dialog.showErrorBox('Vyomara configuration error', message);
@@ -550,9 +560,11 @@ app.on('will-quit', event => {
   if (!modelReleased && config?.provider === 'ollama') {
     modelReleased = true;
     event.preventDefault();
+    // The mode's models: in Deep work that is the deep model (and no talker).
+    const loaded = withMode(desktopConfigFor(config));
     // The talker too: otherwise it would stay loaded for hours after Vyomara quits.
-    const talker = config.talkerModel === undefined ? Promise.resolve() : createTalkerProvider(config, config.talkerModel).unload(AbortSignal.timeout(2_000));
-    void Promise.allSettled([ollamaProvider(config).unload(AbortSignal.timeout(2_000)), talker]).finally(() => app.quit());
+    const talker = loaded.talkerModel === undefined ? Promise.resolve() : createTalkerProvider(loaded, loaded.talkerModel).unload(AbortSignal.timeout(2_000));
+    void Promise.allSettled([ollamaProvider(loaded).unload(AbortSignal.timeout(2_000)), talker]).finally(() => app.quit());
     return;
   }
   globalShortcut.unregisterAll();
