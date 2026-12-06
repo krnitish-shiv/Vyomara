@@ -9,7 +9,8 @@ One folder per screen feature (docs/code-organisation.md §3.3, §5.3). Each hol
 - `composer/`: `Composer.tsx` (message box, dictation, send, pictures, Plan first, Incognito: this conversation writes no memory; the state lives in `App.tsx` and resets on a new or opened conversation) and `attachments.ts`.
 - `chat/`: `ChatMessage.tsx`, one conversation message (reply, pictures, Go ahead, Undo) and the `ChatMessage` type.
 - `approvals/`: `ApprovalCards.tsx`, file-change and action approval cards.
-- `panels/`: `ModelsPanel`, `PermissionsPanel` (grants, full control, the Cloud helper switch of ADR-0035), `MemoriesPanel` (forget, Export all, two-click Forget today) (become the Saltanat page and Yaad-khana).
+- `panels/`: `ModelsPanel`, `PermissionsPanel` (grants, full control, the Cloud helper switch of ADR-0035), (become the Saltanat page).
+- `memory/`: `YaadKhanaPanel.tsx` + `memory.css`, Yaad-khana: one tab per twin (what that twin can read, by the SQL access rule), groups Niji / About the twin / About you / About the other twin / the world / projects, a provenance line per item (heard by, when, how, kept from), Pin, Edit, Forget, Export all, two-click Forget today. `yaad-khana.ts` holds the pure grouping and provenance helpers.
 - `identity/`: `IdentityPanel.tsx` + CSS, the Pehchaan-patra editor (twin switch, card fields, Save, Reset to default, preview of the rendered card).
 - `pip/`: `PipView.tsx`, the Mini window.
 - `voice/`: `voice-capture`, `voice-dictation`, `speech-player` (microphone, dictation, playback).

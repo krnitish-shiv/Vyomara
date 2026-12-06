@@ -126,6 +126,15 @@ async function send(method, params = {}) {
   });
 }
 
+/** With VYOMARA_SMOKE_SHOTS=<dir>, saves a PNG of the window there (for looking at a screen by eye). */
+async function shot(name) {
+  const directory = process.env.VYOMARA_SMOKE_SHOTS;
+  if (!directory) return;
+  const { data } = await send('Page.captureScreenshot', { format: 'png' });
+  const { writeFileSync: write } = await import('node:fs');
+  write(join(directory, `${name}.png`), Buffer.from(data, 'base64'));
+}
+
 async function evaluate(expression) {
   const response = await send('Runtime.evaluate', {
     expression,
@@ -750,14 +759,42 @@ try {
   await waitFor(async () => (await evaluate(`document.querySelector('.unfinished-task') === null`)) || undefined, 'the banner to close');
   assert(true, 'dismissing the unfinished task removes the banner');
 
-  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Memories')).click()`);
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Yaad-khana')).click()`);
   const memoriesText = await waitFor(async () => {
     const text = await evaluate(`document.querySelector('#memories-panel')?.textContent ?? ''`);
     return text.includes('surprise gift') ? text : undefined;
-  }, 'the Memories panel');
-  assert(memoriesText.includes('Vyom’s private vault') && memoriesText.includes('kept from Vyomara'), 'Memories shows each twin’s private vault and who a memory is kept from');
+  }, 'Yaad-khana');
+  assert(
+    memoriesText.includes('Niji (private)') && memoriesText.includes('kept from Vyomara') && memoriesText.includes('heard by Vyom') && memoriesText.includes('you said'),
+    'Yaad-khana opens on Vyom’s tab with his private vault and each item’s provenance (who heard it, how, kept from whom)',
+  );
+  await evaluate(`document.querySelector('#memory-tab-vyomara').click()`);
+  const vyomaraTab = await waitFor(async () => {
+    const state = await evaluate(`({ selected: document.querySelector('#memory-tab-vyomara')?.getAttribute('aria-selected'), text: document.querySelector('#memory-tabpanel')?.textContent ?? '' })`);
+    return state.selected === 'true' ? state : undefined;
+  }, 'Vyomara’s tab');
+  assert(!vyomaraTab.text.includes('surprise gift'), 'Vyomara’s tab does not show what is kept from her');
+  await evaluate(`document.querySelector('#memory-tab-vyom').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#memory-tabpanel')?.textContent ?? ''`)).includes('surprise gift') || undefined, 'Vyom’s tab again');
+  await evaluate(`document.querySelector('#memories-panel button[aria-label^="Pin:"]').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#memories-panel .memory-pinned button[aria-pressed="true"]') !== null`)) || undefined, 'the pinned memory');
+  assert(true, 'Pin marks a memory as pinned');
+  await evaluate(`document.querySelector('#memories-panel button[aria-label^="Edit:"]').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#memories-panel .memory-edit input') !== null`)) || undefined, 'the memory editor');
+  await evaluate(`(() => {
+    const input = document.querySelector('#memories-panel .memory-edit input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'The user is planning a surprise gift and a cake for Vyomara.');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  await evaluate(`document.querySelector('#memories-panel .memory-edit button[type="submit"]').click()`);
+  const editedText = await waitFor(async () => {
+    const text = await evaluate(`document.querySelector('#memory-tabpanel')?.textContent ?? ''`);
+    return text.includes('and a cake') ? text : undefined;
+  }, 'the edited memory');
+  await shot('yaad-khana');
+  assert(editedText.includes('you edited') && editedText.includes('kept from Vyomara'), 'Edit saves the new wording, marks it as edited by you, and keeps it private');
   const memoryActions = await evaluate(`[...document.querySelectorAll('#memories-panel .memory-actions button')].map(button => button.textContent)`);
-  assert(memoryActions.includes('Export all') && memoryActions.includes('Forget today'), 'Memories offers Export all and Forget today');
+  assert(memoryActions.includes('Export all') && memoryActions.includes('Forget today'), 'Yaad-khana offers Export all and Forget today');
   await evaluate(`[...document.querySelectorAll('#memories-panel .memory-actions button')].find(button => button.textContent === 'Forget today').click()`);
   const forgetConfirm = await waitFor(async () => {
     const text = await evaluate(`document.querySelector('#memories-panel .memory-actions')?.textContent ?? ''`);

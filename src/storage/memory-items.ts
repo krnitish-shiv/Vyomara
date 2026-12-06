@@ -249,6 +249,22 @@ export class MemoryItemStore {
     this.#db.prepare('UPDATE memory_item SET user_pinned = ? WHERE id = ?').run(pinned ? 1 : 0, id);
   }
 
+  /**
+   * The owner rewrites an item's text in the memory viewer. The source becomes
+   * `user_edited`; the old wording (text_raw) is dropped so search finds only the new one.
+   * Returns the updated item, or undefined when it does not exist or was forgotten.
+   */
+  edit(id: string, text: string): MemoryItem | undefined {
+    const result = this.#db.prepare(`UPDATE memory_item SET text = ?, text_raw = NULL, source = 'user_edited'
+      WHERE id = ? AND deleted_at IS NULL`).run(text, id);
+    if (Number(result.changes) === 0) return undefined;
+    this.#db.prepare('DELETE FROM memory_fts WHERE id = ?').run(id);
+    const item = this.get(id)!;
+    this.#db.prepare('INSERT INTO memory_fts (id, text, keywords, text_raw) VALUES (?, ?, ?, ?)')
+      .run(id, item.text, item.keywords ?? '', '');
+    return item;
+  }
+
   setHidden(id: string, hidden: boolean): void {
     this.#db.prepare('UPDATE memory_item SET user_hidden = ? WHERE id = ?').run(hidden ? 1 : 0, id);
   }

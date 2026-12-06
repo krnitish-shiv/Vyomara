@@ -327,6 +327,9 @@ export interface VyomaraDesktopApi {
   /** What the assistant remembers across conversations. */
   listMemories(): Promise<readonly DesktopMemory[]>;
   forgetMemory(id: string): Promise<readonly DesktopMemory[]>;
+  /** The owner rewrites a memory's wording (secrets refused, same size limit as remembering). */
+  editMemory(id: string, text: string): Promise<readonly DesktopMemory[]>;
+  pinMemory(id: string, pinned: boolean): Promise<readonly DesktopMemory[]>;
   /** Forgets everything learned since local midnight (cascades like forget). */
   forgetMemoriesToday(): Promise<readonly DesktopMemory[]>;
   /** Saves every memory item of both twins to a new JSON file the owner chooses; never overwrites. */
@@ -411,4 +414,14 @@ export interface DesktopMemory {
   readonly vault?: 'vyom' | 'vyomara';
   /** Twins this memory is kept from ("Vyom ko mat batana"). */
   readonly keptFrom?: readonly ('vyom' | 'vyomara')[];
+  /** Who it is about: the owner, one twin, or the world. */
+  readonly subject: 'user' | 'vyom' | 'vyomara' | 'world';
+  /** Which twin(s) heard it (provenance). */
+  readonly heardBy: readonly ('vyom' | 'vyomara')[];
+  /** How it was learned: "user_said", "twin_observed", "inferred", "user_edited", … */
+  readonly source: string;
+  /** The owner pinned it: always kept, shown first. */
+  readonly pinned: boolean;
+  /** The twins who can read it (by the SQL access rule). */
+  readonly visibleTo: readonly ('vyom' | 'vyomara')[];
 }

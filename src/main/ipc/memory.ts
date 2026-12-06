@@ -8,11 +8,15 @@ import { dialog, ipcMain, type SaveDialogOptions } from 'electron';
 import { exportToSelectedFile } from '../../desktop/session-export.ts';
 import { importLegacyMemories } from '../../empire/memory/twin-memory.ts';
 import { MemoryItemStore } from '../../storage/memory-items.ts';
+import { looksSecret, MAX_MEMORY_CHARS } from '../../storage/memory-store.ts';
 import { requireConfig, type MainContext } from '../context.ts';
 import { publicErrorMessage } from '../errors.ts';
 
 /** Upper bound on exported items; the file says when it was reached. */
 const MAX_EXPORT_ITEMS = 50_000;
+
+/** Items shown in Yaad-khana, newest first. */
+const MAX_LISTED = 2_000;
 
 /** Local midnight today, as an ISO time (items store `learned_at` in UTC ISO). */
 function startOfToday(now = new Date()): string {
@@ -30,14 +34,25 @@ export function registerMemoryIpc(context: MainContext): void {
       store.close();
     }
   };
-  const list = (store: MemoryItemStore) => store.all().map(item => ({
+  const list = (store: MemoryItemStore) => {
+    // Who can read each item comes from the SQL access rule itself, not a copy of it.
+    const seenBy = (twin: 'vyom' | 'vyomara') => new Set(store.visibleTo(twin, MAX_LISTED).map(item => item.id));
+    const byVyom = seenBy('vyom');
+    const byVyomara = seenBy('vyomara');
+    return store.all(MAX_LISTED).map(item => ({
     id: item.id,
     text: item.text,
     ...(item.project ? { project: item.project } : {}),
     createdAt: item.learnedAt,
     ...(item.visibility === 'private' && item.owner !== 'shared' ? { vault: item.owner } : {}),
     ...(item.secretFrom && item.secretFrom.length > 0 ? { keptFrom: item.secretFrom } : {}),
-  }));
+    subject: item.subject,
+    heardBy: item.heardBy,
+    source: item.source,
+    pinned: item.pinned,
+    visibleTo: [...(byVyom.has(item.id) ? ['vyom' as const] : []), ...(byVyomara.has(item.id) ? ['vyomara' as const] : [])],
+    }));
+  };
 
   ipcMain.handle('vyomara:memories-list', event => {
     if (event.sender !== context.mainWindow()?.webContents) throw new Error('Memory request is invalid.');
@@ -81,6 +96,30 @@ export function registerMemoryIpc(context: MainContext): void {
       }
       throw new Error(publicErrorMessage(error));
     }
+  });
+
+  ipcMain.handle('vyomara:memory-edit', (event, input: unknown) => {
+    if (event.sender !== context.mainWindow()?.webContents) throw new Error('Memory request is invalid.');
+    const { id, text } = (typeof input === 'object' && input !== null ? input : {}) as { id?: unknown; text?: unknown };
+    if (typeof id !== 'string' || typeof text !== 'string') throw new Error('Choose a memory to edit.');
+    const clean = text.replace(/\s+/gu, ' ').trim();
+    if (clean === '') throw new Error('A memory cannot be empty. Use Forget to remove it.');
+    if (clean.length > MAX_MEMORY_CHARS) throw new Error(`Keep a memory under ${MAX_MEMORY_CHARS} characters.`);
+    if (looksSecret(clean)) throw new Error('Passwords, keys, and tokens are never remembered.');
+    return withStore(store => {
+      if (!store.edit(id, clean)) throw new Error('That memory is gone. Reopen Yaad-khana to see what is kept.');
+      return list(store);
+    });
+  });
+
+  ipcMain.handle('vyomara:memory-pin', (event, input: unknown) => {
+    if (event.sender !== context.mainWindow()?.webContents) throw new Error('Memory request is invalid.');
+    const { id, pinned } = (typeof input === 'object' && input !== null ? input : {}) as { id?: unknown; pinned?: unknown };
+    if (typeof id !== 'string' || typeof pinned !== 'boolean') throw new Error('Choose a memory to pin.');
+    return withStore(store => {
+      store.setPinned(id, pinned);
+      return list(store);
+    });
   });
 
   ipcMain.handle('vyomara:memory-forget', (event, input: unknown) => {

@@ -143,7 +143,7 @@ export function SideNav(props: {
           aria-expanded={props.memoriesOpen}
           aria-controls={props.memoriesOpen ? 'memories-panel' : undefined}
         >
-          <span aria-hidden="true">✦</span> <span className="side-nav-text">Memories</span>
+          <span aria-hidden="true">✦</span> <span className="side-nav-text">Yaad-khana</span>
         </button>
         <button
           ref={props.identityTriggerRef}

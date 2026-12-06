@@ -216,6 +216,12 @@ const api: VyomaraDesktopApi = {
   forgetMemory(id: string) {
     return ipcRenderer.invoke('vyomara:memory-forget', id);
   },
+  editMemory(id: string, text: string) {
+    return ipcRenderer.invoke('vyomara:memory-edit', { id, text });
+  },
+  pinMemory(id: string, pinned: boolean) {
+    return ipcRenderer.invoke('vyomara:memory-pin', { id, pinned });
+  },
   forgetMemoriesToday() {
     return ipcRenderer.invoke('vyomara:memories-forget-today');
   },

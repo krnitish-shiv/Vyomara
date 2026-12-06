@@ -23,7 +23,7 @@ import { readImage, MAX_ATTACHMENTS, type Attachment } from '../features/compose
 import { activityLabel } from '../features/activity/activity.ts';
 import { ActionApprovalCard, FileOperationCard } from '../features/approvals/ApprovalCards.tsx';
 import { BrandMark, ThinkingMark, VoiceOrb } from './brand.tsx';
-import { MemoriesPanel } from '../features/panels/MemoriesPanel.tsx';
+import { YaadKhanaPanel } from '../features/memory/YaadKhanaPanel.tsx';
 import { IdentityPanel } from '../features/identity/IdentityPanel.tsx';
 import { ModelsPanel } from '../features/panels/ModelsPanel.tsx';
 import { PermissionsPanel } from '../features/panels/PermissionsPanel.tsx';
@@ -1608,8 +1608,8 @@ export function App() {
             onClose={() => { setIdentityOpen(false); identityTrigger.current?.focus(); }}
           />
         ) : memoriesOpen ? (
-          <MemoriesPanel
-            assistantName={assistantName}
+          <YaadKhanaPanel
+            initialTwin={persona}
             headingRef={memoriesHeading}
             onClose={() => { setMemoriesOpen(false); memoriesTrigger.current?.focus(); }}
           />
