@@ -877,9 +877,9 @@ try {
     return text.includes('Ollama') ? text : undefined;
   }, 'the Saltanat page');
   assert(
-    saltanat.includes('Engines') && saltanat.includes('held by models') && saltanat.includes('Proactive messages') && saltanat.includes('Today: 0 of 3') && saltanat.includes('Mode:') && saltanat.includes('Cloud helper is off') &&
+    saltanat.includes('Engines') && saltanat.includes('held by models') && saltanat.includes('Proactive messages') && saltanat.includes('Today: 0 of 3') && saltanat.includes('Voices') && saltanat.includes('Mode:') && saltanat.includes('Cloud helper is off') &&
       await evaluate(`document.activeElement?.textContent === 'Saltanat'`),
-    'Saltanat shows Ollama health, the mode, the memory bar, proactive messages (0 of 3 today), settings and privacy, focus on its heading',
+    'Saltanat shows Ollama health, the mode, the memory bar, voices, proactive messages (0 of 3 today), settings and privacy, focus on its heading',
   );
   await shot('saltanat');
   await evaluate(`[...document.querySelectorAll('#saltanat-panel .saltanat-link')].find(button => button.textContent.startsWith('Pehchaan')).click()`);

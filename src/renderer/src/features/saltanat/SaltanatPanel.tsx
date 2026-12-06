@@ -29,6 +29,8 @@ export function SaltanatPanel({
   const [mode, setMode] = useState<DesktopWorkMode>();
   const [cloud, setCloud] = useState<DesktopCloudHelper>();
   const [proactive, setProactive] = useState<DesktopProactive>();
+  const [voices, setVoices] = useState<readonly { readonly twin: string; readonly engine: string; readonly speaker: string }[]>();
+  const [voiceReady, setVoiceReady] = useState<boolean>();
   const [error, setError] = useState<string>();
 
   async function refresh(): Promise<void> {
@@ -40,6 +42,9 @@ export function SaltanatPanel({
       window.vyomara.getProactive().catch(() => undefined),
     ]);
     setProactive(reach);
+    const cards = await Promise.all((['vyom', 'vyomara'] as const).map(twin => window.vyomara.getIdentity(twin).then(view => ({ twin: view.card.name, ...view.card.voice })).catch(() => undefined)));
+    setVoices(cards.filter((card): card is NonNullable<typeof card> => card !== undefined));
+    setVoiceReady(await window.vyomara.getSpeechSetupStatus().then(status => status.modelReady && status.runtimeAvailable).catch(() => undefined));
     if (!status) setError('Engine status could not be read.');
     setEngines(status);
     setMode(work);
@@ -138,6 +143,23 @@ export function SaltanatPanel({
           </label>
         </section>
 
+        {voices && voices.length > 0 && (
+          <section className="saltanat-section" aria-labelledby="saltanat-voices">
+            <p id="saltanat-voices" className="history-review-title">Voices</p>
+            <ul className="saltanat-loaded">
+              {voices.map(voice => (
+                <li key={voice.twin}>
+                  <span>{voice.twin}</span>
+                  <small>{voice.speaker} · {voice.engine}</small>
+                </li>
+              ))}
+            </ul>
+            <small className="saltanat-note">
+              {voiceReady === undefined ? '' : voiceReady ? 'Offline listening is ready.' : 'Offline listening is not set up yet: press the orb to download the voice model.'} Voices are part of each twin's card (Pehchaan).
+            </small>
+          </section>
+        )}
+
         {proactive && (
           <section className="saltanat-section" aria-labelledby="saltanat-proactive">
             <p id="saltanat-proactive" className="history-review-title">Proactive messages</p>
@@ -157,6 +179,18 @@ export function SaltanatPanel({
                 onChange={event => void window.vyomara.setProactive({ calendar: event.target.checked }).then(setProactive).catch(() => undefined)}
               />
               <span>Calendar heads-up 5–30 minutes before an event (reads your Calendar)</span>
+            </label>
+            <label className="saltanat-switch">
+              <span>At most</span>
+              <select
+                value={proactive.cap}
+                disabled={!proactive.enabled}
+                aria-label="Proactive messages a day"
+                onChange={event => void window.vyomara.setProactive({ cap: Number(event.target.value) }).then(setProactive).catch(() => undefined)}
+              >
+                {[1, 2, 3, 4, 5].map(cap => <option key={cap} value={cap}>{cap}</option>)}
+              </select>
+              <span>a day</span>
             </label>
             <small className="saltanat-note">Today: {proactive.sentToday} of {proactive.cap}</small>
           </section>

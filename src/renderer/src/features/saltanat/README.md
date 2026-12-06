@@ -10,4 +10,4 @@ Saltanat page (code-organisation §5.3, padaav 0, grows each padaav): one place 
 
 Main side: `main/services/engine-status.ts` (`engineStatus`, `breakerLabel`: breaker ids become plain labels, no URLs) via `main/ipc/engines.ts` (`vyomara:engines-status`); breakers listed by `engines/breaker.ts` `breakerStates()`.
 
-Later: voices, proactivity caps (padaav 3), and the Models and Permissions panels folded in as sections.
+Also: **Voices** (each twin's voice from its card, and whether offline listening is ready) and **Proactive messages** (on/off, at most 1–5 a day, calendar heads-up, today's count). Later: the Models and Permissions panels folded in as sections.
