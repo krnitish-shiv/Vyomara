@@ -1,5 +1,6 @@
 /** IPC for speaking: say a line, stop, wait for the live reply, and playback results from the window. */
 import { ipcMain } from 'electron';
+import { PERSONAS } from '../../core/persona.ts';
 import type { MainContext } from '../context.ts';
 import { publicErrorMessage } from '../errors.ts';
 import type { Speaking } from '../services/speaking.ts';
@@ -13,10 +14,10 @@ export function registerSpeakingIpc(context: MainContext, speaking: Speaking): v
     speaking.audioDone(id, status === 'failed' ? 'failed' : status === 'cancelled' ? 'cancelled' : 'completed');
   });
 
-  ipcMain.handle('vyomara:speech-speak', async (_event, input: unknown) => {
+  ipcMain.handle('vyomara:speech-speak', async (_event, input: unknown, twin: unknown) => {
     // The renderer stops recording while the twin speaks, so the reply is not heard as a command.
     try {
-      return await speaking.say(input);
+      return await speaking.say(input, twin === 'vyom' || twin === 'vyomara' ? PERSONAS[twin].gender : undefined);
     } catch (error) {
       throw new Error(publicErrorMessage(error));
     }

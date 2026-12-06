@@ -47,6 +47,8 @@ import { registerAssistantIpc } from './ipc/assistant.ts';
 import { registerIdentityIpc } from './ipc/identity.ts';
 import { registerPermissionIpc } from './ipc/permissions.ts';
 import { registerCloudHelperIpc } from './ipc/cloud-helper.ts';
+import { registerOnboardingIpc } from './ipc/onboarding.ts';
+import { OnboardingStore } from './services/onboarding.ts';
 import { cancelModelPull, registerModelIpc } from './ipc/models.ts';
 import { registerPipIpc } from './ipc/pip.ts';
 import { registerSpeakingIpc } from './ipc/speaking.ts';
@@ -401,6 +403,7 @@ registerCloudHelperIpc(mainContext, cloudHelper, () => warmUpModel(config));
 registerModelIpc(mainContext, warmUpModel);
 registerPipIpc(mainContext, pip, showMainWindow);
 registerSpeakingIpc(mainContext, speaking);
+registerOnboardingIpc(mainContext, new OnboardingStore(join(app.getPath('userData'), 'onboarding.json')));
 registerHearingIpc(mainContext, hearing, speaking);
 registerApprovalIpc(mainContext, {
   fileApproval: () => activeFileOperationApproval,

@@ -75,10 +75,11 @@ export class Speaking {
   }
 
   /** Says one line now (after whoever is speaking), noting it for the echo guard. */
-  async say(text: unknown): Promise<unknown> {
+  /** Says one line in the active twin's voice, or in `gender`'s voice when given (onboarding: both twins speak). */
+  async say(text: unknown, gender: 'male' | 'female' = this.#deps.gender()): Promise<unknown> {
     if (typeof text === 'string') this.echo.noteSpoken(text);
     try {
-      return await this.inTurn(() => this.runner.speak(text, this.#deps.gender()));
+      return await this.inTurn(() => this.runner.speak(text, gender));
     } finally {
       this.echo.noteEnded();
     }

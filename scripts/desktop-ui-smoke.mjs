@@ -209,6 +209,37 @@ try {
     voiceCapabilities.speechSetup.listeningEnabled === false,
     'startup does not enable microphone capture without a saved user preference',
   );
+  // First run: the twins introduce themselves (who, that they are AI, privacy, mic test).
+  const intro = await waitFor(async () => (await evaluate(`document.querySelector('.onboarding')?.textContent ?? ''`)) || undefined, 'the first-run introduction');
+  assert(
+    intro.includes('STEP 1 OF 4') && intro.includes('Main Vyom hoon') && intro.includes('AI twins') &&
+      await evaluate(`document.activeElement?.id === 'onboarding-title'`),
+    'a fresh install opens with both twins introducing themselves, focus on the heading',
+  );
+  // Voice is best effort in the smoke; turn it off so the steps do not wait on speech.
+  await evaluate(`[...document.querySelectorAll('.onboarding button')].find(button => button.textContent === 'Voice on').click()`);
+  const nextStep = async expected => {
+    await evaluate(`[...document.querySelectorAll('.onboarding button')].find(button => button.textContent === 'Next').click()`);
+    return waitFor(async () => {
+      const text = await evaluate(`document.querySelector('.onboarding')?.textContent ?? ''`);
+      return text.includes(expected) ? text : undefined;
+    }, expected);
+  };
+  const aiStep = await nextStep('STEP 2 OF 4');
+  const privacyStep = await nextStep('STEP 3 OF 4');
+  const micStep = await nextStep('STEP 4 OF 4');
+  assert(
+    aiStep.includes('Hum AI hain, insaan nahi') && privacyStep.includes('isi Mac par') && privacyStep.includes('Cloud helper tab tak band hai'),
+    'the introduction says plainly that the twins are AI and that data stays on the Mac',
+  );
+  assert(
+    micStep.includes('Test the microphone') && await evaluate(`document.querySelector('.onboarding [role="meter"]') !== null`),
+    'the last step offers a microphone test with a level meter',
+  );
+  await shot('onboarding');
+  await evaluate(`[...document.querySelectorAll('.onboarding button')].find(button => button.textContent === 'Shuru karein').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('.onboarding') === null`)) || undefined, 'the introduction to close');
+  assert(await evaluate('window.vyomara.getOnboardingDone()'), 'finishing the introduction is remembered, so it shows only once');
   assert(
     await evaluate(`Boolean(document.querySelector('nav[aria-label="Main navigation"]') &&
       document.querySelector('aside[aria-label="Task activity"]') &&

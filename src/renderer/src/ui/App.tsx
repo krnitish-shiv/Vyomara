@@ -26,6 +26,7 @@ import { BrandMark, ThinkingMark, VoiceOrb } from './brand.tsx';
 import { YaadKhanaPanel } from '../features/memory/YaadKhanaPanel.tsx';
 import { TwinStage } from '../features/twin-stage/TwinStage.tsx';
 import { CommandPalette } from '../features/palette/CommandPalette.tsx';
+import { Onboarding } from '../features/onboarding/Onboarding.tsx';
 import type { PaletteCommand } from '../features/palette/palette.ts';
 import { activityOf, litTwin } from '../features/twin-stage/stage-state.ts';
 import { IdentityPanel } from '../features/identity/IdentityPanel.tsx';
@@ -178,6 +179,11 @@ export function App() {
   /** Narrow windows show the activity panel as a drawer. */
   const [activityOpen, setActivityOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  /** The first-run introduction: shown until finished or skipped once (onboarding.json in user data). */
+  const [onboardingOpen, setOnboardingOpen] = useState<boolean>();
+  useEffect(() => {
+    window.vyomara.getOnboardingDone().then(done => setOnboardingOpen(!done)).catch(() => undefined);
+  }, []);
 
   // ⌘K / Ctrl+K opens the command palette from anywhere in the window.
   useEffect(() => {
@@ -985,7 +991,8 @@ export function App() {
   }
 
   greetOnLaunch.current = id => {
-    if (greeted.current || messages.length > 0 || speakingRef.current) return;
+    // On the first run the twins introduce themselves in the onboarding instead (and until that is known, stay quiet).
+    if (greeted.current || messages.length > 0 || speakingRef.current || onboardingOpen !== false) return;
     greeted.current = true;
     void speakGreeting(id);
   };
@@ -1280,6 +1287,7 @@ export function App() {
     { id: 'open-history', group: 'Open', label: 'History', keywords: 'itihaas conversations sessions', run: () => { if (!historyOpen) void toggleHistory(); } },
     { id: 'open-activity', group: 'Open', label: 'Tasks & Activity', keywords: 'bahi-khata ledger tasks', run: () => setActivityOpen(true) },
     { id: 'open-models', group: 'Open', label: 'Models', keywords: 'ollama model engine', run: () => { if (!modelsOpen) void toggleModels(); } },
+    { id: 'introduction', group: 'Open', label: 'Introduction', keywords: 'onboarding first run welcome mic test parichay', run: () => setOnboardingOpen(true) },
     { id: 'open-permissions', group: 'Open', label: 'Permissions', keywords: 'full control cloud helper badal access', run: () => { if (!permissionsOpen) togglePermissions(); } },
   ];
 
@@ -1726,6 +1734,15 @@ export function App() {
         </>
         )}
       </div>
+      {onboardingOpen && (
+        <Onboarding
+          onFinish={() => {
+            setOnboardingOpen(false);
+            void window.vyomara.finishOnboarding().catch(() => undefined);
+            requestAnimationFrame(() => promptInput.current?.focus());
+          }}
+        />
+      )}
       {paletteOpen && <CommandPalette commands={paletteCommands} load={loadPaletteItems} onClose={() => setPaletteOpen(false)} />}
     </main>
   );

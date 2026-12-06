@@ -165,8 +165,14 @@ const api: VyomaraDesktopApi = {
     ipcRenderer.on('vyomara:speech-recognition-event', handler);
     return () => ipcRenderer.removeListener('vyomara:speech-recognition-event', handler);
   },
-  speakText(text: string) {
-    return ipcRenderer.invoke('vyomara:speech-speak', text);
+  getOnboardingDone() {
+    return ipcRenderer.invoke('vyomara:onboarding-get');
+  },
+  finishOnboarding() {
+    return ipcRenderer.invoke('vyomara:onboarding-finish');
+  },
+  speakText(text: string, twin?: PersonaId) {
+    return ipcRenderer.invoke('vyomara:speech-speak', text, twin);
   },
   stopSpeaking() {
     return ipcRenderer.invoke('vyomara:speech-stop');

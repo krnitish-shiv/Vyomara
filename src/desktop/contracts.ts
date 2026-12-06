@@ -307,7 +307,11 @@ export interface VyomaraDesktopApi {
   /** Transcribe one recorded phrase (16 kHz mono WAV) with the local model. */
   transcribeSpeech(wav: Uint8Array): Promise<string>;
   onSpeechRecognition(listener: (event: DesktopSpeechRecognitionEvent) => void): () => void;
-  speakText(text: string): Promise<DesktopSpeechResult>;
+  /** Says a line in the active twin's voice, or in `twin`'s voice (onboarding introduces both). */
+  speakText(text: string, twin?: PersonaId): Promise<DesktopSpeechResult>;
+  /** Whether the first-run introduction was finished (or skipped). */
+  getOnboardingDone(): Promise<boolean>;
+  finishOnboarding(): Promise<void>;
   stopSpeaking(): Promise<boolean>;
   /** The live spoken reply started or finished playing. */
   onLiveSpeech(listener: (event: DesktopLiveSpeechEvent) => void): () => void;
