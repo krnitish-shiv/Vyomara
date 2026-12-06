@@ -184,3 +184,24 @@ test('a leaking talker draft never streams and is not stored; the worker answers
   assert.ok(!history.some(message => /Goa/u.test(message.content)));
   assert.equal(history.filter(message => message.role === 'user').length, 1);
 });
+
+test('when the door switches to the other twin, the reply is vetted for the twin who answers', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'vyomara-request-door-leak-'));
+  const chats: ChatBody[] = [];
+  const { server, url } = await fakeOllama([LEAK], chats);
+  t.after(() => {
+    server.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  addSecret(root);
+  const config = loadConfig({ VYOM_DATA_DIR: root, VYOM_OLLAMA_BASE_URL: url, VYOM_OLLAMA_MODEL: 'fake-worker:14b' });
+  const streamed: string[] = [];
+  // The conversation is with Vyom (who may know the plan), but the owner calls Vyomara by name.
+  const result = await runRequest('Vyomara, main is mahine kya plan kar raha hoon?', AbortSignal.timeout(20_000), config, createLogger(() => {}), {
+    persona: 'vyom',
+    onText: text => streamed.push(text),
+  });
+  assert.equal(result.answeredBy, 'vyomara');
+  assert.equal(result.response, 'Yeh baat main abhi share nahi kar sakti.');
+  assert.doesNotMatch(streamed.join(''), /Goa/u);
+});

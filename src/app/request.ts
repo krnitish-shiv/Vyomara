@@ -202,8 +202,7 @@ export async function runRequest(
       return report;
     };
 
-    const twin = options.persona ?? DEFAULT_PERSONA;
-    // Spec §4.2 check before speak. Loaded once; nothing forbidden (the common case) means no vetting, no buffering.
+    // Spec §4.2 check before speak, for the twin who answers (`twin`, after the door). Loaded once; nothing forbidden (the common case) means no vetting, no buffering.
     const forbidden = twinMemory.store.forbiddenFor(twin);
     const refusedItems = new Set<string>();
     let refusals = 0;
