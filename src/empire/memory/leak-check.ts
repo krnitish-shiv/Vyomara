@@ -12,10 +12,12 @@
  * similarity: pass another `LeakMatcher` (it may be async) to `findLeaks` /
  * `checkReply`, or combine it with `overlapMatcher`.
  *
- * Not done yet (follow-ups): the spec's "regenerate once, then deflect" (the
- * agent loop is layer 3 and cannot call this; today the first hit deflects),
- * and streaming (text and spoken clauses reach the owner before this runs; the
- * desktop replaces the text and stops the rest of the speech on a hit).
+ * Check before speak: `app/request.ts` loads `forbiddenFor` once per request
+ * and hands `leakingItems` to the agent as `vetText`, which holds streamed text
+ * to clause boundaries and forwards a clause only when the draft so far is
+ * clean. A refused draft is dropped and regenerated once; a second refusal
+ * ends with `leakDeflection`. `checkReply` on the finished reply stays as the
+ * backstop (a leak only the whole reply shows, or a secret added mid-request).
  */
 import { personaFor } from '../../core/persona.ts';
 import type { MemoryItem, MemoryItemStore, TwinId } from '../../storage/memory-items.ts';
@@ -70,7 +72,7 @@ function shingles(tokens: readonly string[]): Set<string> {
 }
 
 /** Spec §4.2 string match: a shared 4-word shingle, or enough shared content words. */
-export const overlapMatcher: LeakMatcher = (draft, secret) => {
+function overlap(draft: string, secret: string): boolean {
   const draftTokens = leakTokens(draft);
   const secretTokens = leakTokens(secret);
   const draftShingles = shingles(draftTokens);
@@ -81,7 +83,17 @@ export const overlapMatcher: LeakMatcher = (draft, secret) => {
   let shared = 0;
   for (const word of secretWords) if (draftWords.has(word)) shared += 1;
   return shared >= Math.min(3, secretWords.size);
-};
+}
+
+/** Spec §4.2 string match as a `LeakMatcher`. */
+export const overlapMatcher: LeakMatcher = overlap;
+
+/** Synchronous `findLeaks` with the string matcher, for vetting each streamed clause without delay. */
+export function leakingItems(draft: string, forbidden: readonly MemoryItem[]): readonly MemoryItem[] {
+  if (draft.trim() === '') return [];
+  return forbidden.filter(item =>
+    [item.text, ...(item.textRaw ? [item.textRaw] : [])].some(text => overlap(draft, text)));
+}
 
 /** Items among `forbidden` that `draft` reveals (their text or the owner's raw words). */
 export async function findLeaks(

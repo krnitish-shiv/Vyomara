@@ -39,7 +39,8 @@ await new Promise((resolveClose, rejectClose) => {
   ledger.prepare('INSERT INTO task (id, twin, request, created_at, state) VALUES (?, ?, ?, ?, ?)')
     .run('7d1f0c52-3a0e-4f7e-9a51-2f4f3c6a9b10', 'vyom', 'Fix the failing cart test', '2026-01-01T00:00:00.000Z', 'working');
   ledger.close();
-  // A secret in Vyomara's vault, kept from Vyom, so the Memories panel shows vaults.
+  // A secret in Vyom's vault, kept from Vyomara, so the Memories panel shows vaults. Vyom (the
+  // default twin) may know it, so his chats stream unvetted below (spec §4.2 check before speak).
   const memory = new DatabaseSync(join(temporaryRoot, 'app-data', 'memory.db'));
   memory.exec(`CREATE TABLE IF NOT EXISTS memory_item (
     id TEXT PRIMARY KEY, kind TEXT NOT NULL, owner TEXT NOT NULL, subject TEXT NOT NULL, visibility TEXT NOT NULL,
@@ -50,7 +51,7 @@ await new Promise((resolveClose, rejectClose) => {
     user_pinned INTEGER NOT NULL DEFAULT 0, user_hidden INTEGER NOT NULL DEFAULT 0, deleted_at TEXT);
     CREATE TABLE IF NOT EXISTS memory_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);`);
   memory.prepare(`INSERT INTO memory_item (id, kind, owner, subject, visibility, heard_by, source, secret_from, text, importance, learned_at)
-    VALUES ('m1', 'fact', 'vyomara', 'user', 'private', '["vyomara"]', 'user_said', '["vyom"]', 'The user is planning a surprise gift for Vyom.', 7, '2026-11-01T00:00:00.000Z')`).run();
+    VALUES ('m1', 'fact', 'vyom', 'user', 'private', '["vyom"]', 'user_said', '["vyomara"]', 'The user is planning a surprise gift for Vyomara.', 7, '2026-11-01T00:00:00.000Z')`).run();
   memory.close();
 }
 
@@ -754,7 +755,7 @@ try {
     const text = await evaluate(`document.querySelector('#memories-panel')?.textContent ?? ''`);
     return text.includes('surprise gift') ? text : undefined;
   }, 'the Memories panel');
-  assert(memoriesText.includes('Vyomara’s private vault') && memoriesText.includes('kept from Vyom'), 'Memories shows each twin’s private vault and who a memory is kept from');
+  assert(memoriesText.includes('Vyom’s private vault') && memoriesText.includes('kept from Vyomara'), 'Memories shows each twin’s private vault and who a memory is kept from');
   const memoryActions = await evaluate(`[...document.querySelectorAll('#memories-panel .memory-actions button')].map(button => button.textContent)`);
   assert(memoryActions.includes('Export all') && memoryActions.includes('Forget today'), 'Memories offers Export all and Forget today');
   await evaluate(`[...document.querySelectorAll('#memories-panel .memory-actions button')].find(button => button.textContent === 'Forget today').click()`);

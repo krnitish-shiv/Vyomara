@@ -8,7 +8,7 @@ import { deskFor, deskRoster, runCloudDesk, runDesk, runDeskWork, runWithHelp } 
 import { forbiddenForBoth, ownerNamesFrom } from '../empire/governance/privacy.ts';
 import { outcomeFor } from '../empire/ledger/index.ts';
 import { Session } from '../session/session.ts';
-import { checkReply, findLeaks, leakDeflection } from '../empire/memory/leak-check.ts';
+import { checkReply, findLeaks, leakDeflection, leakingItems } from '../empire/memory/leak-check.ts';
 import { openTwinMemory } from '../empire/memory/twin-memory.ts';
 import { identityReminderFor, loadIdentity, renderIdentity } from '../empire/twins/index.ts';
 import { ActiveTwins, decideTwin } from '../empire/door/index.ts';
@@ -42,10 +42,11 @@ export interface RequestOptions {
   readonly sessionId?: string;
   readonly onText?: (text: string) => void;
   /**
-   * The streamed reply was replaced after it streamed (spec §4.2: the output
-   * leak check blocked it). `text` is what the twin says instead; the caller
-   * must stop speaking the streamed clauses and show/say `text`. The returned
-   * `response` is `text` too.
+   * The reply is not what streamed (spec §4.2): a draft was refused before it
+   * was spoken and the answer was regenerated or deflected, or the backstop
+   * check blocked a finished reply. `onText` stopped at the refusal and only
+   * ever carried vetted clauses; the caller must stop speaking what is queued
+   * and show/say `text`. The returned `response` is `text` too.
    */
   readonly onReplyReplaced?: (text: string) => void;
   readonly onToolActivity?: (activity: ToolActivity) => void;
@@ -201,11 +202,31 @@ export async function runRequest(
       return report;
     };
 
+    const twin = options.persona ?? DEFAULT_PERSONA;
+    // Spec §4.2 check before speak. Loaded once; nothing forbidden (the common case) means no vetting, no buffering.
+    const forbidden = twinMemory.store.forbiddenFor(twin);
+    const refusedItems = new Set<string>();
+    let refusals = 0;
+    const vetText = forbidden.length === 0 ? undefined : (draft: string): boolean => {
+      const hits = leakingItems(draft, forbidden);
+      if (hits.length === 0) return true;
+      refusals += 1;
+      for (const item of hits) refusedItems.add(item.id);
+      return false;
+    };
+    // After a refusal nothing more streams in this request: the final answer comes through onReplyReplaced.
+    const callerOnText = options.onText;
+    const onText = callerOnText && vetText
+      ? (text: string): void => { if (refusals === 0) callerOnText(text); }
+      : callerOnText;
+    let talkerRefusals = 0;
+
     const historyStart = session.messages().length;
     let response: string | undefined;
     let requestError: unknown;
     try {
-      response = await tryTalker(prompt, signal, config, session, options);
+      response = await tryTalker(prompt, signal, config, session, { ...options, ...(onText ? { onText } : {}) }, vetText);
+      talkerRefusals = refusals;
       if (response !== undefined) ledger?.note('route.talker', { model: config.talkerModel });
     } catch (error) {
       requestError = error;
@@ -217,7 +238,8 @@ export async function runRequest(
         config,
         session,
         logger: taskLogger,
-        ...(options.onText ? { onText: options.onText } : {}),
+        ...(onText ? { onText } : {}),
+        ...(vetText ? { vetText, vetFallback: leakDeflection(twin) } : {}),
         ...(options.onToolActivity ? { onToolActivity: options.onToolActivity } : {}),
         ...(options.onPlan ? { onPlan: options.onPlan } : {}),
         ...(options.voice ? { voice: true } : {}),
@@ -235,23 +257,28 @@ export async function runRequest(
     } catch (error) {
       requestError = error;
     }
-    // Spec §4.2 output leak check, after the reply is drafted and before it is returned.
+    // Spec §4.2 backstop, on the finished reply: a leak only the whole reply shows, or a secret added mid-request.
     if (response !== undefined && requestError === undefined) try {
       const check = await checkReply(twinMemory.store, twin, response);
+      // The worker's draft and its one regeneration were both refused: the agent ended with the deflection.
+      const deflected = refusals - talkerRefusals >= 2;
       if (check.leaked) {
         response = leakDeflection(twin);
         // The history keeps the deflection, never the leak: every assistant text of this turn that leaks is replaced.
         const messages = session.messages();
-        const forbidden = twinMemory.store.forbiddenFor(twin);
+        const current = twinMemory.store.forbiddenFor(twin);
         for (let index = historyStart; index < messages.length; index += 1) {
           const message = messages[index]!;
           if (message.role !== 'assistant') continue;
           const last = index === messages.length - 1;
-          if (last || (await findLeaks(message.content, forbidden)).length > 0) {
+          if (last || (await findLeaks(message.content, current)).length > 0) {
             session.replaceAssistantContent(index, message.kind === 'tool-call' ? '' : response);
           }
         }
-        ledger?.note('privacy.leak_blocked', { twin, items: check.itemIds.length });
+        ledger?.note('privacy.leak_blocked', { twin, items: new Set([...refusedItems, ...check.itemIds]).size });
+        options.onReplyReplaced?.(response);
+      } else if (refusals > 0) {
+        ledger?.note(deflected ? 'privacy.leak_blocked' : 'privacy.leak_regenerated', { twin, items: refusedItems.size });
         options.onReplyReplaced?.(response);
       }
     } catch (error) {

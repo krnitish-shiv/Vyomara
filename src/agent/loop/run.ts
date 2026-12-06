@@ -5,6 +5,7 @@ import { expandSlashCommand } from '../project-extras.ts';
 import { detectEnvironment, spokenRequestNote } from '../prompt/system-prompt.ts';
 import { OperationStoppedError, runBounded } from '../../core/text/bounded.ts';
 import { LinkAliases } from '../../core/text/link-alias.ts';
+import { VettedStream } from '../../core/text/vetted-stream.ts';
 import { urlsIn, verifyLinks } from '../../core/text/link-check.ts';
 import { ProviderError, type ProviderResponse } from '../../engines/llm/index.ts';
 import { TaskRun } from '../../tasks/task-run.ts';
@@ -24,6 +25,7 @@ import { asksForBrowser, asksForCurrentInfo, BROWSER_TOOLS, claimsNoWebAccess, D
 import { announcesNextStep, isUnfinishedPlan, PLAN_MODE_BLOCKED, PLAN_MODE_NOTE, UNFINISHED_PLAN_NUDGE, WEB_TOOLS } from '../nudges/plan.ts';
 import { isSmallTalk, missingLookup, SMALL_TALK_REFUSAL } from '../nudges/small-talk.ts';
 import { asksToRemember, REMEMBER_NUDGE } from '../nudges/memory.ts';
+import { DEFAULT_VET_FALLBACK, LEAK_REGENERATE_NUDGE } from '../nudges/privacy.ts';
 
 export async function runAgent(
   prompt: string,
@@ -94,6 +96,10 @@ async function runAgentTask(
   const canEdit = modelTools.some(tool => tool.id === 'edit_file' || tool.id === 'write_file');
   let streamedSomething = false;
   const onText = options.onText;
+  // Check before speak: a refused draft is asked again once; after any refusal nothing more streams.
+  const vetText = options.vetText;
+  let vetRetried = false;
+  let streamingStopped = false;
 
   const finish = (text: string, iterations: number, needsAttention = false): string => {
     // Small models often ignore the system prompt and pretend to have read files;
@@ -159,43 +165,64 @@ async function runAgentTask(
     // only if it is kept.
     const holdThisStep = toolCalls === 0 && expectsToolFirst;
     heldText = '';
+    const forward = (text: string): void => {
+      if (onText === undefined) return;
+      if (firstChunk && streamedSomething) onText('\n\n');
+      firstChunk = false;
+      streamedSomething = true;
+      onText(links.expand(text));
+    };
+    // A refused clause stops this response at once instead of letting the model finish it.
+    const vetAbort = new AbortController();
+    const vetted = onText && vetText && !holdThisStep && !streamingStopped
+      ? new VettedStream(forward, vetText, { onVeto: () => vetAbort.abort() })
+      : undefined;
     const iterationText = onText === undefined
       ? undefined
       : (text: string): void => {
+        if (streamingStopped) return;
         if (holdThisStep) {
           heldText += text;
           return;
         }
-        if (firstChunk && streamedSomething) onText('\n\n');
-        firstChunk = false;
-        streamedSomething = true;
-        onText(links.expand(text));
+        if (vetted) vetted.push(text);
+        else forward(text);
       };
 
     let raw: unknown;
+    let refused = false;
     try {
       raw = await runBounded(
-        providerSignal => options.provider.complete(messages, providerSignal, toolsForTurn, iterationText, system),
+        providerSignal => options.provider.complete(
+          messages,
+          vetted ? AbortSignal.any([providerSignal, vetAbort.signal]) : providerSignal,
+          toolsForTurn,
+          iterationText,
+          system,
+        ),
         config.requestTimeoutMs,
         signal,
       );
     } catch (error) {
-      if (error instanceof OperationStoppedError) {
+      if (vetted?.vetoed && !signal.aborted) {
+        refused = true;
+      } else if (error instanceof OperationStoppedError) {
         if (error.reason === 'cancelled') throw new AgentError('Operation cancelled.', 'cancelled');
         if (actions.length > 0 || toolCalls > 0) {
           return finish('The model took too long to respond, so I stopped here. The work done so far is listed below.', iteration, true);
         }
         throw new AgentError('The model took too long to respond. Try again, or choose a smaller/faster model.', 'timeout');
-      }
-      if (error instanceof ProviderError && error.code === 'malformed-response' && malformedRetries < 2) {
+      } else if (error instanceof ProviderError && error.code === 'malformed-response' && malformedRetries < 2) {
         malformedRetries += 1;
         continue;
+      } else {
+        throw error;
       }
-      throw error;
     }
+    if (vetted && !(await vetted.flush())) refused = true;
 
-    let response: ProviderResponse;
-    try {
+    let response: ProviderResponse | undefined;
+    if (!refused) try {
       response = parseProviderResponse(raw, config.maxResponseChars);
     } catch (error) {
       if (malformedRetries < 2) {
@@ -203,6 +230,17 @@ async function runAgentTask(
         continue;
       }
       throw error;
+    }
+    // The whole final text too: a non-streaming provider, held text, or a leak no clause showed alone.
+    if (!refused && vetText && response?.kind === 'final' && !(await vetsClean(vetText, response.text))) refused = true;
+    if (refused || response === undefined) {
+      // The draft is dropped, never stored; the nudge travels with the next call only.
+      streamingStopped = true;
+      heldText = '';
+      if (vetRetried) return finish(options.vetFallback ?? DEFAULT_VET_FALLBACK, iteration);
+      vetRetried = true;
+      pendingNudge = LEAK_REGENERATE_NUDGE;
+      continue;
     }
 
     if (response.kind === 'final') {
@@ -246,8 +284,8 @@ async function runAgentTask(
           : CONTINUE_NUDGE;
         continue;
       }
-      // A held reply was kept after all: show and speak it now.
-      if (heldText !== '' && onText) {
+      // A held reply was kept after all (and passed vetText above): show and speak it now.
+      if (heldText !== '' && onText && !streamingStopped) {
         if (streamedSomething) onText('\n\n');
         streamedSomething = true;
         onText(links.expand(heldText));
@@ -413,4 +451,13 @@ async function runAgentTask(
     config.maxAgentIterations,
     true,
   );
+}
+
+/** A vetter that throws refuses (fail closed). */
+async function vetsClean(vet: (text: string) => boolean | Promise<boolean>, text: string): Promise<boolean> {
+  try {
+    return await vet(text);
+  } catch {
+    return false;
+  }
 }

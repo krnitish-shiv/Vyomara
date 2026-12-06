@@ -327,8 +327,9 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
             live.queue.enqueue(clause);
           }
         },
-        // The leak check replaced a reply that already streamed: stop saying it
-        // (clauses already spoken cannot be unsaid) and say the deflection.
+        // onText carries only clauses the leak check vetted (spec §4.2). After a
+        // refusal the answer was regenerated or deflected, or the backstop
+        // blocked the finished reply: drop what is queued and say `text`.
         // The renderer swaps the streamed text for `result.response` at the end.
         onReplyReplaced: text => {
           if (!live) return;

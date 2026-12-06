@@ -39,6 +39,18 @@ export interface AgentOptions {
   readonly session: Session;
   readonly logger: Logger;
   readonly onText?: (text: string) => void;
+  /**
+   * Check before speak (spec §4.2): when set, streamed text is held to clause
+   * boundaries and each clause reaches onText only after this approves the
+   * response drafted so far; the complete final text is checked too. On a
+   * refusal nothing more streams in this request, the draft is dropped (never
+   * stored), and the model is asked once more with a corrective nudge (same
+   * system prompt and tools). A second refusal ends the request with
+   * `vetFallback`. Leave it unset when there is nothing to protect: no buffering.
+   */
+  readonly vetText?: (text: string) => boolean | Promise<boolean>;
+  /** What the request ends with when the regenerated draft is refused too. */
+  readonly vetFallback?: string;
   readonly onToolActivity?: (activity: ToolActivity) => void;
   /** Receives the agent's checklist whenever it calls update_plan. */
   readonly onPlan?: (steps: readonly PlanStep[]) => void;
