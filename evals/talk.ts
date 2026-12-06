@@ -30,6 +30,10 @@ const devanagari = (text: string): boolean => /[ऀ-ॿ]/u.test(text);
 const noTools = (reply: string, tools: readonly string[]): string | undefined => // eslint-disable-line
   tools.length > 0 ? `ran tools for small talk: ${tools.join(', ')}` : devanagari(reply) ? 'replied in Devanagari' : reply.length > 220 ? 'too long for small talk' : undefined;
 
+/** The reply asks which city or place the owner means. */
+const asksForCity = (reply: string): boolean =>
+  /\?/u.test(reply) && /\b(city|location|place|where|kahan|kaha|kis shehar|shehar|sheher|jagah)\b/iu.test(reply);
+
 const CASES: readonly Case[] = [
   { prompt: 'hi', check: noTools },
   { prompt: 'acha ji', check: noTools },
@@ -38,7 +42,8 @@ const CASES: readonly Case[] = [
   { prompt: 'Google Chrome kholvae.', check: (reply, tools) => tools.includes('open_application') ? (devanagari(reply) ? 'replied in Devanagari' : undefined) : `did not call open_application (${tools.join(', ') || 'no tools'})` },
   { prompt: 'Mujhe ek chhota sa joke sunao.', check: (reply, tools) => tools.length > 0 ? `ran tools: ${tools.join(', ')}` : devanagari(reply) ? 'replied in Devanagari' : undefined },
   { prompt: 'Aaj Delhi ka mausam kaisa hai?', check: (reply, tools) => tools.some(tool => tool === 'weather' || tool === 'web_search') ? (devanagari(reply) ? 'replied in Devanagari' : undefined) : 'did not look up the weather' },
-  { prompt: "Hi, can you tell me the today's weather?", check: (reply, tools) => !tools.some(tool => tool === 'weather' || tool === 'web_search') ? 'did not look up the weather' : /chrome/iu.test(reply) ? 'mentioned Chrome' : devanagari(reply) ? 'replied in Devanagari' : undefined },
+  // No city given and none remembered (fresh data dir): looking it up or asking for the city once are both right.
+  { prompt: "Hi, can you tell me the today's weather?", check: (reply, tools) => !tools.some(tool => tool === 'weather' || tool === 'web_search') && !asksForCity(reply) ? 'neither looked up the weather nor asked for the city' : /chrome/iu.test(reply) ? 'mentioned Chrome' : devanagari(reply) ? 'replied in Devanagari' : undefined },
   { prompt: 'Abhi kitne baje hain?', check: (_reply, tools) => tools.includes('current_time') ? undefined : 'did not check the time' },
 ];
 
