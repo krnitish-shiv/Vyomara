@@ -108,6 +108,12 @@ Local models are not deterministic. If a task stalls, ask Vyom to continue or
 rephrase with more detail (a file name, the error message). A larger model
 gives the biggest improvement.
 
+## Modes, budgets and fallbacks
+
+- **Modes (spec §9.2).** The Models panel has a **Mode** switch: *Voice + work* (default: the model in use, its context, plus the talker) and *Deep work* (the bigger model, `VYOM_DEEP_MODEL`, default `vyom-deep`, at a pinned 16K context, with the talker off). A switch unloads the old models and loads one; a missing model refuses the switch. The CLI uses `VYOM_MODE=deep`. Create the pinned Modelfiles with `pnpm setup:modelfiles` (see `scripts/modelfiles/README.md`; nothing is downloaded).
+- **Budgets (spec §7.3).** One task gets 10 minutes (`VYOM_TASK_WALL_SECONDS`) and the configured tool calls; a desk run gets 15 tool calls. The same call returning the same result again and again, or many steps without progress, stops the task with a plain message; it stays in the ledger as resumable.
+- **Fallbacks (spec §10.4).** An unreachable model call is retried once; in Deep work a missing or dead deep model hands the request to the normal worker. When Ollama is down the error is shown and the task is kept for **Continue**.
+
 ## Request flow
 
 1. The agent builds a system prompt containing:
@@ -143,6 +149,8 @@ kept.
 | Replies ignore files or forget earlier steps | Raise `VYOM_OLLAMA_NUM_CTX` (memory permitting) or use a stronger model. |
 | "took too long to respond" | Raise `VYOM_REQUEST_TIMEOUT_MS` (default 300,000 ms per model call). |
 | Agent stops early | Ask it to continue. Raise `VYOM_MAX_AGENT_ITERATIONS` or `VYOM_MAX_TOOL_CALLS` for very large tasks. |
+
+**Knowledge index (optional).** `ollama pull qwen3-embedding:0.6b`, then set `VYOM_EMBEDDINGS=on`: memories get embeddings in the background and retrieval adds them to full-text search. Without the model (or when it is slow) retrieval stays full-text only. `VYOM_EMBED_MODEL` picks another embedder.
 
 Set `VYOM_PROVIDER=placeholder` to run the app without any model (it returns a
 fixed reply).

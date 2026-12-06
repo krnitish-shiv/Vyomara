@@ -4,26 +4,26 @@ import test, { type TestContext } from 'node:test';
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { runAgent } from '../src/agent/agent.ts';
-import type { ToolActivity } from '../src/agent/agent.ts';
+import { runAgent } from '../src/agent/index.ts';
+import type { ToolActivity } from '../src/agent/index.ts';
 import { fitMessagesToBudget } from '../src/agent/context.ts';
-import { buildSystemPrompt, buildTurnContext, carriesProjectInstructions, gitSummary } from '../src/agent/system-prompt.ts';
-import { parsePlan } from '../src/tools/plan-tool.ts';
-import type { PlanStep } from '../src/tools/plan-tool.ts';
-import type { AgentEnvironment } from '../src/agent/system-prompt.ts';
+import { buildSystemPrompt, buildTurnContext, carriesProjectInstructions, gitSummary } from '../src/agent/prompt/system-prompt.ts';
+import { parsePlan } from '../src/tools/agent/plan.ts';
+import type { PlanStep } from '../src/tools/agent/plan.ts';
+import type { AgentEnvironment } from '../src/agent/prompt/system-prompt.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
 import { ActionApprovalManager } from '../src/desktop/action-approval.ts';
 import type { DesktopActionProposal } from '../src/desktop/contracts.ts';
 import { FileOperationApprovalManager } from '../src/desktop/file-operation-approval.ts';
-import { OllamaProvider } from '../src/providers/provider.ts';
-import type { ModelProvider } from '../src/providers/provider.ts';
+import { OllamaProvider } from '../src/engines/llm/index.ts';
+import type { ModelProvider } from '../src/engines/llm/index.ts';
 import { Session } from '../src/session/session.ts';
 import type { SessionMessage } from '../src/session/session.ts';
-import { diffHunks, diffStats, formatUnifiedDiff } from '../src/shared/diff.ts';
-import { ApprovalMemory } from '../src/tools/action-tools.ts';
-import type { ActionApprovalPort, ApprovalDecision, CommandRunnerPort, LauncherPort } from '../src/tools/action-tools.ts';
-import { ShellCommandRunner } from '../src/tools/command-runner.ts';
+import { diffHunks, diffStats, formatUnifiedDiff } from '../src/core/text/diff.ts';
+import { ApprovalMemory } from '../src/tools/actions/index.ts';
+import type { ActionApprovalPort, ApprovalDecision, CommandRunnerPort, LauncherPort } from '../src/tools/actions/index.ts';
+import { ShellCommandRunner } from '../src/connectors/shell/runner.ts';
 import { createDefaultToolRegistry } from '../src/tools/default-tools.ts';
 import { ToolExecutionError, ToolExecutor } from '../src/tools/executor.ts';
 import { PolicyGateway } from '../src/tools/policy.ts';
@@ -376,7 +376,7 @@ test('system prompt describes the environment and only the capabilities that exi
     { ...environment, activeProject: shop, activeProjectGit: 'branch main, 2 changed files', projectInstructions: [{ file: 'AGENTS.md', text: 'Run pnpm check.' }] },
     { includeInstructions: true, readOnly: true },
   );
-  assert.match(context, /^\[Context from the app, not from the user\]\n- Today: 2026-11-06 \(Friday\)\n/);
+  assert.match(context, /^\[Context from the app, not from the user\]\n- You are Vyom \(male[^\n]*Your twin is Vyomara\.\n- Today: 2026-11-06 \(Friday\)\n/);
   assert.match(context, /Project this conversation is working in: \/Users\/tester\/Projects\/shop \(git: branch main, 2 changed files\)/);
   assert.match(context, /asked for no changes/);
   assert.match(context, /# Project instructions \(\/Users\/tester\/Projects\/shop\)[\s\S]*## AGENTS\.md\nRun pnpm check\./);
@@ -547,7 +547,7 @@ test('a final answer that only announces the next step is nudged to continue', a
 });
 
 test('next-step detection ignores genuine final answers', async () => {
-  const { announcesNextStep } = await import('../src/agent/agent.ts');
+  const { announcesNextStep } = await import('../src/agent/index.ts');
   assert.equal(announcesNextStep("I'll search for test files next."), true);
   assert.equal(announcesNextStep('Ab main src folder check karta hoon.'), true);
   assert.equal(announcesNextStep('Fixed the bug in cart.js. All tests pass.'), false);
@@ -555,7 +555,7 @@ test('next-step detection ignores genuine final answers', async () => {
 });
 
 test('next-step detection handles file names and commands in the announcement', async () => {
-  const { announcesNextStep } = await import('../src/agent/agent.ts');
+  const { announcesNextStep } = await import('../src/agent/index.ts');
   assert.equal(announcesNextStep('I will now run the test using the command: `node test/cart.test.js`.'), true);
 });
 
@@ -610,7 +610,7 @@ test('invalid calls to action tools are not listed as verified actions', async t
 });
 
 test('activity labels shorten long paths', async () => {
-  const { shortPath } = await import('../src/agent/agent.ts');
+  const { shortPath } = await import('../src/agent/index.ts');
   assert.equal(shortPath('/tmp/a.ts'), '/tmp/a.ts');
   assert.equal(
     shortPath('/private/tmp/some-very-long-scratch-directory-name-0123456789/project/src/cart.js'),
@@ -808,7 +808,7 @@ test('standing grants skip approval for apps and browsers, persist through the c
 });
 
 test('grant IDs round-trip and reject malformed values', async () => {
-  const { grantId, parseGrantId } = await import('../src/tools/action-tools.ts');
+  const { grantId, parseGrantId } = await import('../src/tools/actions/index.ts');
   for (const id of ['app:Visual Studio Code', 'browser:default browser', 'host:react.dev']) {
     const grant = parseGrantId(id);
     assert.ok(grant);
@@ -820,7 +820,7 @@ test('grant IDs round-trip and reject malformed values', async () => {
 });
 
 test('app footers are never taken from the model and are hidden from history', async t => {
-  const { stripAppFooters } = await import('../src/agent/agent.ts');
+  const { stripAppFooters } = await import('../src/agent/index.ts');
   assert.equal(stripAppFooters('Opened Chrome.\n\n---\n**Verified actions**\n- ✅ Opened Google Chrome'), 'Opened Chrome.');
   assert.equal(stripAppFooters('Hi\n\n---\n⚠️ **Chat-only model:** it cannot …'), 'Hi');
   assert.equal(stripAppFooters('No footer here.'), 'No footer here.');
@@ -881,7 +881,7 @@ test('control_application: standing app grants cover window actions, but quittin
 });
 
 test('project discovery lists projects nested inside grouping folders', async t => {
-  const { discoverProjectFolders } = await import('../src/agent/system-prompt.ts');
+  const { discoverProjectFolders } = await import('../src/agent/prompt/system-prompt.ts');
   const home = await realpath(await mkdtemp(join(tmpdir(), 'vyomara-home-')));
   t.after(() => rm(home, { recursive: true, force: true }));
   await mkdir(join(home, 'Projects', 'openSpace', 'KeylessRN'), { recursive: true });
@@ -894,21 +894,24 @@ test('project discovery lists projects nested inside grouping folders', async t 
 });
 
 test('the system prompt names the chosen assistant and its grammatical gender', async () => {
-  const { buildSystemPrompt } = await import('../src/agent/system-prompt.ts');
+  const { buildSystemPrompt } = await import('../src/agent/prompt/system-prompt.ts');
   const environment = { date: '2026-11-06', osRelease: 'test', home: '/Users/test', projectFolders: [] } as unknown as Parameters<typeof buildSystemPrompt>[0];
-  const { spokenRequestNote } = await import('../src/agent/system-prompt.ts');
-  const female = buildSystemPrompt(environment, [], { persona: 'vyomara' });
-  assert.match(female, /You are Vyomara, the female AI assistant/);
+  const { spokenRequestNote } = await import('../src/agent/prompt/system-prompt.ts');
+  const { buildTurnContext } = await import('../src/agent/prompt/system-prompt.ts');
+  // Both twins share one system prompt (it stays cached when the user switches); the turn says who speaks.
+  assert.equal(buildSystemPrompt(environment, [], { persona: 'vyomara' }), buildSystemPrompt(environment, [], { persona: 'vyom' }));
+  const female = buildTurnContext(environment, { persona: 'vyomara' });
+  assert.match(female, /You are Vyomara \(female/);
   assert.match(female, /main kar rahi hoon/);
-  assert.doesNotMatch(spokenRequestNote('vyomara'), /your voice can only read Roman letters/);
-  const male = buildSystemPrompt(environment, []);
-  assert.match(male, /You are Vyom, the male AI assistant/);
+  assert.match(spokenRequestNote('vyomara'), /Never write Devanagari/);
+  const male = buildTurnContext(environment);
+  assert.match(male, /You are Vyom \(male/);
   assert.match(male, /main kar raha hoon/);
-  assert.match(spokenRequestNote(), /your voice can only read Roman letters/);
+  assert.match(spokenRequestNote(), /Never write Devanagari/);
 });
 
 test('the active project comes from the user\'s message, and its agent notes are loaded', async t => {
-  const { activeProjectFromSession, readProjectInstructions } = await import('../src/agent/system-prompt.ts');
+  const { activeProjectFromSession, readProjectInstructions } = await import('../src/agent/prompt/system-prompt.ts');
   const home = await realpath(await mkdtemp(join(tmpdir(), 'vyomara-home-')));
   t.after(() => rm(home, { recursive: true, force: true }));
   const shop = join(home, 'Projects', 'shop');
@@ -923,14 +926,14 @@ test('the active project comes from the user\'s message, and its agent notes are
 });
 
 test('a reply that is only an open checklist counts as unfinished work', async () => {
-  const { isUnfinishedPlan } = await import('../src/agent/agent.ts');
+  const { isUnfinishedPlan } = await import('../src/agent/index.ts');
   assert.equal(isUnfinishedPlan("- [> ] Test failed.\n- [ ] Check cartTotal.\n- [ ] Fix it.\n- [ ] Run the tests."), true);
   assert.equal(isUnfinishedPlan('Fixed `src/cart.js:5`: cartTotal now multiplies by quantity. Tests pass.'), false);
   assert.equal(isUnfinishedPlan('Done.\n- [x] Fixed the bug\n- [x] Ran the tests'), false);
 });
 
 test('requests that forbid changes are recognised in English and Hinglish', async () => {
-  const { forbidsChanges } = await import('../src/agent/agent.ts');
+  const { forbidsChanges } = await import('../src/agent/index.ts');
   for (const prompt of ["Is there a bug in cartTotal? Just tell me, don't change anything.", 'do not edit the files, explain the error', 'cart.js mein bug hai kya? kuch mat badlo', 'sirf batao kya galat hai', 'fix mat karo, bas samjhao']) {
     assert.equal(forbidsChanges(prompt), true, prompt);
   }
@@ -940,14 +943,14 @@ test('requests that forbid changes are recognised in English and Hinglish', asyn
 });
 
 test('announcing a change ("Now, I will add …") counts as stopping early', async () => {
-  const { announcesNextStep } = await import('../src/agent/agent.ts');
+  const { announcesNextStep } = await import('../src/agent/index.ts');
   assert.equal(announcesNextStep('I have identified the relevant files. Now, I will add the `formatPrice(cents)` function to `src/cart.js` and export it.'), true);
   assert.equal(announcesNextStep("Next, I'll create the test file."), true);
   assert.equal(announcesNextStep('Added formatPrice and its test; all tests pass.'), false);
 });
 
 test('the browser is offered only when the user asks to open, show, or use it', async () => {
-  const { asksForBrowser } = await import('../src/agent/agent.ts');
+  const { asksForBrowser } = await import('../src/agent/index.ts');
   for (const prompt of ['youtube kholo', 'Chrome mein trending songs dekho', 'jo khula hai wo padho', 'neeche scroll karo', 'open github.com', 'show me the React docs', 'gaana chalao', 'react native docs google karo', 'google pe dekho best laptop', 'search for the Vite docs']) {
     assert.equal(asksForBrowser(prompt), true, prompt);
   }
@@ -957,7 +960,7 @@ test('the browser is offered only when the user asks to open, show, or use it', 
 });
 
 test('a reply that says it cannot reach the internet is recognised', async () => {
-  const { claimsNoWebAccess } = await import('../src/agent/agent.ts');
+  const { claimsNoWebAccess } = await import('../src/agent/index.ts');
   for (const text of [
     "I'm sorry, but I'm not able to access real-time data or the YouTube platform to check the current trending Bhojpuri songs.",
     "I can't browse the internet.",
@@ -969,12 +972,12 @@ test('a reply that says it cannot reach the internet is recognised', async () =>
 });
 
 test('"I cannot access your browser tabs" counts as giving up on the web', async () => {
-  const { claimsNoWebAccess } = await import('../src/agent/agent.ts');
+  const { claimsNoWebAccess } = await import('../src/agent/index.ts');
   assert.equal(claimsNoWebAccess('I cannot directly access or check the content of your browser tabs or pages.'), true);
 });
 
 test('priming reads exactly the system prompt and tools of a new chat, typed or spoken', async t => {
-  const { primeAgent } = await import('../src/agent/agent.ts');
+  const { primeAgent } = await import('../src/agent/index.ts');
   const h = await harness(t);
   const primed: { system: string; tools: string }[] = [];
   const asked: { system: string; tools: string; last: string }[] = [];

@@ -3,7 +3,7 @@ import { constants as fsConstants } from 'node:fs';
 import { lstat, mkdir, open, rename, unlink } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import type { AppConfig } from '../config/config.ts';
-import { OperationStoppedError } from '../shared/bounded.ts';
+import { OperationStoppedError } from '../core/text/bounded.ts';
 import { ToolFailure } from '../tools/contracts.ts';
 import type {
   DesktopFileOperationProposal,
@@ -11,9 +11,9 @@ import type {
   FileOperationRequest,
   FileOperationResult,
 } from './contracts.ts';
-import { resolveSafeFilesystemPath } from '../tools/filesystem-tools.ts';
+import { resolveSafeFilesystemPath } from '../tools/filesystem/index.ts';
 import { sha256, type JournalEntry } from './change-journal.ts';
-import { replaceText } from '../shared/text-replace.ts';
+import { replaceText } from '../core/text/text-replace.ts';
 
 interface FileSnapshot {
   readonly path: string;
@@ -249,6 +249,11 @@ export class FileOperationApprovalManager implements FileOperationApprovalPort {
         ));
       }
     });
+  }
+
+  /** Full control: apply edits and new files without a review card (deletions still ask). */
+  approveEditsAutomatically(): void {
+    this.#approveEdits = true;
   }
 
   async approve(id: string, confirmation?: string): Promise<void> {

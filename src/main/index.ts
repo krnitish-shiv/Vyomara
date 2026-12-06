@@ -1,88 +1,133 @@
 import { existsSync } from 'node:fs';
-import { ChromeBrowser } from '../desktop/chrome-browser.ts';
-import { MacSystemControl } from '../desktop/mac-system-control.ts';
-import { MemoryStore } from '../storage/memory-store.ts';
-import { canShowDiff, VSCodeDiffPreview } from '../desktop/vscode-diff.ts';
+import { ChromeBrowser } from '../connectors/chrome.ts';
+import { MacSystemControl } from '../connectors/mac/system-control.ts';
+import { MacMail } from '../connectors/mac/mail.ts';
+import { MacPlanner } from '../connectors/mac/planner.ts';
+import { ExclusiveImageJobs, MfluxImageEngine } from '../engines/image.ts';
+import { canShowDiff, VSCodeDiffPreview } from '../connectors/vscode/diff.ts';
 import { ChangeJournal } from '../desktop/change-journal.ts';
-import { DEFAULT_PERSONA, isPersonaId, personaFor, type PersonaId } from '../shared/persona.ts';
-import { app, BrowserWindow, dialog, globalShortcut, ipcMain, screen, session, shell, systemPreferences } from 'electron';
-import type { SaveDialogOptions } from 'electron';
+import { personaFor } from '../core/persona.ts';
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Notification, session, shell } from 'electron';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { spawnSync } from 'node:child_process';
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { AgentError } from '../agent/agent.ts';
 import {
-  deleteDesktopSession,
-  exportDesktopSession,
-  readDesktopSession,
-  readDesktopSessions,
   readModelSettings,
-  saveModelSettings,
   withSavedModelSettings,
   primeModel,
+  createTalkerProvider,
   runRequest,
-  saveSelectedModel,
+  withMode,
 } from '../app/application.ts';
 import type { RequestOptions, SavedModelSettings } from '../app/application.ts';
-import type { DesktopFileOperationProposal, DesktopUndoResult, DesktopUndoStatus } from '../desktop/contracts.ts';
-import { loadConfig, validateOllamaModel } from '../config/config.ts';
-import { OllamaProvider } from '../providers/provider.ts';
-import { PersistenceError } from '../storage/sqlite-store.ts';
-import { ProviderError } from '../providers/provider.ts';
-import { ToolExecutionError } from '../tools/executor.ts';
+import type { DesktopFileOperationProposal } from '../desktop/contracts.ts';
+import { coarenaHelper, loadConfig, validateOllamaModel, withCloudHelper } from '../config/config.ts';
+import type { CloudHelperConfig } from '../config/config.ts';
+import { OllamaProvider } from '../engines/llm/index.ts';
+import { SqliteStore } from '../storage/sqlite-store.ts';
+import { UsageSampler } from '../connectors/mac/usage-sampler.ts';
 import type { Logger } from '../types.ts';
 import type { AppConfig } from '../config/config.ts';
 import type { DiagnosticEvent } from '../diagnostics/logger.ts';
 import {
-  DesktopValidationError,
   isTrustedPageRequest,
   parseDesktopChatRequest,
-  parseDesktopFileOperationApprovalRequest,
-  parseDesktopSessionDeleteRequest,
-  parseDesktopSessionId,
 } from '../desktop/validation.ts';
-import { exportToSelectedFile } from '../desktop/session-export.ts';
 import {
-  FileOperationApprovalError,
   FileOperationApprovalManager,
 } from '../desktop/file-operation-approval.ts';
 import { ActionApprovalError, ActionApprovalManager } from '../desktop/action-approval.ts';
-import { MacApplicationLauncher } from '../desktop/mac-application-launcher.ts';
-import { homedir } from 'node:os';
-import { McpManager, readMcpConfig } from '../tools/mcp-client.ts';
-import { ShellCommandRunner } from '../tools/command-runner.ts';
-import { HttpWebClient } from '../tools/web-client.ts';
-import { ApprovalMemory, DEFAULT_BROWSER, grantId, parseGrantId } from '../tools/action-tools.ts';
-import { MacSpeechError, MacSpeechRunner } from '../desktop/mac-speech.ts';
-import { LocalSpeechError, LocalWhisperRunner, resolveWhisperBinary, SPEECH_MODELS } from '../desktop/local-whisper.ts';
-import type { SpeechModelId } from '../desktop/local-whisper.ts';
-import { LocalWhisperServer, resolveWhisperServer } from '../desktop/whisper-server.ts';
-import type { LocalWhisperEvent } from '../desktop/local-whisper.ts';
+import { MacApplicationLauncher } from '../connectors/mac/launcher.ts';
+import { McpManager, readMcpConfig } from '../connectors/mcp/client.ts';
+import { ShellCommandRunner } from '../connectors/shell/runner.ts';
+import { HttpWebClient } from '../connectors/web/client.ts';
+import { FullControlApproval } from '../desktop/full-control.ts';
+import { isSmallTalk } from '../agent/index.ts';
+import { deskHelper } from '../empire/desks/index.ts';
+import { registerTaskIpc } from './ipc/tasks.ts';
+import { registerTraceIpc } from './ipc/traces.ts';
+import { registerSessionIpc } from './ipc/sessions.ts';
+import { registerMemoryIpc } from './ipc/memory.ts';
+import { registerAssistantIpc } from './ipc/assistant.ts';
+import { registerIdentityIpc } from './ipc/identity.ts';
+import { registerTwinStateIpc } from './ipc/twin-state.ts';
+import { registerPermissionIpc } from './ipc/permissions.ts';
+import { registerCloudHelperIpc } from './ipc/cloud-helper.ts';
+import { registerOnboardingIpc } from './ipc/onboarding.ts';
+import { registerFeedbackIpc } from './ipc/feedback.ts';
+import { registerEnginesIpc } from './ipc/engines.ts';
+import { registerProactiveIpc } from './ipc/proactive.ts';
+import { ProactiveService } from './services/proactive.ts';
+import { breakCandidate } from '../empire/governance/proactive.ts';
+import { OnboardingStore } from './services/onboarding.ts';
+import { registerWorkModeIpc } from './ipc/work-mode.ts';
+import { WorkModeService } from './services/work-mode.ts';
+import { cancelModelPull, registerModelIpc } from './ipc/models.ts';
+import { registerPipIpc } from './ipc/pip.ts';
+import { registerSpeakingIpc } from './ipc/speaking.ts';
+import { Speaking } from './services/speaking.ts';
+import { registerHearingIpc } from './ipc/hearing.ts';
+import { Hearing } from './services/hearing.ts';
+import { registerApprovalIpc } from './ipc/approvals.ts';
+import { PipWindow } from './windows/pip-window.ts';
+import { createMainWindow } from './windows/main-window.ts';
+import { ollamaProvider } from './services/models.ts';
+import { PermissionsService } from './services/permissions.ts';
+import { CloudHelperService } from './services/cloud-helper.ts';
+import { AssistantState } from './services/assistant-state.ts';
+import { IdentityStore } from './services/identity-store.ts';
+import { BackgroundScheduler } from './services/scheduler.ts';
+import type { MainContext } from './context.ts';
+import { publicErrorMessage } from './errors.ts';
+import { acknowledgementFor, progressLineFor, REQUEST_ACKNOWLEDGEMENT, requestAcknowledgement } from '../voice/shared/acknowledgement.ts';
+
+/** At most one spoken progress update this often during a long job. */
+const PROGRESS_SPACING_MS = 9_000;
 
 let mainWindow: BrowserWindow | undefined;
 /** The mini controller window shown over other apps while the main window is away. */
-let pipWindow: BrowserWindow | undefined;
 let quitting = false;
-const PIP_SIZE = { width: 384, height: 136 };
-/** Last state published by the main window, replayed when the mini window (re)loads. */
-let lastPipState: unknown;
 let activeRequest: AbortController | undefined;
 let activeFileOperationApproval: FileOperationApprovalManager | undefined;
 let activeActionApproval: ActionApprovalManager | undefined;
-let activeModelPull: AbortController | undefined;
 const shellCommandRunner = new ShellCommandRunner();
 /** The user's MCP servers (mcp.json in the data folder), started at launch. */
 const mcpManager = new McpManager();
 const mcpAllowed = new Set<string>();
-/** Commands the user chose to always allow; cleared when the app quits. */
-/** Standing permissions (apps, browsers, web hosts) are loaded from disk at startup. */
-let approvalMemory = new ApprovalMemory();
-const macSpeechRunner = new MacSpeechRunner();
+const permissions = new PermissionsService(join(app.getPath('userData'), 'permissions.json'));
+/** The owner's cloud helper switch (ADR-0035), off by default; it decides for desktop requests. */
+const cloudHelper = new CloudHelperService(join(app.getPath('userData'), 'cloud.json'));
+/** The owner's work mode (spec §9.2): Voice + work or Deep work, saved in mode.json. */
+const workMode = new WorkModeService(join(app.getPath('userData'), 'mode.json'));
+const hearing = new Hearing({ dataFolder: app.getPath('userData'), mainWindow: () => mainWindow });
+const speaking = new Speaking({
+  dataFolder: app.getPath('userData'),
+  mainWindow: () => mainWindow,
+  gender: () => personaFor(assistant.persona).gender,
+});
 /** Approved file changes per request, so "undo karo" can put them back. */
 /** Drives the user's Chrome for the browser tool, when Chrome is installed. */
 const chromeBrowser = existsSync('/Applications/Google Chrome.app') ? new ChromeBrowser() : undefined;
 const macSystemControl = process.platform === 'darwin' ? new MacSystemControl() : undefined;
+const macPlanner = process.platform === 'darwin' ? new MacPlanner() : undefined;
+const macMail = process.platform === 'darwin' ? new MacMail() : undefined;
+
+/** Spec §9.2 "Image job": one picture at a time; the talker leaves memory first and is warmed again after. */
+let imageQueue: ExclusiveImageJobs | undefined;
+function imageJobs(current: AppConfig): ExclusiveImageJobs {
+  imageQueue ??= new ExclusiveImageJobs(new MfluxImageEngine({ model: current.imageEngine?.model ?? 'schnell' }), {
+    before: async () => {
+      if (current.talkerModel !== undefined) await createTalkerProvider(current, current.talkerModel).unload(AbortSignal.timeout(5_000));
+    },
+    after: async () => {
+      if (current.talkerModel !== undefined) await createTalkerProvider(current, current.talkerModel).warmUp(AbortSignal.timeout(60_000));
+    },
+  });
+  return imageQueue;
+}
+/** Records per-app screen time locally while the app runs (screen_time tool, break nudges). */
+let usageStore: SqliteStore | undefined;
+let usageSampler: UsageSampler | undefined;
 const changeJournal = new ChangeJournal({ moveToTrash: path => shell.trashItem(path) });
 /** Told to the model on the next request in a session after an undo. */
 const undoNotes = new Map<string, string>();
@@ -90,19 +135,17 @@ const undoNotes = new Map<string, string>();
 let diffPreview: VSCodeDiffPreview | undefined;
 /** File changes waiting for review in the current request, by id. */
 const activeProposals = new Map<string, DesktopFileOperationProposal>();
-/** Keeps the speech model loaded while listening is on. */
-const whisperServer = new LocalWhisperServer();
 const macApplicationLauncher = process.platform === 'darwin'
   ? new MacApplicationLauncher()
   : undefined;
-let localWhisperRunner: LocalWhisperRunner | undefined;
-let voiceListeningEnabled = false;
-/** Tap-to-dictate recording into a message box is in progress. */
-let dictationActive = false;
-/** Speech-recognition model in use; "best" handles Hindi, English, and mixed speech. */
-let speechModel: SpeechModelId = 'fast';
-/** Which assistant answers and speaks: Vyom (male) or Vyomara (female). */
-let persona: PersonaId = DEFAULT_PERSONA;
+/** Which assistant answers and speaks: a lead (Vyom, Vyomara) or a specialist. */
+const assistant = new AssistantState(join(app.getPath('userData'), 'assistant.json'));
+const pip = new PipWindow({
+  dataFolder: app.getPath('userData'),
+  mainWindow: () => mainWindow,
+  quitting: () => quitting,
+  title: () => personaFor(assistant.persona).name,
+});
 let config: AppConfig | undefined;
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 
@@ -115,22 +158,6 @@ if (hasSingleInstanceLock) {
   });
 } else {
   app.quit();
-}
-
-function publicErrorMessage(error: unknown): string {
-  if (
-    error instanceof AgentError ||
-    error instanceof ProviderError ||
-    error instanceof ToolExecutionError ||
-    error instanceof PersistenceError ||
-    error instanceof MacSpeechError ||
-    error instanceof LocalSpeechError ||
-    error instanceof FileOperationApprovalError ||
-    error instanceof ActionApprovalError
-  ) {
-    return error.message;
-  }
-  return 'The request failed safely. No success is implied; review local configuration and retry.';
 }
 
 function createDesktopLogger(): Logger {
@@ -148,334 +175,18 @@ function createDesktopLogger(): Logger {
   };
 }
 
-function speechModelDirectory(): string {
-  return join(app.getPath('userData'), 'speech-models');
-}
-
-function getLocalWhisperRunner(): LocalWhisperRunner {
-  const binaryPath = resolveWhisperBinary();
-  if (localWhisperRunner && localWhisperRunner.model.id !== speechModel && !localWhisperRunner.isListening) {
-    localWhisperRunner = undefined;
-  }
-  localWhisperRunner ??= new LocalWhisperRunner({
-    modelDirectory: speechModelDirectory(),
-    model: speechModel,
-    ...(binaryPath === undefined ? {} : { binaryPath }),
-  });
-  return localWhisperRunner;
-}
-
-async function speechStatus() {
-  const runner = getLocalWhisperRunner();
-  const models = await Promise.all(Object.values(SPEECH_MODELS).map(async model => ({
-    id: model.id,
-    label: model.label,
-    approxMegabytes: model.approxMegabytes,
-    ready: await new LocalWhisperRunner({ modelDirectory: speechModelDirectory(), model: model.id }).modelAvailable(),
-  })));
-  return {
-    modelReady: await runner.modelAvailable(),
-    runtimeAvailable: resolveWhisperServer() !== undefined,
-    listeningEnabled: voiceListeningEnabled,
-    model: speechModel,
-    models,
-  };
-}
-
-function emitSpeechEvent(event: LocalWhisperEvent): void {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('vyomara:speech-recognition-event', event);
-  }
-}
-
-function permissionsPath(): string {
-  return join(app.getPath('userData'), 'permissions.json');
-}
-
-async function readStandingGrants(): Promise<readonly string[]> {
-  try {
-    const value: unknown = JSON.parse(await readFile(permissionsPath(), 'utf8'));
-    if (typeof value !== 'object' || value === null || !Array.isArray((value as { grants?: unknown }).grants)) return [];
-    return (value as { grants: unknown[] }).grants.filter((grant): grant is string => typeof grant === 'string');
-  } catch {
-    return [];
-  }
-}
-
-async function saveStandingGrants(grants: readonly string[]): Promise<void> {
-  await mkdir(app.getPath('userData'), { recursive: true, mode: 0o700 });
-  const temporaryPath = `${permissionsPath()}.tmp`;
-  await writeFile(temporaryPath, JSON.stringify({ grants }, null, 2), { encoding: 'utf8', mode: 0o600 });
-  await rename(temporaryPath, permissionsPath());
-}
-
-function describeGrant(id: string): { readonly id: string; readonly kind: string; readonly label: string } | undefined {
-  const grant = parseGrantId(id);
-  if (!grant) return undefined;
-  const label = grant.kind === 'app'
-    ? `Open ${grant.application}`
-    : grant.kind === 'browser'
-      ? `Open web pages in ${grant.browser === DEFAULT_BROWSER ? 'your default browser' : grant.browser}`
-      : grant.kind === 'command'
-        ? `Run \`${grant.pattern}\` in ${grant.folder.replace(homedir(), '~')}`
-        : `Read pages from ${grant.host}`;
-  return { id, kind: grant.kind, label };
-}
-
-function permissionsState() {
-  return {
-    grants: approvalMemory.grants().flatMap(id => describeGrant(id) ?? []),
-  };
-}
-
-function personaPath(): string {
-  return join(app.getPath('userData'), 'assistant.json');
-}
-
-async function readPersona(): Promise<PersonaId> {
-  try {
-    const value: unknown = JSON.parse(await readFile(personaPath(), 'utf8'));
-    const id = typeof value === 'object' && value !== null ? (value as { persona?: unknown }).persona : undefined;
-    return isPersonaId(id) ? id : DEFAULT_PERSONA;
-  } catch {
-    return DEFAULT_PERSONA;
-  }
-}
-
-async function savePersona(id: PersonaId): Promise<void> {
-  await mkdir(app.getPath('userData'), { recursive: true, mode: 0o700 });
-  const temporaryPath = `${personaPath()}.tmp`;
-  await writeFile(temporaryPath, JSON.stringify({ persona: id }), { encoding: 'utf8', mode: 0o600 });
-  await rename(temporaryPath, personaPath());
-}
-
-function voicePreferencePath(): string {
-  return join(app.getPath('userData'), 'voice-preferences.json');
-}
-
-async function saveVoiceListeningPreference(enabled: boolean): Promise<void> {
-  const path = voicePreferencePath();
-  await mkdir(join(app.getPath('userData')), { recursive: true, mode: 0o700 });
-  const temporaryPath = `${path}.tmp`;
-  await writeFile(temporaryPath, JSON.stringify({ enabled, model: speechModel }), { encoding: 'utf8', mode: 0o600 });
-  await rename(temporaryPath, path);
-}
-
-async function readVoiceListeningPreference(): Promise<boolean> {
-  let saved: { enabled?: unknown; model?: unknown } = {};
-  try {
-    const value: unknown = JSON.parse(await readFile(voicePreferencePath(), 'utf8'));
-    if (typeof value !== 'object' || value === null || !('enabled' in value) || typeof value.enabled !== 'boolean') {
-      throw new Error('Saved voice-listening preference is invalid.');
-    }
-    saved = value as { enabled?: unknown; model?: unknown };
-  } catch (error) {
-    if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
-  }
-  if (saved.model === 'fast' || saved.model === 'best') {
-    speechModel = saved.model;
-  } else {
-    // No choice saved yet: prefer the multilingual model when it is installed.
-    const best = new LocalWhisperRunner({ modelDirectory: speechModelDirectory(), model: 'best' });
-    if (await best.modelAvailable().catch(() => false)) speechModel = 'best';
-  }
-  return saved.enabled === true;
-}
-
-function createWindow(): BrowserWindow {
-  const window = new BrowserWindow({
-    width: 1200,
-    height: 820,
-    minWidth: 760,
-    minHeight: 600,
-    title: 'Vyomara',
-    backgroundColor: '#0d1117',
-    webPreferences: {
-      preload: fileURLToPath(new URL('../preload/index.cjs', import.meta.url)),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      webSecurity: true,
-      // The conversation keeps running (voice, approvals) while the window is hidden.
-      backgroundThrottling: false,
-    },
-  });
-  // Closing hides the window so voice and the mini window keep working; Cmd+Q quits.
-  window.on('close', event => {
-    if (quitting || process.platform !== 'darwin') return;
-    event.preventDefault();
-    window.hide();
-  });
-  window.on('hide', () => showPip());
-  window.on('minimize', () => showPip());
-  window.on('blur', () => showPip());
-  window.on('show', () => hidePipIfMainActive());
-  window.on('restore', () => hidePipIfMainActive());
-  window.on('focus', () => hidePipIfMainActive());
-  // While the user is in another app, only the thinking mark keeps moving.
-  const decorate = (): void => pauseAnimations(window, !window.isFocused() || !window.isVisible() || window.isMinimized(), true);
-  for (const name of ['hide', 'minimize', 'blur', 'show', 'restore', 'focus'] as const) window.on(name as 'hide', decorate);
-  // A reload drops inserted CSS.
-  window.webContents.on('did-finish-load', () => { pausedAnimations.delete(window); decorate(); });
-  window.webContents.on('preload-error', () => {
-    console.error(JSON.stringify({ event: 'desktop.preload-failed', code: 'secure-bridge-unavailable' }));
-    dialog.showErrorBox(
-      'Vyomara could not start',
-      'The secure desktop bridge failed to load. Restart Vyomara after updating the application.',
-    );
-  });
-  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  window.webContents.on('will-navigate', event => event.preventDefault());
-  window.on('closed', () => {
-    if (mainWindow === window) {
-      mainWindow = undefined;
-      activeRequest?.abort();
-    }
-  });
-
-  void loadRenderer(window).catch(() => {
-    dialog.showErrorBox(
-      'Vyomara could not start',
-      'The desktop interface could not be loaded. Restart Vyomara after updating the application.',
-    );
-  });
-  return window;
-}
-
-function loadRenderer(window: BrowserWindow, hash?: string): Promise<void> {
-  const rendererUrl = process.env.ELECTRON_RENDERER_URL;
-  return rendererUrl
-    ? window.loadURL(hash ? `${rendererUrl}#${hash}` : rendererUrl)
-    : window.loadFile(fileURLToPath(new URL('../renderer/index.html', import.meta.url)), hash ? { hash } : {});
-}
-
-function pipPreferencePath(): string {
-  return join(app.getPath('userData'), 'pip.json');
-}
-
-async function readPipPosition(): Promise<{ x: number; y: number } | undefined> {
-  try {
-    const value: unknown = JSON.parse(await readFile(pipPreferencePath(), 'utf8'));
-    if (typeof value === 'object' && value !== null && 'x' in value && 'y' in value &&
-        Number.isSafeInteger(value.x) && Number.isSafeInteger(value.y)) {
-      const position = { x: value.x as number, y: value.y as number };
-      // Ignore positions on a display that is no longer connected.
-      const visible = screen.getAllDisplays().some(display =>
-        position.x >= display.workArea.x && position.y >= display.workArea.y &&
-        position.x + PIP_SIZE.width <= display.workArea.x + display.workArea.width &&
-        position.y + PIP_SIZE.height <= display.workArea.y + display.workArea.height);
-      return visible ? position : undefined;
-    }
-  } catch {
-    // No saved position yet.
-  }
-  return undefined;
-}
-
-/**
- * Pause CSS animations in a window nobody is looking at. Every animated
- * frame redraws the window on the GPU, and measured on an M4 Pro that made
- * the local model ~8% slower to read and ~10% slower to write.
- */
-const pausedAnimations = new WeakMap<BrowserWindow, Promise<string>>();
-const PAUSE_ALL = '*, *::before, *::after { animation-play-state: paused !important; }';
-const PAUSE_DECORATION = '*:not(.thinking-mark, .thinking-mark *), *::before, *::after { animation-play-state: paused !important; }';
-
-function pauseAnimations(window: BrowserWindow, paused: boolean, keepThinking = false): void {
-  if (window.isDestroyed()) return;
-  const key = pausedAnimations.get(window);
-  if (paused && key === undefined) {
-    pausedAnimations.set(window, window.webContents.insertCSS(keepThinking ? PAUSE_DECORATION : PAUSE_ALL));
-  } else if (!paused && key !== undefined) {
-    pausedAnimations.delete(window);
-    void key.then(css => window.isDestroyed() ? undefined : window.webContents.removeInsertedCSS(css)).catch(() => undefined);
-  }
-}
-
-async function createPipWindow(): Promise<BrowserWindow> {
-  const area = screen.getPrimaryDisplay().workArea;
-  const position = await readPipPosition() ??
-    { x: area.x + area.width - PIP_SIZE.width - 24, y: area.y + area.height - PIP_SIZE.height - 24 };
-  const window = new BrowserWindow({
-    ...PIP_SIZE,
-    ...position,
-    show: false,
-    frame: false,
-    transparent: true,
-    resizable: false,
-    fullscreenable: false,
-    minimizable: false,
-    maximizable: false,
-    skipTaskbar: true,
-    hasShadow: true,
-    alwaysOnTop: true,
-    // Not a macOS "panel": panels hide whenever Vyomara is not the active app,
-    // which is exactly when the mini window is needed. It is shown inactive instead.
-    title: personaFor(persona).name,
-    // Native frosted glass behind the card on macOS.
-    ...(process.platform === 'darwin' ? { vibrancy: 'hud' as const, visualEffectState: 'active' as const } : {}),
-    roundedCorners: true,
-    webPreferences: {
-      preload: fileURLToPath(new URL('../preload/index.cjs', import.meta.url)),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      webSecurity: true,
-    },
-  });
-  window.setAlwaysOnTop(true, 'floating');
-  window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
-  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  window.webContents.on('will-navigate', event => event.preventDefault());
-  window.webContents.on('did-finish-load', () => {
-    if (lastPipState !== undefined) window.webContents.send('vyomara:pip-state', lastPipState);
-  });
-  window.on('moved', () => {
-    const [x, y] = window.getPosition();
-    void writeFile(pipPreferencePath(), JSON.stringify({ x, y }), { encoding: 'utf8', mode: 0o600 }).catch(() => undefined);
-  });
-  window.on('closed', () => {
-    if (pipWindow === window) pipWindow = undefined;
-  });
-  // A hidden mini window would otherwise keep animating and take GPU time from the model.
-  window.on('show', () => pauseAnimations(window, false));
-  window.on('hide', () => pauseAnimations(window, true));
-  window.webContents.on('did-finish-load', () => { pausedAnimations.delete(window); pauseAnimations(window, !window.isVisible()); });
-  await loadRenderer(window, 'pip');
-  return window;
-}
-
-/** The user's choice in the sidebar: show the mini window over other apps, or never. */
-let pipEnabled = false;
-
-function pipSettingsPath(): string {
-  return join(app.getPath('userData'), 'pip-settings.json');
-}
-
-async function readPipEnabled(): Promise<boolean> {
-  try {
-    const value: unknown = JSON.parse(await readFile(pipSettingsPath(), 'utf8'));
-    return typeof value === 'object' && value !== null && (value as { enabled?: unknown }).enabled === true;
-  } catch {
-    return false;
-  }
-}
-
-function showPip(): void {
-  if (!pipEnabled || !pipWindow || pipWindow.isDestroyed() || quitting) return;
-  // Only when Vyomara itself is not in front.
-  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && !mainWindow.isMinimized() && mainWindow.isFocused()) return;
-  if (!pipWindow.isVisible()) pipWindow.showInactive();
-}
-
-function hidePipIfMainActive(): void {
-  if (!pipWindow || pipWindow.isDestroyed()) return;
-  if (mainWindow && mainWindow.isVisible() && !mainWindow.isMinimized()) pipWindow.hide();
-}
-
 function showMainWindow(): void {
   if (!mainWindow || mainWindow.isDestroyed()) {
-    mainWindow = createWindow();
+    mainWindow = createMainWindow({
+      quitting: () => quitting,
+      pip,
+      onClosed: window => {
+        if (mainWindow === window) {
+          mainWindow = undefined;
+          activeRequest?.abort();
+        }
+      },
+    });
     return;
   }
   if (mainWindow.isMinimized()) mainWindow.restore();
@@ -484,63 +195,12 @@ function showMainWindow(): void {
   app.focus({ steal: true });
 }
 
-ipcMain.handle('vyomara:pip-enabled-get', event => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Mini window request is invalid.');
-  return pipEnabled;
-});
-
-ipcMain.handle('vyomara:pip-enabled-set', async (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Mini window request is invalid.');
-  if (typeof input !== 'boolean') throw new Error('Choose on or off.');
-  pipEnabled = input;
-  if (!pipEnabled && pipWindow && !pipWindow.isDestroyed()) pipWindow.hide();
-  await writeFile(pipSettingsPath(), JSON.stringify({ enabled: pipEnabled }), { encoding: 'utf8', mode: 0o600 }).catch(() => undefined);
-  return pipEnabled;
-});
-
-ipcMain.on('vyomara:pip-state', (event, state: unknown) => {
-  if (event.sender !== mainWindow?.webContents) return;
-  lastPipState = state;
-  if (pipWindow && !pipWindow.isDestroyed()) pipWindow.webContents.send('vyomara:pip-state', state);
-});
-
-ipcMain.on('vyomara:pip-command', (event, command: unknown) => {
-  if (!pipWindow || event.sender !== pipWindow.webContents) return;
-  if (typeof command !== 'object' || command === null || !('type' in command)) return;
-  const type = (command as { type: unknown }).type;
-  if (type === 'open-main') {
-    showMainWindow();
-    return;
-  }
-  if (type === 'hide-pip') {
-    // Stays hidden until the main window is used again and then left.
-    pipWindow.hide();
-    return;
-  }
-  const id = (command as { id?: unknown }).id;
-  if (type === 'dictation') {
-    const recording = (command as { recording?: unknown }).recording;
-    if (typeof recording === 'boolean') mainWindow?.webContents.send('vyomara:pip-command', { type, recording });
-    return;
-  }
-  if (type === 'submit') {
-    const text = (command as { text?: unknown }).text;
-    if (typeof text === 'string' && text.trim() !== '' && text.length <= 32_000) {
-      mainWindow?.webContents.send('vyomara:pip-command', { type, text });
-    }
-    return;
-  }
-  if (!['toggle-listening', 'approve', 'reject', 'stop'].includes(String(type))) return;
-  if ((type === 'approve' || type === 'reject') && typeof id !== 'string') return;
-  mainWindow?.webContents.send('vyomara:pip-command', type === 'approve' || type === 'reject' ? { type, id } : { type });
-});
-
 function registerVoiceShortcut(): void {
   // Option+Space toggles listening from any app; fall back if another app owns it.
   for (const accelerator of ['Alt+Space', 'Alt+Shift+Space']) {
     const registered = globalShortcut.register(accelerator, () => {
       mainWindow?.webContents.send('vyomara:pip-command', { type: 'toggle-listening' });
-      showPip();
+      pip.show();
     });
     if (registered) {
       console.error(JSON.stringify({ event: 'shortcut.registered', accelerator }));
@@ -549,21 +209,12 @@ function registerVoiceShortcut(): void {
   }
 }
 
-function providerStatus(current: AppConfig) {
-  return {
-    provider: current.provider,
-    model: current.ollamaModel,
-    contextTokens: current.ollamaNumCtx,
-  };
-}
-
-function ollamaProvider(current: AppConfig): OllamaProvider {
-  return new OllamaProvider({ baseUrl: current.ollamaBaseUrl, model: current.ollamaModel });
-}
-
 /** Chat requests get the whole Mac, not only the configured roots. */
 function desktopConfigFor(current: AppConfig): AppConfig {
-  return { ...current, filesystemAllowedRoots: ['/'] };
+  // The cloud helper follows the owner's switch, not the environment: off means no cloud call.
+  // Priming and requests both come through here, so the roster stays the same until the switch flips.
+  // The work mode too (spec §9.2): requests, priming and warm-up apply it with withMode.
+  return withCloudHelper({ ...current, filesystemAllowedRoots: ['/'], mode: workMode.mode }, cloudHelper.enabled, cloudHelper.activeHelper());
 }
 
 /** Tools of a desktop chat request; priming must use the same ones, or the cached prompt does not match. */
@@ -572,17 +223,23 @@ function desktopToolOptions(
   approvals: FileOperationApprovalManager,
   actionApprovals: ActionApprovalManager,
 ): Pick<RequestOptions, 'includeFilesystemTools' | 'fileOperationApproval' | 'actions'> {
+  // Full control: edits apply at once, and everyday actions run without a card.
+  if (permissions.fullControl) approvals.approveEditsAutomatically();
   return {
     includeFilesystemTools: true,
     fileOperationApproval: approvals,
     actions: {
-      approval: actionApprovals,
-      approvalMemory: approvalMemory,
+      approval: new FullControlApproval(actionApprovals, () => permissions.fullControl),
+      approvalMemory: permissions.memory,
       commandRunner: shellCommandRunner,
       ...(macApplicationLauncher ? { launcher: macApplicationLauncher } : {}),
       web: new HttpWebClient(desktopConfig.searxngUrl === undefined ? {} : { searxngUrl: desktopConfig.searxngUrl }),
       ...(chromeBrowser ? { browser: chromeBrowser } : {}),
       ...(macSystemControl ? { system: macSystemControl } : {}),
+      ...(macPlanner ? { planner: macPlanner } : {}),
+      ...(macMail ? { mail: macMail } : {}),
+      ...(desktopConfig.imageEngine ? { image: imageJobs(desktopConfig) } : {}),
+      ...(usageStore ? { usage: { usageSince: (day: string) => usageStore!.appUsageSince(day) } } : {}),
       mcp: mcpManager,
       mcpAllowed,
     },
@@ -604,162 +261,30 @@ function warmUpModel(current: AppConfig | undefined): void {
   activePrime = controller;
   const desktopConfig = desktopConfigFor(current);
   const refuse = (): never => { throw new Error('Priming never runs tools.'); };
+  // The mode's worker and talker (Deep work: the deep model, no talker).
+  const worker = withMode(desktopConfig);
   void new OllamaProvider({
-    baseUrl: current.ollamaBaseUrl,
-    model: current.ollamaModel,
-    numCtx: current.ollamaNumCtx,
+    baseUrl: worker.ollamaBaseUrl,
+    model: worker.ollamaModel,
+    numCtx: worker.ollamaNumCtx,
   }).warmUp(AbortSignal.any([controller.signal, AbortSignal.timeout(120_000)]))
     .then(() => controller.signal.aborted ? undefined : primeModel(desktopConfig, createDesktopLogger(), AbortSignal.any([controller.signal, AbortSignal.timeout(180_000)]), {
-      persona,
+      persona: assistant.persona,
+      ...(assistant.character === undefined ? {} : { character: assistant.character }),
+      twinDataFolder: app.getPath('userData'),
       ...desktopToolOptions(
         desktopConfig,
         new FileOperationApprovalManager({ config: desktopConfig, onProposal: refuse, moveToTrash: refuse }),
         new ActionApprovalManager({ onProposal: refuse }),
       ),
     }))
+    // The talker answers small talk (ADR-0034); load it too, so the first "hi" is not a cold start.
+    .then(() => controller.signal.aborted || worker.talkerModel === undefined
+      ? undefined
+      : createTalkerProvider(worker, worker.talkerModel).warmUp(AbortSignal.any([controller.signal, AbortSignal.timeout(60_000)])))
     .catch(() => undefined)
     .finally(() => { if (activePrime === controller) activePrime = undefined; });
 }
-
-ipcMain.handle('vyomara:provider-status', () => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  return providerStatus(config);
-});
-
-ipcMain.handle('vyomara:models-list', async () => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  const current = config;
-  const settings = { numCtx: current.ollamaNumCtx, think: current.ollamaThink };
-  const provider = ollamaProvider(current);
-  try {
-    const installed = await provider.listModels();
-    const models = await Promise.all(installed.map(async model => ({ ...model, ...await provider.showModel(model.name) })));
-    return { available: true, current: current.ollamaModel, models, settings };
-  } catch (error) {
-    if (error instanceof ProviderError && error.code === 'unavailable') {
-      return { available: false, current: current.ollamaModel, models: [], settings };
-    }
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-ipcMain.handle('vyomara:model-settings-set', (_event, input: unknown) => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  if (activeRequest) throw new Error('Wait for the current task to finish before changing model settings.');
-  const request = typeof input === 'object' && input !== null && !Array.isArray(input)
-    ? input as { readonly numCtx?: unknown; readonly think?: unknown }
-    : {};
-  const numCtx = request.numCtx;
-  const think = request.think;
-  if (numCtx !== undefined && (typeof numCtx !== 'number' || !Number.isSafeInteger(numCtx) || numCtx < 2_048 || numCtx > 262_144)) {
-    throw new Error('Context window must be between 2,048 and 262,144 tokens.');
-  }
-  if (think !== undefined && typeof think !== 'boolean') throw new Error('Thinking must be on or off.');
-  const settings = {
-    ...(numCtx === undefined ? {} : { numCtx }),
-    ...(think === undefined ? {} : { think }),
-  };
-  saveModelSettings(config, settings);
-  config = withSavedModelSettings(config, settings);
-  if (numCtx !== undefined) warmUpModel(config);
-  return providerStatus(config);
-});
-
-ipcMain.handle('vyomara:model-delete', async (_event, input: unknown) => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  if (activeRequest) throw new Error('Wait for the current task to finish before removing a model.');
-  const request = typeof input === 'object' && input !== null && !Array.isArray(input)
-    ? input as { readonly name?: unknown; readonly confirmation?: unknown }
-    : {};
-  if (typeof request.name !== 'string' || request.confirmation !== 'DELETE') {
-    throw new Error('Type DELETE to confirm removing this model.');
-  }
-  const name = validateOllamaModel(request.name);
-  if (name === config.ollamaModel) throw new Error('Switch to another model before removing the one in use.');
-  try {
-    await ollamaProvider(config).deleteModel(name);
-  } catch (error) {
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-ipcMain.handle('vyomara:ollama-start', async () => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  if (process.platform !== 'darwin') throw new Error('Starting Ollama from Vyomara is supported on macOS only.');
-  const opened = spawnSync('/usr/bin/open', ['-a', 'Ollama'], { stdio: 'ignore' });
-  if (opened.status !== 0) {
-    throw new Error('Ollama is not installed. Download it from ollama.com, then try again.');
-  }
-  const provider = ollamaProvider(config);
-  for (let attempt = 0; attempt < 30; attempt += 1) {
-    try {
-      await provider.checkConnection();
-      return;
-    } catch {
-      await new Promise(resolveDelay => setTimeout(resolveDelay, 500));
-    }
-  }
-  throw new Error('Ollama was opened but is not responding yet. Try again in a moment.');
-});
-
-ipcMain.handle('vyomara:model-select', async (_event, input: unknown) => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  if (activeRequest) throw new Error('Wait for the current task to finish before switching models.');
-  if (typeof input !== 'string') throw new Error('Choose a model by name.');
-  let model: string;
-  try {
-    model = validateOllamaModel(input);
-  } catch (error) {
-    throw new Error(error instanceof Error ? error.message : 'The model name is invalid.');
-  }
-  const candidate: AppConfig = { ...config, provider: 'ollama', ollamaModel: model };
-  try {
-    if (await ollamaProvider(candidate).checkModelAvailability() !== 'installed') {
-      throw new Error(`The model “${model}” is not installed. Pull it first.`);
-    }
-    saveSelectedModel(config, model);
-  } catch (error) {
-    throw new Error(error instanceof Error && !(error instanceof ProviderError) ? error.message : publicErrorMessage(error));
-  }
-  const previous = config;
-  config = candidate;
-  // Free the old model's memory right away (it would otherwise stay loaded for
-  // 30 minutes), then load the new one.
-  const next = config;
-  void (previous.provider === 'ollama' && previous.ollamaModel !== model
-    ? ollamaProvider(previous).unload()
-    : Promise.resolve()
-  ).then(() => warmUpModel(next));
-  return providerStatus(config);
-});
-
-ipcMain.handle('vyomara:model-pull', async (_event, input: unknown) => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  if (activeModelPull) throw new Error('A model download is already in progress.');
-  if (typeof input !== 'string') throw new Error('Enter a model name, for example qwen3:14b.');
-  let model: string;
-  try {
-    model = validateOllamaModel(input);
-  } catch (error) {
-    throw new Error(error instanceof Error ? error.message : 'The model name is invalid.');
-  }
-  const controller = new AbortController();
-  activeModelPull = controller;
-  try {
-    await ollamaProvider(config).pullModel(model, progress => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('vyomara:model-pull-progress', { model, ...progress });
-      }
-    }, controller.signal);
-  } catch (error) {
-    if (error instanceof ProviderError && error.code === 'model-not-found') {
-      throw new Error(`Ollama could not download “${model}”. Check the name on ollama.com/library.`);
-    }
-    throw new Error(publicErrorMessage(error));
-  } finally {
-    activeModelPull = undefined;
-  }
-});
 
 ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
   if (!config) throw new Error('Application configuration is unavailable.');
@@ -768,6 +293,8 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
 
   const controller = new AbortController();
   activeRequest = controller;
+  // The owner comes first: a background job (diary, drift probes) stops and runs again later.
+  backgroundScheduler.interrupt();
   const desktopConfig = desktopConfigFor(config);
   const approvals = new FileOperationApprovalManager({
     config: desktopConfig,
@@ -805,6 +332,18 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
   const send = (channel: string, payload: unknown): void => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload);
   };
+  // Voice requests are read aloud clause by clause while the reply is written.
+  // Deep work speaks nothing (spec §9.2): the reply comes as text only.
+  const live = request.voice && workMode.mode !== 'deep' ? speaking.startLive(request.requestId) : undefined;
+  // Speak first, then work: a task hears "Haan, ek second." at once, not after the model's first step.
+  const opening = live ? requestAcknowledgement(isSmallTalk(request.prompt)) : undefined;
+  if (live && opening) {
+    live.spoke = true;
+    live.lastSpokenAt = Date.now();
+    speaking.echo.noteSpoken(opening);
+    live.queue.enqueue(opening);
+  }
+  let replaced = false;
   try {
     const result = await runRequest(
       undoNote === undefined ? request.prompt : `${undoNote}\n\n${request.prompt}`,
@@ -815,17 +354,65 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
         ...(request.sessionId === undefined ? {} : { sessionId: request.sessionId }),
         ...(request.voice ? { voice: true } : {}),
         ...(request.planOnly ? { planOnly: true } : {}),
+        ...(request.incognito ? { incognito: true } : {}),
         ...(request.images ? { images: request.images } : {}),
-        persona,
-        onText: text => send('vyomara:chat-text', { requestId: request.requestId, text }),
-        onToolActivity: activity => send('vyomara:tool-activity', { requestId: request.requestId, ...activity }),
+        persona: assistant.persona,
+        ...(assistant.character === undefined ? {} : { character: assistant.character }),
+        characters: { ...assistant.characters },
+        twinDataFolder: app.getPath('userData'),
+        ...(speaking.runner.naturalVoiceReady ? { devanagariVoice: true } : {}),
+        onText: text => {
+          send('vyomara:chat-text', { requestId: request.requestId, text });
+          if (live) for (const clause of live.clauses.push(text)) {
+            live.spoke = true;
+            live.lastSpokenAt = Date.now();
+            speaking.echo.noteSpoken(clause);
+            live.queue.enqueue(clause);
+          }
+        },
+        // onText carries only clauses the leak check vetted (spec §4.2). After a
+        // refusal the answer was regenerated or deflected, or the backstop
+        // blocked the finished reply: drop what is queued and say `text`.
+        // The renderer swaps the streamed text for `result.response` at the end.
+        onReplyReplaced: text => {
+          if (!live) return;
+          replaced = true;
+          void live.queue.cancel();
+          speaking.stop();
+          void speaking.say(text);
+        },
+        onToolActivity: activity => {
+          send('vyomara:tool-activity', { requestId: request.requestId, ...activity });
+          // Speak first, then work: a short line when the first tool starts and nothing was said yet.
+          if (live && !live.spoke && activity.status === 'running') {
+            live.spoke = true;
+            live.lastSpokenAt = Date.now();
+            const line = acknowledgementFor(activity.toolId, activity.label, personaFor(assistant.persona).gender, deskHelper);
+            speaking.echo.noteSpoken(line);
+            live.queue.enqueue(line);
+          } else if (live && activity.status === 'running' && !live.queue.busy && Date.now() - live.lastSpokenAt > PROGRESS_SPACING_MS) {
+            // A long job: a short spoken update instead of silence.
+            live.lastSpokenAt = Date.now();
+            const line = progressLineFor(activity.toolId, activity.label, personaFor(assistant.persona).gender, deskHelper);
+            speaking.echo.noteSpoken(line);
+            live.queue.enqueue(line);
+          }
+        },
         onPlan: steps => send('vyomara:plan', { requestId: request.requestId, steps }),
         ...desktopToolOptions(desktopConfig, approvals, actionApprovals),
       },
     );
     changeJournal.setSession(request.requestId, result.sessionId);
-    return result;
+    // Spec §8 door: the twin called by name answered and is now the active twin.
+    if (result.answeredBy !== assistant.persona) {
+      assistant.persona = result.answeredBy;
+      pip.setTitle(personaFor(result.answeredBy).name);
+      void assistant.save().catch(() => console.error(JSON.stringify({ event: 'persona.save_failed' })));
+    }
+    if (live && !replaced) speaking.finishLive(live);
+    return { ...result, ...(live ? { spokenLive: true } : {}) };
   } catch (error) {
+    if (live) void live.queue.cancel();
     throw new Error(publicErrorMessage(error));
   } finally {
     activeRequest = undefined;
@@ -835,361 +422,66 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
   }
 });
 
-ipcMain.handle('vyomara:file-operation-approve-all', async (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('File review request is invalid.');
-  if (!activeRequest || !activeFileOperationApproval) throw new Error('There is no active file operation to approve.');
-  if (typeof input !== 'string') throw new Error('File review request is invalid.');
-  try {
-    await activeFileOperationApproval.approveAllEdits(input);
-  } catch (error) {
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-ipcMain.handle('vyomara:file-diff-open', async (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Diff request is invalid.');
-  const proposal = typeof input === 'string' ? activeProposals.get(input) : undefined;
-  if (!proposal) throw new Error('This change is no longer waiting for review.');
-  if (!diffPreview) throw new Error('VS Code diffs are not available yet.');
-  try {
-    await diffPreview.open(proposal);
-  } catch (error) {
-    throw new Error(error instanceof Error ? error.message : 'VS Code could not show the diff.');
-  }
-});
-
-ipcMain.handle('vyomara:undo-status', (event): DesktopUndoStatus => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Undo request is invalid.');
-  const group = changeJournal.last();
-  return group
-    ? { available: true, requestId: group.requestId, paths: group.entries.map(entry => entry.path) }
-    : { available: false, paths: [] };
-});
-
-ipcMain.handle('vyomara:undo-last', async (event): Promise<DesktopUndoResult> => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Undo request is invalid.');
-  if (activeRequest) throw new Error('Wait for the current task to finish, then undo.');
-  const result = await changeJournal.undoLast();
-  const sessionId = result.group?.sessionId;
-  if (sessionId !== undefined && result.restored.length > 0) {
-    const restored = result.restored.map(path => path.split('/').at(-1) ?? path).join(', ');
-    const skipped = result.skipped.map(item => `${item.path.split('/').at(-1) ?? item.path} (${item.reason})`).join('; ');
-    undoNotes.set(sessionId, `[Note from the Vyomara app: the user undid your file changes from the previous request. `
-      + `These are back to how they were before your changes: ${restored}.${skipped ? ` Not restored: ${skipped}.` : ''} `
-      + `Read files again before changing them.]`);
-  }
-  return { restored: result.restored, movedToTrash: result.movedToTrash, skipped: result.skipped };
-});
-
-ipcMain.handle('vyomara:file-operation-approve', async (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('File review request is invalid.');
-  if (!activeRequest || !activeFileOperationApproval) {
-    throw new Error('There is no active file operation to approve.');
-  }
-  try {
-    const approval = parseDesktopFileOperationApprovalRequest(input);
-    await activeFileOperationApproval.approve(approval.id, approval.confirmation);
-  } catch (error) {
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-ipcMain.handle('vyomara:file-operation-reject', (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('File review request is invalid.');
-  if (!activeRequest || !activeFileOperationApproval) {
-    throw new Error('There is no active file operation to reject.');
-  }
-  try {
-    activeFileOperationApproval.reject(parseDesktopSessionId(input));
-  } catch (error) {
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-ipcMain.handle('vyomara:open-link', async (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Link request is invalid.');
-  if (typeof input !== 'string' || input.length > 8_192) throw new Error('This link is not valid.');
-  let url: URL;
-  try {
-    url = new URL(input);
-  } catch {
-    throw new Error('This link is not valid.');
-  }
-  // The user clicked it; only ordinary web links open, in their own browser.
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('Only web links can be opened.');
-  await shell.openExternal(url.href);
-});
-
-function memoryStore(): MemoryStore {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  return new MemoryStore(config.dataDirectory);
-}
-
-ipcMain.handle('vyomara:memories-list', event => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Memory request is invalid.');
-  return memoryStore().list();
-});
-
-ipcMain.handle('vyomara:memory-forget', (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Memory request is invalid.');
-  if (typeof input !== 'string') throw new Error('Choose a memory to forget.');
-  const store = memoryStore();
-  store.remove(input);
-  return store.list();
-});
-
-ipcMain.handle('vyomara:permissions-list', () => permissionsState());
-
-ipcMain.handle('vyomara:permission-grant', (_event, input: unknown) => {
-  const grant = typeof input === 'string' ? parseGrantId(input) : undefined;
-  if (!grant) throw new Error('This permission is not valid.');
-  approvalMemory.grant(grant);
-  return permissionsState();
-});
-
-ipcMain.handle('vyomara:permission-revoke', (_event, input: unknown) => {
-  const grant = typeof input === 'string' ? parseGrantId(input) : undefined;
-  if (!grant) throw new Error('This permission is not valid.');
-  approvalMemory.revoke(grantId(grant));
-  return permissionsState();
-});
-
-ipcMain.handle('vyomara:action-approve', (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Approval request is invalid.');
-  if (!activeRequest || !activeActionApproval) throw new Error('There is no pending action to approve.');
-  try {
-    const request = typeof input === 'object' && input !== null && !Array.isArray(input)
-      ? input as { readonly id?: unknown; readonly always?: unknown }
-      : { id: input };
-    if (request.always !== undefined && typeof request.always !== 'boolean') {
-      throw new ActionApprovalError('The approval request is invalid.');
-    }
-    activeActionApproval.approve(parseDesktopSessionId(request.id), request.always === true);
-  } catch (error) {
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-ipcMain.handle('vyomara:action-reject', (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Approval request is invalid.');
-  if (!activeRequest || !activeActionApproval) throw new Error('There is no pending action to reject.');
-  try {
-    activeActionApproval.reject(parseDesktopSessionId(input));
-  } catch (error) {
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
 ipcMain.handle('vyomara:chat-cancel', () => {
   if (!activeRequest) return false;
   activeRequest.abort();
   return true;
 });
 
-ipcMain.handle('vyomara:sessions-list', () => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  try {
-    return readDesktopSessions(config);
-  } catch (error) {
-    throw new Error(publicErrorMessage(error));
-  }
+const mainContext: MainContext = {
+  config: () => config,
+  setConfig: next => {
+    config = next;
+  },
+  busy: () => activeRequest !== undefined,
+  mainWindow: () => mainWindow,
+};
+registerTaskIpc(mainContext);
+registerTraceIpc(mainContext);
+registerSessionIpc(mainContext);
+registerMemoryIpc(mainContext);
+registerPermissionIpc(mainContext, permissions);
+registerCloudHelperIpc(mainContext, cloudHelper, () => warmUpModel(config));
+registerWorkModeIpc(mainContext, workMode, () => assistant.persona, () => warmUpModel(config));
+registerModelIpc(mainContext, warmUpModel);
+registerPipIpc(mainContext, pip, showMainWindow);
+registerSpeakingIpc(mainContext, speaking, () => workMode.mode === 'deep');
+registerFeedbackIpc(mainContext);
+registerEnginesIpc(mainContext);
+registerOnboardingIpc(mainContext, new OnboardingStore(join(app.getPath('userData'), 'onboarding.json')));
+registerHearingIpc(mainContext, hearing, speaking);
+registerApprovalIpc(mainContext, {
+  fileApproval: () => activeFileOperationApproval,
+  actionApproval: () => activeActionApproval,
+  proposals: activeProposals,
+  diffPreview: () => diffPreview,
+  changeJournal,
+  undoNotes,
+});
+registerAssistantIpc(mainContext, assistant, persona => {
+  pip.setTitle(personaFor(persona).name);
+});
+registerIdentityIpc(mainContext, new IdentityStore(app.getPath('userData')));
+registerTwinStateIpc(mainContext);
+const backgroundScheduler = new BackgroundScheduler({
+  config: () => config,
+  twinDataFolder: app.getPath('userData'),
+  isBusy: () => activeRequest !== undefined || hearing.listening || hearing.dictating || speaking.live !== undefined,
 });
 
-ipcMain.handle('vyomara:session-load', (_event, input: unknown) => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  try {
-    const sessionId = parseDesktopSessionId(input);
-    return readDesktopSession(config, sessionId);
-  } catch (error) {
-    throw new Error(publicErrorMessage(error));
-  }
+// Spec §11: the only way a twin speaks first (capped, quiet hours, off switch, no pressure).
+const proactive = new ProactiveService({
+  path: join(app.getPath('userData'), 'proactive.json'),
+  isBusy: () => activeRequest !== undefined || hearing.dictating || speaking.live !== undefined,
+  twinName: () => personaFor(assistant.persona).name,
+  ...(macPlanner ? { planner: macPlanner } : {}),
+  deliver: candidate => {
+    new Notification({ title: candidate.title, body: candidate.text }).show();
+    const window = mainWindow;
+    if (window && !window.isDestroyed()) window.webContents.send('vyomara:proactive', { title: candidate.title, text: candidate.text, twin: assistant.persona });
+  },
 });
-
-ipcMain.handle('vyomara:session-export', async (_event, input: unknown) => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  if (activeRequest) {
-    throw new Error('Wait for the active operation to finish before exporting a conversation.');
-  }
-
-  try {
-    const sessionId = parseDesktopSessionId(input);
-    const contents = exportDesktopSession(config, sessionId);
-    const options: SaveDialogOptions = {
-      title: 'Export complete Vyomara conversation',
-      buttonLabel: 'Export conversation',
-      defaultPath: `vyomara-session-${sessionId}.json`,
-      filters: [{ name: 'JSON', extensions: ['json'] }],
-    };
-    const status = await exportToSelectedFile(contents, async () => {
-      const result = mainWindow
-        ? await dialog.showSaveDialog(mainWindow, options)
-        : await dialog.showSaveDialog(options);
-      return result.canceled ? undefined : result.filePath;
-    });
-    return { status };
-  } catch (error) {
-    if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'EEXIST') {
-      throw new Error('That file already exists. Choose a new name; Vyomara will not overwrite exports.');
-    }
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-ipcMain.handle('vyomara:session-delete', (_event, input: unknown) => {
-  if (!config) throw new Error('Application configuration is unavailable.');
-  if (activeRequest) {
-    throw new Error('Wait for the active operation to finish before deleting a conversation.');
-  }
-  try {
-    const request = parseDesktopSessionDeleteRequest(input);
-    return deleteDesktopSession(config, request.id);
-  } catch (error) {
-    if (error instanceof DesktopValidationError) throw new Error(error.message);
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-ipcMain.handle('vyomara:speech-setup-status', () => speechStatus());
-
-ipcMain.handle('vyomara:speech-model-select', async (_event, input: unknown) => {
-  if (input !== 'fast' && input !== 'best') throw new Error('Choose a known speech model.');
-  if (input === speechModel) return speechStatus();
-  speechModel = input;
-  localWhisperRunner = undefined;
-  const runner = getLocalWhisperRunner();
-  if (voiceListeningEnabled) {
-    if (await runner.modelAvailable()) {
-      await whisperServer.start(runner.modelPath, runner.model.language);
-    } else {
-      voiceListeningEnabled = false;
-      whisperServer.stop();
-      emitSpeechEvent({ type: 'stopped' });
-    }
-  }
-  await saveVoiceListeningPreference(voiceListeningEnabled);
-  return speechStatus();
-});
-
-ipcMain.handle('vyomara:speech-model-download', async () => {
-  if (voiceListeningEnabled) throw new Error('Turn voice listening off before downloading the speech model.');
-  try {
-    await getLocalWhisperRunner().downloadModel(emitSpeechEvent);
-  } catch (error) {
-    console.error(JSON.stringify({
-      event: 'speech.model-download-failed',
-      message: error instanceof Error ? error.message : 'Unknown native speech startup error.',
-    }));
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-/** Check the model, runtime, and microphone, then make sure the speech server is running. */
-async function ensureSpeechServer(): Promise<void> {
-  const runner = getLocalWhisperRunner();
-  if (!await runner.modelAvailable()) throw new LocalSpeechError('Download the selected speech model (Models panel → Voice) first.');
-  if (!resolveWhisperServer()) throw new LocalSpeechError('Install the local whisper.cpp runtime with `brew install whisper.cpp`, then restart Vyomara.');
-  const microphoneStatus = systemPreferences.getMediaAccessStatus('microphone');
-  const microphoneGranted = microphoneStatus === 'granted' ||
-    (microphoneStatus === 'not-determined' && await systemPreferences.askForMediaAccess('microphone'));
-  if (!microphoneGranted) {
-    throw new LocalSpeechError(
-      microphoneStatus === 'denied' || microphoneStatus === 'restricted'
-        ? 'Microphone access is blocked. Enable it for Vyomara in System Settings > Privacy & Security > Microphone, then restart Vyomara.'
-        : 'Microphone access was not granted. Allow it in the macOS prompt to use voice.',
-    );
-  }
-  await whisperServer.start(runner.modelPath, runner.model.language);
-}
-
-/** Stop the speech server when neither hands-free listening nor dictation needs it. */
-function releaseSpeechServer(): void {
-  if (!voiceListeningEnabled && !dictationActive) whisperServer.stop();
-}
-
-ipcMain.handle('vyomara:speech-listening-set', async (_event, input: unknown) => {
-  if (typeof input !== 'boolean') throw new Error('Voice listening must be explicitly enabled or disabled.');
-  if (input) {
-    try {
-      // The renderer records phrases; the server keeps the model loaded to transcribe them.
-      await ensureSpeechServer();
-      voiceListeningEnabled = true;
-      await saveVoiceListeningPreference(true);
-      emitSpeechEvent({ type: 'listening' });
-    } catch (error) {
-      voiceListeningEnabled = false;
-      releaseSpeechServer();
-      throw new Error(publicErrorMessage(error));
-    }
-  } else {
-    voiceListeningEnabled = false;
-    releaseSpeechServer();
-    macSpeechRunner.stop();
-    await saveVoiceListeningPreference(false);
-    emitSpeechEvent({ type: 'stopped' });
-  }
-  return speechStatus();
-});
-
-/** Tap-to-dictate: record into the message box, independent of hands-free listening. */
-ipcMain.handle('vyomara:speech-dictation', async (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Speech request is invalid.');
-  if (typeof input !== 'boolean') throw new Error('Dictation must be explicitly started or stopped.');
-  if (input) {
-    try {
-      dictationActive = true;
-      await ensureSpeechServer();
-    } catch (error) {
-      dictationActive = false;
-      releaseSpeechServer();
-      throw new Error(publicErrorMessage(error));
-    }
-  } else {
-    dictationActive = false;
-    releaseSpeechServer();
-  }
-});
-
-ipcMain.handle('vyomara:speech-transcribe', async (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Speech request is invalid.');
-  if (!voiceListeningEnabled && !dictationActive) throw new Error('The microphone is off.');
-  if (!(input instanceof Uint8Array)) throw new Error('Recorded audio is invalid.');
-  try {
-    // "Best" (hi): try auto-detect first so English stays English, falling back to Hindi
-    // when auto-detect picks a wrong script. "Fast" (en) keeps its fixed language.
-    const languages = getLocalWhisperRunner().model.language === 'hi' ? ['auto', 'hi'] : [];
-    return await whisperServer.transcribe(input, languages);
-  } catch (error) {
-    throw new Error(error instanceof Error ? error.message : 'The phrase could not be transcribed.');
-  }
-});
-
-ipcMain.handle('vyomara:speech-speak', async (_event, input: unknown) => {
-  // The renderer stops recording while Vyom speaks, so the reply is not heard as a command.
-  try {
-    return await macSpeechRunner.speak(input, personaFor(persona).gender);
-  } catch (error) {
-    throw new Error(publicErrorMessage(error));
-  }
-});
-
-ipcMain.handle('vyomara:speech-stop', () => macSpeechRunner.stop());
-
-ipcMain.handle('vyomara:persona-get', (event) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Assistant request is invalid.');
-  return persona;
-});
-
-ipcMain.handle('vyomara:persona-set', async (event, input: unknown) => {
-  if (event.sender !== mainWindow?.webContents) throw new Error('Assistant request is invalid.');
-  if (!isPersonaId(input)) throw new Error('Choose Vyom or Vyomara.');
-  if (activeRequest) throw new Error('Wait for the current task to finish before switching assistants.');
-  persona = input;
-  if (pipWindow && !pipWindow.isDestroyed()) pipWindow.setTitle(personaFor(persona).name);
-  await savePersona(input);
-  // The assistant's name is in the system prompt: read the new one ahead of time.
-  warmUpModel(config);
-  return persona;
-});
+registerProactiveIpc(mainContext, proactive);
 
 app.whenReady().then(async () => {
   if (!hasSingleInstanceLock) return;
@@ -1230,16 +522,34 @@ app.whenReady().then(async () => {
     config = { ...withSavedModelSettings(loaded, saved), filesystemAllowedRoots: ['/'] };
     // Restores the chosen speech model. Listening itself never resumes on launch:
     // an open conversation hears everything, so it starts only when the user presses the orb.
-    await readVoiceListeningPreference();
-    persona = await readPersona();
-    approvalMemory = new ApprovalMemory({
-      grants: await readStandingGrants(),
-      onGrantsChanged: grants => {
-        void saveStandingGrants(grants).catch(() => {
-          console.error(JSON.stringify({ event: 'permissions.save-failed' }));
-        });
-      },
-    });
+    await hearing.loadPreference();
+    await assistant.load();
+    // Screen time stays on this Mac: sampled only while the app runs, written to the local database.
+    try {
+      const store = new SqliteStore(config.dataDirectory);
+      usageStore = store;
+      usageSampler = new UsageSampler({
+        record: sample => store.addAppUsage(sample.day, sample.app, sample.seconds),
+        // A long sitting goes through the proactive gate (cap, quiet hours, off switch).
+        nudge: seconds => void proactive.offer(breakCandidate(personaFor(assistant.persona).name, seconds, new Date())),
+      });
+      usageSampler.start();
+    } catch {
+      console.error(JSON.stringify({ event: 'usage.sampler-start-failed' }));
+    }
+    await permissions.load();
+    // A malformed key counts as no key here: the switch then says the key is missing.
+    let helper: CloudHelperConfig | undefined;
+    try {
+      helper = coarenaHelper(process.env);
+    } catch {
+      helper = undefined;
+    }
+    await cloudHelper.load(helper);
+    await workMode.load(loaded.mode ?? 'normal');
+    backgroundScheduler.start(config.dataDirectory);
+    await proactive.load();
+    proactive.start();
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Configuration is invalid.';
     dialog.showErrorBox('Vyomara configuration error', message);
@@ -1247,8 +557,28 @@ app.whenReady().then(async () => {
     return;
   }
 
-  mainWindow = createWindow();
+  mainWindow = createMainWindow({
+      quitting: () => quitting,
+      pip,
+      onClosed: window => {
+        if (mainWindow === window) {
+          mainWindow = undefined;
+          activeRequest?.abort();
+        }
+      },
+    });
   warmUpModel(config);
+  // Maya loads a 3.3 GB model (~25 s): load it now, not on the first reply.
+  // Then the fixed acknowledgement is synthesized once per voice, so it plays at once.
+  if (speaking.voice.engine === 'maya' && speaking.voice.ready) {
+    void speaking.voice.synthesize('हाँ।', 'female', AbortSignal.timeout(180_000))
+      .then(file => rm(file, { force: true }))
+      .catch(() => undefined)
+      .then(() => speaking.warmLines([REQUEST_ACKNOWLEDGEMENT]))
+      .catch(() => undefined);
+  } else {
+    void speaking.warmLines([REQUEST_ACKNOWLEDGEMENT]).catch(() => undefined);
+  }
   // MCP servers start in the background; their tools change the prompt, so prime again once they are ready.
   const startupConfig = config;
   void readMcpConfig(startupConfig.dataDirectory)
@@ -1261,9 +591,9 @@ app.whenReady().then(async () => {
     .catch(error => console.error(JSON.stringify({ event: 'mcp.config-invalid', message: error instanceof Error ? error.message : 'unknown' })));
   app.on('activate', () => showMainWindow());
   registerVoiceShortcut();
-  pipEnabled = await readPipEnabled();
+  await pip.loadEnabled();
   try {
-    pipWindow = await createPipWindow();
+    await pip.create();
   } catch {
     console.error(JSON.stringify({ event: 'pip.create-failed' }));
   }
@@ -1278,7 +608,11 @@ app.on('will-quit', event => {
   if (!modelReleased && config?.provider === 'ollama') {
     modelReleased = true;
     event.preventDefault();
-    void ollamaProvider(config).unload(AbortSignal.timeout(2_000)).finally(() => app.quit());
+    // The mode's models: in Deep work that is the deep model (and no talker).
+    const loaded = withMode(desktopConfigFor(config));
+    // The talker too: otherwise it would stay loaded for hours after Vyomara quits.
+    const talker = loaded.talkerModel === undefined ? Promise.resolve() : createTalkerProvider(loaded, loaded.talkerModel).unload(AbortSignal.timeout(2_000));
+    void Promise.allSettled([ollamaProvider(loaded).unload(AbortSignal.timeout(2_000)), talker]).finally(() => app.quit());
     return;
   }
   globalShortcut.unregisterAll();
@@ -1287,15 +621,19 @@ app.on('will-quit', event => {
 
 app.on('before-quit', () => {
   quitting = true;
-  pipWindow?.destroy();
+  pip.destroy();
   activeRequest?.abort();
-  activeModelPull?.abort();
+  cancelModelPull();
   activePrime?.abort();
   shellCommandRunner.stopAll();
   mcpManager.stopAll();
-  macSpeechRunner.stop();
-  whisperServer.stop();
-  void localWhisperRunner?.stop();
+  speaking.runner.stop();
+  hearing.stop();
+  usageSampler?.stop();
+  backgroundScheduler.stop();
+  proactive.stop();
+  speaking.voice.stop();
+  try { usageStore?.close(); } catch { /* already closed */ }
 });
 
 app.on('window-all-closed', () => {

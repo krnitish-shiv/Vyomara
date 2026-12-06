@@ -1,20 +1,26 @@
 import { ToolRegistry } from './contracts.ts';
 import type { AppConfig } from '../config/config.ts';
-import { registerFilesystemTools } from './filesystem-tools.ts';
+import { registerFilesystemTools } from './filesystem/index.ts';
 import type { FileOperationApprovalPort } from '../desktop/contracts.ts';
-import { registerActionTools, registerWebTools } from './action-tools.ts';
-import type { ActionToolPorts } from './action-tools.ts';
-import { registerPlanTool } from './plan-tool.ts';
-import { registerMemoryTool } from './memory-tool.ts';
-import { registerUtilityTools } from './utility-tools.ts';
-import { registerGitTools } from './git-tools.ts';
-import { registerProblemsTool } from './problems-tool.ts';
-import { registerExploreTool, type ExplorePort } from './explore-tool.ts';
-import { registerMcpTools } from './mcp-tools.ts';
-import { registerSystemTool } from './system-tool.ts';
-import { registerVscodeTool } from './vscode-tool.ts';
-import { MAX_MODEL_TOOLS } from '../providers/provider.ts';
-import type { MemoryStore } from '../storage/memory-store.ts';
+import { registerActionTools } from './actions/index.ts';
+import { registerWebTools } from './web/index.ts';
+import type { ActionToolPorts } from './actions/index.ts';
+import { registerPlanTool } from './agent/plan.ts';
+import { registerMemoryTool } from './agent/memory.ts';
+import { registerUtilityTools } from './utility/index.ts';
+import { registerGitTools } from './git/index.ts';
+import { registerProblemsTool } from './problems/index.ts';
+import { registerExploreTool, type ExplorePort } from './agent/explore.ts';
+import { registerDelegateTool, type DelegatePort } from './agent/delegate.ts';
+import { registerTwinAskTool, type TwinAskPort } from './agent/twin-ask.ts';
+import { registerMcpTools } from './mcp/index.ts';
+import { registerSystemTool } from './system/index.ts';
+import { registerMailTool } from './mail/index.ts';
+import { registerPlannerTool } from './planner/index.ts';
+import { registerImageTool } from './image/index.ts';
+import { registerVscodeTool } from './vscode/index.ts';
+import { MAX_MODEL_TOOLS } from '../engines/llm/index.ts';
+import type { MemoryPort } from '../storage/memory-store.ts';
 
 export interface ToolRegistryOptions {
   readonly includeFilesystemTools?: boolean;
@@ -23,9 +29,13 @@ export interface ToolRegistryOptions {
   /** Enables run_command, open_application, open_url, fetch_url, web_search (each approved by the user). */
   readonly actions?: ActionToolPorts;
   /** Enables remember: lasting facts for future conversations. */
-  readonly memory?: MemoryStore;
+  readonly memory?: MemoryPort;
   /** Enables explore: a read-only helper agent; `run` is filled in once the request's provider exists. */
   readonly explore?: ExplorePort;
+  /** Enables delegate: the twins' inner team; `run` is filled in once the request's provider exists. */
+  readonly delegate?: DelegatePort;
+  /** Enables ask_twin (the quiet ask); `ask` is filled in once the request's provider exists. */
+  readonly twinAsk?: TwinAskPort;
 }
 
 export function createDefaultToolRegistry(
@@ -47,7 +57,12 @@ export function createDefaultToolRegistry(
     registerWebTools(registry, config, options.actions);
     if (includeFilesystemTools) registerVscodeTool(registry, config, options.actions);
     if (options.actions.system) registerSystemTool(registry, options.actions.system, options.actions.approval);
+    if (options.actions.planner) registerPlannerTool(registry, options.actions.planner, options.actions.approval);
+    if (options.actions.mail) registerMailTool(registry, options.actions.mail, options.actions.approval);
+    if (options.actions.image) registerImageTool(registry, options.actions.image, options.actions.approval);
   }
+  if (options.delegate) registerDelegateTool(registry, options.delegate);
+  if (options.twinAsk) registerTwinAskTool(registry, options.twinAsk);
   // Clock, calculator, units, dates, and Mac status always; weather, rates, and versions with web access.
   registerUtilityTools(registry, options.actions);
   // MCP tools last, in whatever room the tool limit leaves.

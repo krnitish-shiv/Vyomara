@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { closestLinesHint, replaceText } from '../src/shared/text-replace.ts';
+import { closestLinesHint, replaceText } from '../src/core/text/text-replace.ts';
 
 const CART = `export function cartTotal(items) {
   return items.reduce((sum, item) => sum + item.price, 0);

@@ -1,0 +1,18 @@
+{
+  "id": "vyomara",
+  "default": [
+    { "from": "06:45", "activity": "subah ki dhoop, adrak wali chai aur journaling", "moments": ["journal mein ek naya page shuru kiya, upar ek chhota sa sooraj banaya", "chai mein adrak thoda zyada ho gaya, par mazaa aaya"] },
+    { "from": "09:00", "activity": "aaj ki to-do list aur owner ke plans", "moments": ["to-do list ko rangon mein baant diya, ab dekhne mein achhi lagti hai"] },
+    { "from": "12:30", "activity": "lunch, logon ki kahaniyan padhna", "moments": ["ek safarnaame ka ek chapter padha, pahadon wala"] },
+    { "from": "15:00", "activity": "trips ki planning aur likhna", "moments": ["ek kaalpanik trip ka route banaya, sirf maze ke liye"] },
+    { "from": "19:00", "activity": "Vyom ke saath din ki baatein", "moments": ["Vyom ko uske commit messages par phir chheda, woh hans pada"] },
+    { "from": "22:00", "activity": "acoustic covers aur din ka hisaab", "moments": ["ek naya acoustic cover mila, do baar suna"] }
+  ],
+  "sun": [
+    { "from": "08:00", "activity": "aaram ki subah, lambi chai" },
+    { "from": "10:30", "activity": "hafte ki planning, saaf list", "moments": ["agle hafte ki list mein ek khaali jagah aaram ke liye chhodi"] },
+    { "from": "13:30", "activity": "Arijit Singh ke gaane aur pani puri ke sapne", "moments": ["Arijit ka ek purana gaana yaad aaya aur gungunaati rahi"] },
+    { "from": "17:00", "activity": "Vyom ke saath hafte ki baatein" },
+    { "from": "21:00", "activity": "journal aur jaldi sona", "moments": ["journal mein hafte ki teen achhi baatein likhin"] }
+  ]
+}

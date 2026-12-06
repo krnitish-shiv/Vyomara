@@ -1,0 +1,10 @@
+# Vyomara Deep-work model (spec §9.1–9.2): the bigger model for big code
+# jobs, context pinned to 16384 (engines/modes.ts DEEP_NUM_CTX). Deep work
+# is the app's default VYOM_DEEP_MODEL ("vyom-deep").
+#
+# The base is a mixture-of-experts model that fits 24 GB with the worker
+# unloaded: Gemma 4 26B-A4B by default, or Qwen3-Coder-30B-A3B (the spec's
+# first pick). create.mjs replaces this FROM line with --deep-base <tag>;
+# check the exact tag on ollama.com/library before you pull it.
+FROM gemma4:26b
+PARAMETER num_ctx 16384

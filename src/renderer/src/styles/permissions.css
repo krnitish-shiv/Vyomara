@@ -1,0 +1,12 @@
+/* Permissions panel: the full control switch. (split from ui/styles.css in order; keep @import order in index.css) */
+/* Full control switch in Permissions. */
+.full-control-row { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 12px; border: 1px solid var(--glass-border-strong); border-radius: 12px; background: linear-gradient(135deg, rgba(70, 100, 230, .18), rgba(140, 90, 240, .12)); box-shadow: var(--glass-highlight); cursor: pointer; position: relative; }
+.full-control-text { display: grid; gap: 4px; flex: 1; }
+.full-control-text strong { color: #eef0ff; font-size: 13px; }
+.full-control-text small { color: #aab6d6; font-size: 11px; line-height: 1.5; }
+.full-control-row .pip-toggle-input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+
+/* Memories: who a memory is kept from, and each twin's private vault. */
+.memory-kept-from { opacity: 0.7; font-size: 0.85em; }
+.memory-vault .history-review-title { display: flex; align-items: center; gap: 6px; }
+.memory-vault .history-review-title::before { content: '🔒'; font-size: 0.85em; }

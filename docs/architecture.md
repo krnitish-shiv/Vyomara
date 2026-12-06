@@ -233,18 +233,20 @@ src/
   app/application.ts    # request service shared by desktop and CLI; model selection storage
   cli.ts                # terminal chat/REPL with diff and y/N approvals
   config/               # validated environment configuration
-  desktop/              # approval managers, macOS launcher, speech, IPC contracts/validation
+  core/                 # pure helpers (text, Hinglish, persona), renderer-safe
+  connectors/           # mac/, chrome.ts, vscode/, mcp/, web/, shell/ (the outside world)
+  desktop/              # approval managers, IPC contracts/validation (being dissolved)
+  engines/              # llm/ (provider port, Ollama), stt/ (whisper), tts/ (voices)
   main/ preload/        # Electron main process and typed bridge
-  providers/provider.ts # provider port, Ollama adapter (chat, list, pull), placeholder
   renderer/             # React UI (chat, approvals with diffs, activity, History, Models)
   session/ tasks/       # in-memory session and task-run lifecycle events
-  shared/               # bounded execution, line diff (also used by the renderer)
   storage/              # SQLite sessions, memory, audit events, app settings
   tools/
     contracts.ts executor.ts policy.ts default-tools.ts
-    filesystem-tools.ts # discovery, search, ranged reads, reviewed changes
-    action-tools.ts     # run_command, open_application, open_url
-    command-runner.ts   # zsh runner with bounded output and process-group timeouts
+    filesystem/         # discovery, search, ranged reads, reviewed changes
+    actions/            # run_command, open_application, open_url, browser
+    web/ utility/ git/ mcp/ system/ problems/ vscode/ agent/
+  voice/                # wake, turn-taking, phrases (shared/), speech queue, self-echo
 test/                   # node:test suites (agent, tools, approvals, provider, storage, CLI)
 ```
 

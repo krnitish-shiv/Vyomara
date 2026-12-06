@@ -11,98 +11,51 @@ import type {
   DesktopPipState,
   DesktopPlan,
   DesktopToolActivity,
+  DesktopUnfinishedTask,
 } from '../../../desktop/contracts.ts';
-import { activityIcon, activityLabel } from './activity.ts';
-import { ActionApprovalCard, FileOperationCard } from './approvals.tsx';
+import { continuePrompt, UnfinishedTasks } from '../features/ledger/UnfinishedTasks.tsx';
+import { HistoryPanel } from '../features/history/HistoryPanel.tsx';
+import { ActivityPanel } from '../features/activity/ActivityPanel.tsx';
+import { SideNav } from '../features/navigation/SideNav.tsx';
+import { Composer } from '../features/composer/Composer.tsx';
+import { ChatMessageView, type ChatMessage } from '../features/chat/ChatMessage.tsx';
+import { readImage, MAX_ATTACHMENTS, type Attachment } from '../features/composer/attachments.ts';
+import { activityLabel } from '../features/activity/activity.ts';
+import { ActionApprovalCard, FileOperationCard } from '../features/approvals/ApprovalCards.tsx';
 import { BrandMark, ThinkingMark, VoiceOrb } from './brand.tsx';
-import { MemoriesPanel } from './memories-panel.tsx';
-import { MessageContent } from './markdown.tsx';
-import { ModelsPanel } from './models-panel.tsx';
-import { PermissionsPanel } from './permissions-panel.tsx';
-import { appendVoiceDraft } from './voice-dictation.ts';
-import { approvalQuestion, isGoodbye, isLikelyNoise, isUndoRequest, speechText, VoiceSession } from '../../../shared/voice-intents.ts';
-import { TurnCollector } from '../../../shared/turn-taking.ts';
-import { DEFAULT_PERSONA, PERSONAS, type PersonaId } from '../../../shared/persona.ts';
+import { YaadKhanaPanel } from '../features/memory/YaadKhanaPanel.tsx';
+import { TwinStage } from '../features/twin-stage/TwinStage.tsx';
+import { CommandPalette } from '../features/palette/CommandPalette.tsx';
+import { Onboarding } from '../features/onboarding/Onboarding.tsx';
+import { SaltanatPanel } from '../features/saltanat/SaltanatPanel.tsx';
+import type { PaletteCommand } from '../features/palette/palette.ts';
+import { activityOf, litTwin } from '../features/twin-stage/stage-state.ts';
+import { IdentityPanel } from '../features/identity/IdentityPanel.tsx';
+import { MoodLine } from '../features/mood/MoodLine.tsx';
+import { ModelsPanel } from '../features/panels/ModelsPanel.tsx';
+import { PermissionsPanel } from '../features/panels/PermissionsPanel.tsx';
+import { appendVoiceDraft } from '../features/voice/voice-dictation.ts';
+import { approvalQuestion, isGoodbye, isLikelyNoise, isUndoRequest, speechText, VoiceSession } from '../../../voice/shared/wake.ts';
+import { TurnCollector, turnPauseMs } from '../../../voice/shared/turn-taking.ts';
+import { DEFAULT_PERSONA, PERSONAS, type PersonaId } from '../../../core/persona.ts';
 import { playEarcon } from './earcon.ts';
-import { VoiceCapture } from './voice-capture.ts';
+import { VoiceCapture } from '../features/voice/voice-capture.ts';
+import { SpeechPlayer } from '../features/voice/speech-player.ts';
+import { joinWavs } from '../../../voice/shared/phrase-detector.ts';
+
+/** The speech server accepts up to 16 s of audio per request (MAX_UTTERANCE_BYTES). */
+const MAX_TURN_WAV_BYTES = 44 + 16_000 * 2 * 16;
+/**
+ * Talking over the twin to interrupt (ADR-0031) stays off until the echo
+ * canceller is proven on real speakers: in the owner's test the twin heard
+ * itself. The microphone is muted while the twin speaks; the orb interrupts.
+ */
+const ALLOW_BARGE_IN = false;
+/** The microphone stays muted this long after the twin stops, so the room's echo is not heard. */
+const SPEECH_TAIL_MS = 600;
 import vyomaraWordmark from './assets/vyomara-wordmark.png';
 
-/** "just now", "5 min ago", "2:40 PM", "Yesterday", "Mon", "3 Nov". */
-function relativeTime(iso: string, now = new Date()): string {
-  const then = new Date(iso);
-  const minutes = Math.round((now.getTime() - then.getTime()) / 60_000);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const time = then.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  if (then.getTime() >= startOfToday) return time;
-  if (then.getTime() >= startOfToday - 86_400_000) return `Yesterday, ${time}`;
-  if (then.getTime() >= startOfToday - 6 * 86_400_000) return then.toLocaleDateString([], { weekday: 'long' });
-  return then.toLocaleDateString([], { day: 'numeric', month: 'short', year: then.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
-}
 
-/** Conversations grouped as Today, Yesterday, This week, Earlier (newest first). */
-function groupSessions(sessions: readonly DesktopSessionSummary[], now = new Date()): { label: string; sessions: DesktopSessionSummary[] }[] {
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const groups = [
-    { label: 'Today', from: startOfToday, sessions: [] as DesktopSessionSummary[] },
-    { label: 'Yesterday', from: startOfToday - 86_400_000, sessions: [] as DesktopSessionSummary[] },
-    { label: 'This week', from: startOfToday - 6 * 86_400_000, sessions: [] as DesktopSessionSummary[] },
-    { label: 'Earlier', from: -Infinity, sessions: [] as DesktopSessionSummary[] },
-  ];
-  for (const session of sessions) {
-    const time = new Date(session.updatedAt).getTime();
-    groups.find(group => time >= group.from)?.sessions.push(session);
-  }
-  return groups.filter(group => group.sessions.length > 0);
-}
-
-function matchesSearch(session: DesktopSessionSummary, query: string): boolean {
-  const needle = query.trim().toLowerCase();
-  return needle === '' || `${session.title ?? ''} ${session.preview ?? ''}`.toLowerCase().includes(needle);
-}
-
-interface ChatMessage {
-  readonly id: number | string;
-  readonly role: 'user' | 'assistant';
-  readonly content: string;
-  readonly failed?: boolean;
-  /** Pictures sent with a user message (data URLs, shown as thumbnails). */
-  readonly images?: readonly string[];
-  /** A reply written in plan mode: offers "Go ahead". */
-  readonly plan?: boolean;
-}
-
-interface Attachment {
-  readonly id: string;
-  readonly name: string;
-  /** Base64 without the data: prefix, as sent to the model. */
-  readonly base64: string;
-  readonly dataUrl: string;
-}
-
-const MAX_ATTACHMENTS = 4;
-const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
-
-function readImage(file: File): Promise<Attachment> {
-  return new Promise((resolve, reject) => {
-    if (!/^image\/(?:png|jpeg|webp|gif)$/u.test(file.type)) {
-      reject(new Error('Only PNG, JPEG, WebP, or GIF pictures can be attached.'));
-      return;
-    }
-    if (file.size > MAX_ATTACHMENT_BYTES) {
-      reject(new Error('Pictures must be under 10 MB.'));
-      return;
-    }
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('The picture could not be read.'));
-    reader.onload = () => {
-      const dataUrl = String(reader.result);
-      resolve({ id: crypto.randomUUID(), name: file.name || 'pasted picture', base64: dataUrl.slice(dataUrl.indexOf(',') + 1), dataUrl });
-    };
-    reader.readAsDataURL(file);
-  });
-}
 
 export function App() {
   const [provider, setProvider] = useState<DesktopProviderStatus>();
@@ -110,6 +63,8 @@ export function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [planMode, setPlanMode] = useState(false);
+  // Incognito: this conversation writes no memory. Per conversation, so a new or opened one starts off.
+  const [incognito, setIncognito] = useState(false);
   const imageInput = useRef<HTMLInputElement>(null);
   /** The newest request's file changes that can still be undone. */
   const [undoStatus, setUndoStatus] = useState<DesktopUndoStatus>({ available: false, paths: [] });
@@ -121,6 +76,10 @@ export function App() {
   const [modelsOpen, setModelsOpen] = useState(false);
   const [permissionsOpen, setPermissionsOpen] = useState(false);
   const [memoriesOpen, setMemoriesOpen] = useState(false);
+  const [identityOpen, setIdentityOpen] = useState(false);
+  const [saltanatOpen, setSaltanatOpen] = useState(false);
+  /** The work mode's label for the header ("Voice + work" / "Deep work"); refreshed when Saltanat or Models closes. */
+  const [workModeLabel, setWorkModeLabel] = useState<string>();
   /** Whether the mini window (PiP) may appear over other apps. */
   const [pipEnabled, setPipEnabledState] = useState(false);
   const [fileOperationConfirmations, setFileOperationConfirmations] = useState<Record<string, string>>({});
@@ -132,13 +91,15 @@ export function App() {
   const [sessions, setSessions] = useState<readonly DesktopSessionSummary[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string>();
-  const [historySearch, setHistorySearch] = useState('');
   /** A conversation id, or 'all', waiting for the second click that confirms deletion. */
-  const [historyConfirm, setHistoryConfirm] = useState<string>();
   const [historyNotice, setHistoryNotice] = useState<string>();
   const [prompt, setPrompt] = useState('');
   const [composerFocusRequest, setComposerFocusRequest] = useState(0);
   const [requestPending, setRequestPending] = useState(false);
+  /** The text of the request in flight: the twin it calls by name stays lit until the reply (door feedback). */
+  const [sentPrompt, setSentPrompt] = useState<string>();
+  /** The request in flight or the last one, for the Bahi-khata's farmaan card. */
+  const [farmaan, setFarmaan] = useState<{ readonly text: string; readonly startedAt: number; readonly endedAt?: number }>();
   const [requestError, setRequestError] = useState<string>();
   const [speechSetup, setSpeechSetup] = useState<DesktopSpeechSetupStatus>();
   const [voiceListening, setVoiceListening] = useState(false);
@@ -172,6 +133,9 @@ export function App() {
   const [vyomSpeaking, setVyomSpeaking] = useState(false);
   /** Which assistant answers: Vyom (male voice) or Vyomara (female voice). */
   const [persona, setPersonaState] = useState<PersonaId>(DEFAULT_PERSONA);
+  // The current twin for handlers registered once (voice commands).
+  const personaRef = useRef<PersonaId>(DEFAULT_PERSONA);
+  personaRef.current = persona;
   const [personaSaving, setPersonaSaving] = useState(false);
   const [personaMenuOpen, setPersonaMenuOpen] = useState(false);
   const personaPicker = useRef<HTMLDivElement>(null);
@@ -184,11 +148,22 @@ export function App() {
   /** Words of the spoken turn in progress, shown live in the message box. */
   const [liveTurn, setLiveTurn] = useState('');
   const speakingRef = useRef(false);
+  const speechPlayer = useRef(new SpeechPlayer(playing => {
+    // While the reply plays here and hands-free listening is on, a user who
+    // talks over it interrupts it instead of being ignored.
+    if (ALLOW_BARGE_IN && playing && speakingRef.current && voiceListeningRef.current) {
+      voiceCapture.current.setBargeIn(() => interruptSpeakingRef.current());
+    }
+  }));
+  const interruptSpeakingRef = useRef<() => void>(() => undefined);
+  // Function declarations are hoisted: always call this render's interruptSpeaking.
+  interruptSpeakingRef.current = interruptSpeaking;
   /** Settles when the current spoken reply has fully stopped. */
   const speechDone = useRef<Promise<void>>(Promise.resolve());
-  const handleTurn = useRef<((text: string) => void) | undefined>(undefined);
+  const handleTurn = useRef<((text: string, audio: readonly Uint8Array[]) => void) | undefined>(undefined);
   /** Joins the phrases of one spoken request and waits until the speaker has finished. */
-  const turn = useRef(new TurnCollector(text => handleTurn.current?.(text)));
+  // The turn ends sooner after a finished sentence and later after one that trails off ("aur…").
+  const turn = useRef(new TurnCollector((text, audio) => handleTurn.current?.(text, audio), { pauseFor: turnPauseMs }));
   const dictationRef = useRef<'main' | 'pip' | undefined>(undefined);
   const pendingTranscriptions = useRef(new Set<Promise<unknown>>());
   /** Whether the request in progress was spoken (only spoken requests get spoken replies). */
@@ -208,6 +183,36 @@ export function App() {
   const shouldRestoreComposerFocus = useRef(false);
   const historyTrigger = useRef<HTMLButtonElement>(null);
   const activityHeading = useRef<HTMLHeadingElement>(null);
+  /** Narrow windows show the activity panel as a drawer. */
+  const [activityOpen, setActivityOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  /** The first-run introduction: shown until finished or skipped once (onboarding.json in user data). */
+  const [onboardingOpen, setOnboardingOpen] = useState<boolean>();
+  useEffect(() => {
+    window.vyomara.getOnboardingDone().then(done => setOnboardingOpen(!done)).catch(() => undefined);
+  }, []);
+
+  // Spec §11: a twin spoke first (already through the capped proactive gate in main).
+  useEffect(() => window.vyomara.onProactive(message => {
+    setMessages(current => [...current, { id: `proactive-${Date.now()}`, role: 'assistant', content: `**${message.title}**\n\n${message.text}`, proactive: true }]);
+  }), []);
+
+  useEffect(() => {
+    if (saltanatOpen || modelsOpen) return;
+    window.vyomara.getWorkMode().then(mode => setWorkModeLabel(mode.label)).catch(() => undefined);
+  }, [saltanatOpen, modelsOpen]);
+
+  // ⌘K / Ctrl+K opens the command palette from anywhere in the window.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen(open => !open);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const historyHeading = useRef<HTMLHeadingElement>(null);
   const fileOperationReview = useRef<HTMLElement>(null);
   const actionReview = useRef<HTMLElement>(null);
@@ -216,6 +221,10 @@ export function App() {
   const permissionsTrigger = useRef<HTMLButtonElement>(null);
   const memoriesTrigger = useRef<HTMLButtonElement>(null);
   const memoriesHeading = useRef<HTMLHeadingElement>(null);
+  const identityTrigger = useRef<HTMLButtonElement>(null);
+  const saltanatTrigger = useRef<HTMLButtonElement>(null);
+  const saltanatHeading = useRef<HTMLHeadingElement>(null);
+  const identityHeading = useRef<HTMLHeadingElement>(null);
   const permissionsHeading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -345,6 +354,48 @@ export function App() {
     });
   }, [messages, requestPending]);
 
+  // The twin's voice plays in this window, so the echo canceller hears it and
+  // the user can interrupt by talking over it (barge-in).
+  useEffect(() => {
+    const stopPlay = window.vyomara.onAudioPlay(({ id, bytes }) => {
+      speechPlayer.current.play(id, bytes, status => window.vyomara.audioDone(id, status));
+    });
+    const stopStop = window.vyomara.onAudioStop(({ id }) => speechPlayer.current.stop(id));
+    return () => {
+      stopPlay();
+      stopStop();
+      speechPlayer.current.stop();
+    };
+  }, []);
+
+  // The main process reads voice replies aloud clause by clause while they are written.
+  useEffect(() => {
+    let finishLive: (() => void) | undefined;
+    return window.vyomara.onLiveSpeech(({ speaking }) => {
+      if (speaking) {
+        // Do not record Vyom's own voice as a command.
+        voiceCapture.current.setMuted(true);
+        turn.current.reset();
+        setLiveTurn('');
+        setVoiceHearing(false);
+        speakingRef.current = true;
+        setVyomSpeaking(true);
+        speechDone.current = new Promise<void>(resolve => { finishLive = resolve; });
+        return;
+      }
+      if (!speakingRef.current) return;
+      speakingRef.current = false;
+      setVyomSpeaking(false);
+      setVoiceTranscript('');
+      void voiceSession.current.extend();
+      finishLive?.();
+      finishLive = undefined;
+      setTimeout(() => {
+        if (!speakingRef.current) voiceCapture.current.setMuted(false);
+      }, SPEECH_TAIL_MS);
+    });
+  }, []);
+
   useEffect(() => window.vyomara.onChatText(({ requestId, text }) => {
     if (activeChatRequestId.current !== requestId) return;
     setMessages(current => {
@@ -471,11 +522,15 @@ export function App() {
         setMemoriesOpen(false);
         memoriesTrigger.current?.focus();
       }
+      if (identityOpen) {
+        setIdentityOpen(false);
+        identityTrigger.current?.focus();
+      }
     }
 
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
-  }, [historyOpen, modelsOpen, permissionsOpen, memoriesOpen]);
+  }, [historyOpen, modelsOpen, permissionsOpen, memoriesOpen, identityOpen, saltanatOpen]);
 
   async function addAttachments(files: readonly File[]): Promise<void> {
     const room = MAX_ATTACHMENTS - attachments.length;
@@ -492,11 +547,12 @@ export function App() {
     }
   }
 
-  async function submitPrompt(value: string, speakResponse = false, options: { readonly planOnly?: boolean; readonly images?: readonly Attachment[] } = {}): Promise<void> {
+  async function submitPrompt(value: string, speakResponse = false, options: { readonly planOnly?: boolean; readonly images?: readonly Attachment[]; readonly sessionId?: string } = {}): Promise<void> {
     const sentImages = options.images ?? [];
     const trimmed = value.trim() || (sentImages.length > 0 ? 'Look at the attached picture.' : '');
     if (!trimmed || requestPending) return;
     const planOnly = options.planOnly === true;
+    const targetSession = options.sessionId ?? sessionId;
     setPrompt('');
     setAttachments([]);
     if (planOnly) setPlanMode(false);
@@ -518,6 +574,8 @@ export function App() {
     }
 
     setRequestPending(true);
+    setSentPrompt(trimmed);
+    setFarmaan({ text: trimmed, startedAt: Date.now() });
     currentVoiceRequest.current = speakResponse;
     setToolActivities([]);
     setPlan([]);
@@ -527,12 +585,18 @@ export function App() {
       const result = await window.vyomara.sendMessage({
         prompt: trimmed,
         requestId,
-        ...(sessionId ? { sessionId } : {}),
+        ...(targetSession ? { sessionId: targetSession } : {}),
         ...(speakResponse ? { voice: true } : {}),
         ...(planOnly ? { planOnly: true } : {}),
+        ...(incognito ? { incognito: true } : {}),
         ...(sentImages.length > 0 ? { images: sentImages.map(image => image.base64) } : {}),
       });
       setSessionId(result.sessionId);
+      // "Vyomara, …": the twin called by name answered; show them, quietly (main already made them active).
+      if (result.answeredBy && result.answeredBy !== personaRef.current) {
+        personaRef.current = result.answeredBy;
+        setPersonaState(result.answeredBy);
+      }
       setMessages(current => current.some(message => message.id === requestId)
         ? current.map(message => message.id === requestId
           ? { ...message, content: result.response, ...(planOnly ? { plan: true } : {}) }
@@ -543,7 +607,8 @@ export function App() {
           content: result.response,
           ...(planOnly ? { plan: true } : {}),
         }]);
-      if (speakResponse) speak(speechText(result.response));
+      // Voice replies were already read aloud while they were written (live speech).
+      if (speakResponse && !result.spokenLive) speak(speechText(result.response));
     } catch (error) {
       const message = error instanceof Error
         ? error.message
@@ -566,6 +631,8 @@ export function App() {
       setActionProposals([]);
       setActionPendingId(undefined);
       setRequestPending(false);
+      setSentPrompt(undefined);
+      setFarmaan(current => (current ? { ...current, endedAt: Date.now() } : current));
       void refreshUndoStatus();
     }
 
@@ -587,7 +654,7 @@ export function App() {
   function routePhrase(wav: Uint8Array): void {
     const target = dictationRef.current;
     // In conversation, phrases are collected into one turn (see handleTurn).
-    const fillTurn = target ? undefined : turn.current.addPhrase();
+    const fillTurn = target ? undefined : turn.current.addPhrase(wav);
     if (!target && !turn.current.text) setVoiceTranscript('…');
     const job = window.vyomara.transcribeSpeech(wav)
       .then(text => {
@@ -618,10 +685,22 @@ export function App() {
   }
 
   /** The speaker finished a turn in conversation: decide what it means. */
-  handleTurn.current = text => {
+  handleTurn.current = (text, audio) => {
     setLiveTurn('');
     setVoiceTranscript(text);
-    handleHeard.current?.(text);
+    // A turn spoken in several pieces is transcribed again as one recording:
+    // whisper hears the whole sentence, which fixes words cut at the pauses.
+    const whole = audio.length > 1 ? joinWavs(audio, 16_000, 200, MAX_TURN_WAV_BYTES) : undefined;
+    if (!whole) {
+      handleHeard.current?.(text);
+      return;
+    }
+    void window.vyomara.transcribeSpeech(whole)
+      .then(full => (full && !isLikelyNoise(full) ? full : text), () => text)
+      .then(final => {
+        setVoiceTranscript(final);
+        handleHeard.current?.(final);
+      });
   };
 
   startCapture.current = () => voiceCapture.current.start({
@@ -702,14 +781,15 @@ export function App() {
         setVoiceTranscript('');
         setTimeout(() => {
           if (!speakingRef.current) voiceCapture.current.setMuted(false);
-        }, 250);
+        }, SPEECH_TAIL_MS);
       });
     speechDone.current = done;
     return done;
   }
 
-  /** Stop Vyom mid-sentence and listen again (the orb was pressed while it spoke). */
+  /** Stop Vyom mid-sentence and listen again (the orb was pressed, or the user talked over it). */
   function interruptSpeaking(): void {
+    speechPlayer.current.stop();
     greetingRun.current += 1;
     speakingRef.current = false;
     setVyomSpeaking(false);
@@ -754,11 +834,12 @@ export function App() {
     const decision = voiceSession.current.decide(transcript, currentRequestPending.current);
     switch (decision.type) {
       case 'greet':
-        speak('Haan, boliye.');
+        // "Vyomara?" while Vyom is selected: Vyomara answers.
+        void switchTwinQuietly(decision.twin).then(() => speak('Haan, boliye.'));
         break;
       case 'submit':
         cue('sent');
-        void submitPrompt(decision.text, true);
+        void switchTwinQuietly(decision.twin).then(() => submitPrompt(decision.text, true));
         break;
       case 'queue':
         cue('sent');
@@ -898,6 +979,18 @@ export function App() {
   }
 
   /** Switch between Vyom and Vyomara; the new assistant greets in its own voice. */
+  /** The user called the other twin by name: switch to them without the greeting. */
+  async function switchTwinQuietly(id: PersonaId | undefined): Promise<void> {
+    if (id === undefined || id === personaRef.current || personaSaving || currentRequestPending.current) return;
+    try {
+      const saved = await window.vyomara.setPersona(id);
+      personaRef.current = saved;
+      setPersonaState(saved);
+    } catch {
+      // Keep the current twin; the request still goes through.
+    }
+  }
+
   async function choosePersona(id: PersonaId): Promise<void> {
     if (id === persona || personaSaving || requestPending) return;
     setPersonaSaving(true);
@@ -919,7 +1012,8 @@ export function App() {
   }
 
   greetOnLaunch.current = id => {
-    if (greeted.current || messages.length > 0 || speakingRef.current) return;
+    // On the first run the twins introduce themselves in the onboarding instead (and until that is known, stay quiet).
+    if (greeted.current || messages.length > 0 || speakingRef.current || onboardingOpen !== false) return;
     greeted.current = true;
     void speakGreeting(id);
   };
@@ -966,6 +1060,7 @@ export function App() {
   function startNewChat(): void {
     if (requestPending) return;
     setSessionId(undefined);
+    setIncognito(false);
     setMessages([]);
     setPrompt('');
     setActivity([]);
@@ -1062,6 +1157,8 @@ export function App() {
     setHistoryOpen(false);
     setPermissionsOpen(false);
     setMemoriesOpen(false);
+    setIdentityOpen(false);
+    setSaltanatOpen(false);
     setModelsOpen(true);
   }
 
@@ -1073,6 +1170,8 @@ export function App() {
     setHistoryOpen(false);
     setModelsOpen(false);
     setMemoriesOpen(false);
+    setIdentityOpen(false);
+    setSaltanatOpen(false);
     setPermissionsOpen(true);
   }
 
@@ -1084,7 +1183,35 @@ export function App() {
     setHistoryOpen(false);
     setModelsOpen(false);
     setPermissionsOpen(false);
+    setIdentityOpen(false);
+    setSaltanatOpen(false);
     setMemoriesOpen(true);
+  }
+
+  function toggleIdentity(): void {
+    if (identityOpen) {
+      setIdentityOpen(false);
+      return;
+    }
+    setHistoryOpen(false);
+    setModelsOpen(false);
+    setPermissionsOpen(false);
+    setMemoriesOpen(false);
+    setSaltanatOpen(false);
+    setIdentityOpen(true);
+  }
+
+  function toggleSaltanat(): void {
+    if (saltanatOpen) {
+      setSaltanatOpen(false);
+      return;
+    }
+    setHistoryOpen(false);
+    setModelsOpen(false);
+    setPermissionsOpen(false);
+    setMemoriesOpen(false);
+    setIdentityOpen(false);
+    setSaltanatOpen(true);
   }
 
   async function toggleHistory(): Promise<void> {
@@ -1096,6 +1223,8 @@ export function App() {
     setModelsOpen(false);
     setPermissionsOpen(false);
     setMemoriesOpen(false);
+    setIdentityOpen(false);
+    setSaltanatOpen(false);
     setHistoryOpen(true);
     setHistoryLoading(true);
     setHistoryError(undefined);
@@ -1115,6 +1244,7 @@ export function App() {
     try {
       const saved = await window.vyomara.loadSession(id);
       setSessionId(saved.sessionId);
+      setIncognito(false);
       setMessages(saved.messages.map((message, index) => ({
         id: index,
         role: message.role,
@@ -1132,6 +1262,13 @@ export function App() {
     }
   }
 
+  /** Continue a task an earlier run left unfinished: reopen its conversation and pick it up again. */
+  async function continueTask(task: DesktopUnfinishedTask): Promise<void> {
+    if (requestPending) return;
+    if (task.sessionId) await openSession(task.sessionId);
+    await submitPrompt(continuePrompt(task), false, task.sessionId ? { sessionId: task.sessionId } : {});
+  }
+
   /** Delete conversations after the in-place confirmation (two clicks, no typing). */
   async function deleteSessions(ids: readonly string[]): Promise<void> {
     if (ids.length === 0 || historyLoading || requestPending) return;
@@ -1143,6 +1280,7 @@ export function App() {
       setSessions(await window.vyomara.listSessions());
       if (sessionId !== undefined && ids.includes(sessionId)) {
         setSessionId(undefined);
+        setIncognito(false);
         setMessages([]);
         setActivity([]);
         setRequestError(undefined);
@@ -1151,17 +1289,21 @@ export function App() {
     } catch (error) {
       setHistoryError(error instanceof Error ? error.message : 'The conversation could not be deleted.');
     } finally {
-      setHistoryConfirm(undefined);
       setHistoryLoading(false);
     }
   }
-
 
   const providerTitle = provider
     ? provider.provider === 'ollama'
       ? `Local Ollama · ${provider.model}`
       : 'Deterministic placeholder'
     : 'Loading provider…';
+  // Spec §5.2: the header shows a health dot and the mode; model details are in the tooltip and Saltanat.
+  const headerStatus = providerError
+    ? 'Engine problem'
+    : provider?.provider === 'placeholder'
+      ? 'Placeholder · no model'
+      : workModeLabel ?? 'Voice + work';
   const taskIsRunning = requestPending;
   const runningActivity = [...toolActivities].reverse().find(item => item.status === 'running');
   const currentTaskState = requestPending
@@ -1174,6 +1316,48 @@ export function App() {
     : 'When a task starts, every step it takes appears here.';
   const pendingApprovals = fileOperationProposals.length + actionProposals.length;
   const voiceOrbAction = speechSetup?.modelReady ? toggleVoiceListening : downloadVoiceModel;
+  /** The twin lit on the stage: called by name in the request, voice turn or draft, else the active twin. */
+  const stageTwin = litTwin(persona, { ...(sentPrompt ? { sent: sentPrompt } : {}), ...(liveTurn ? { heard: liveTurn } : {}), ...(prompt ? { draft: prompt } : {}) });
+
+  /** What the command palette offers right now; conversations and memories load when it opens. */
+  const paletteCommands: PaletteCommand[] = [
+    ...(['vyom', 'vyomara'] as const).map(id => ({
+      id: `twin-${id}`, group: 'Twins' as const, label: `Talk to ${PERSONAS[id].name}`,
+      ...(id === persona ? { hint: 'active' } : {}), keywords: 'twin switch baat',
+      run: () => void choosePersona(id),
+    })),
+    { id: 'new-chat', group: 'Actions', label: 'New conversation', keywords: 'naya chat start', run: startNewChat },
+    { id: 'incognito', group: 'Actions', label: incognito ? 'Turn Incognito off' : 'Turn Incognito on', keywords: 'private no memory', hint: 'this conversation writes no memory', run: () => setIncognito(on => !on) },
+    { id: 'voice', group: 'Actions', label: voiceListening ? 'Stop listening' : 'Start listening', keywords: 'voice mic microphone bolo', hint: '⌥Space', run: () => void voiceOrbAction() },
+    { id: 'open-saltanat', group: 'Open', label: 'Saltanat', keywords: 'engines settings privacy ollama memory breakers mode', run: () => { if (!saltanatOpen) toggleSaltanat(); } },
+    { id: 'open-memory', group: 'Open', label: 'Yaad-khana', keywords: 'memories memory yaad remember', run: () => { if (!memoriesOpen) toggleMemories(); } },
+    { id: 'open-identity', group: 'Open', label: 'Pehchaan', keywords: 'identity cards character', run: () => { if (!identityOpen) toggleIdentity(); } },
+    { id: 'open-history', group: 'Open', label: 'History', keywords: 'itihaas conversations sessions', run: () => { if (!historyOpen) void toggleHistory(); } },
+    { id: 'open-activity', group: 'Open', label: 'Bahi-khata', keywords: 'tasks activity ledger budget desks farmaan', run: () => setActivityOpen(true) },
+    { id: 'open-models', group: 'Open', label: 'Models', keywords: 'ollama model engine', run: () => { if (!modelsOpen) void toggleModels(); } },
+    { id: 'introduction', group: 'Open', label: 'Introduction', keywords: 'onboarding first run welcome mic test parichay', run: () => setOnboardingOpen(true) },
+    { id: 'open-permissions', group: 'Open', label: 'Permissions', keywords: 'full control cloud helper badal access', run: () => { if (!permissionsOpen) togglePermissions(); } },
+  ];
+
+  async function loadPaletteItems(): Promise<PaletteCommand[]> {
+    const [saved, memories] = await Promise.all([
+      window.vyomara.listSessions().catch(() => []),
+      window.vyomara.listMemories().catch(() => []),
+    ]);
+    const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    return [
+      ...saved.map(session => ({
+        id: `session-${session.id}`, group: 'Conversations' as const, label: session.title ?? 'Untitled conversation',
+        hint: day(session.updatedAt), ...(session.preview ? { keywords: session.preview } : {}),
+        run: () => { if (!requestPending) void openSession(session.id); },
+      })),
+      ...memories.map(memory => ({
+        id: `memory-${memory.id}`, group: 'Memories' as const, label: memory.text,
+        hint: memory.vault ? `${PERSONAS[memory.vault].name}’s vault` : 'shared',
+        run: () => { if (!memoriesOpen) toggleMemories(); },
+      })),
+    ];
+  }
 
   // Commands from the mini window (PiP) act exactly like the main window's buttons.
   handlePipCommand.current = command => {
@@ -1331,159 +1515,68 @@ export function App() {
           ref={modelsTrigger}
           className="provider-status provider-status-button"
           type="button"
-          title="Choose the local model"
-          onClick={() => void toggleModels()}
-          disabled={requestPending}
-          aria-expanded={modelsOpen}
-          aria-controls={modelsOpen ? 'models-panel' : undefined}
+          title={`${providerError ?? providerTitle} · open Saltanat for engines and models`}
+          onClick={toggleSaltanat}
+          aria-expanded={saltanatOpen}
+          aria-controls={saltanatOpen ? 'saltanat-panel' : undefined}
         >
           <span className={`status-dot ${providerError ? 'status-dot-error' : ''}`} />
-          <span>{providerError ?? providerTitle}</span>
+          <span>{headerStatus}</span>
           <span aria-hidden="true">▾</span>
         </button>
       </header>
 
-      <div className="workspace">
-        <nav className="side-nav" aria-label="Main navigation">
-          <div className="side-nav-group">
-            <p className="side-nav-label">ASSISTANT</p>
-            {/* One tab: the current assistant; tap it to switch between Vyom and Vyomara. */}
-            <div className="persona-picker" ref={personaPicker}>
-              <button
-                ref={personaTrigger}
-                className="side-nav-item side-nav-item-active persona-current"
-                type="button"
-                aria-current="page"
-                aria-haspopup="menu"
-                aria-expanded={personaMenuOpen}
-                aria-controls={personaMenuOpen ? 'persona-menu' : undefined}
-                onClick={() => setPersonaMenuOpen(open => !open)}
-                disabled={personaSaving}
-                title="Switch assistant"
-              >
-                <span className={`persona-avatar persona-avatar-${persona}`} aria-hidden="true">{assistantName.charAt(0)}</span>
-                <span className="persona-current-name">{assistantName}</span>
-                <svg className="persona-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 6.5 8 3.5l3 3M5 9.5l3 3 3-3" /></svg>
-              </button>
-              {personaMenuOpen && (
-                <div id="persona-menu" className="persona-menu" role="menu" aria-label="Switch assistant">
-                  {Object.values(PERSONAS).map(option => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={persona === option.id}
-                      className={`persona-menu-item${persona === option.id ? ' persona-menu-item-active' : ''}`}
-                      disabled={requestPending && persona !== option.id}
-                      onClick={event => {
-                        setPersonaMenuOpen(false);
-                        // Keyboard users get focus back on the tab; a mouse click leaves no ring.
-                        if (event.detail === 0) personaTrigger.current?.focus();
-                        void choosePersona(option.id);
-                      }}
-                    >
-                      <span className={`persona-avatar persona-avatar-${option.id}`} aria-hidden="true">{option.name.charAt(0)}</span>
-                      <span className="persona-menu-text">
-                        <strong>{option.name}</strong>
-                        <small>{option.gender === 'male' ? 'Male voice' : 'Female voice'}</small>
-                      </span>
-                      {persona === option.id && <span className="persona-check" aria-hidden="true">✓</span>}
-                    </button>
-                  ))}
-                  {requestPending && <p className="persona-menu-note">Switch after the current task finishes.</p>}
-                </div>
-              )}
-            </div>
-            <button className="side-nav-item" type="button" onClick={() => activityHeading.current?.focus()}>
-              <span aria-hidden="true">▤</span> Tasks &amp; Activity
-              {requestPending && <span className="nav-indicator" aria-label="Task running">●</span>}
-            </button>
-            <button
-              className={`side-nav-item${pendingApprovals > 0 ? ' side-nav-item-review' : ''}`}
-              type="button"
-              onClick={() => {
-                const review = fileOperationProposals.length > 0
-                  ? fileOperationReview.current
-                  : actionReview.current;
-                review?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }}
-              disabled={pendingApprovals === 0}
-              aria-label={pendingApprovals > 0
-                ? `Review ${pendingApprovals} pending approval${pendingApprovals === 1 ? '' : 's'}`
-                : 'No pending approvals'}
-            >
-              <span aria-hidden="true">◇</span> Approvals
-              {pendingApprovals > 0 &&
-                <span className="nav-indicator" aria-label={`${pendingApprovals} pending`}>●</span>}
-            </button>
-          </div>
-          <div className="side-nav-group">
-            <p className="side-nav-label">YOUR DATA</p>
-            <button
-              className="side-nav-item"
-              type="button"
-              onClick={() => void toggleModels()}
-              disabled={requestPending}
-              aria-expanded={modelsOpen}
-            >
-              <span aria-hidden="true">◎</span> Models
-            </button>
-            <button
-              ref={permissionsTrigger}
-              className="side-nav-item"
-              type="button"
-              onClick={togglePermissions}
-              aria-expanded={permissionsOpen}
-              aria-controls={permissionsOpen ? 'permissions-panel' : undefined}
-            >
-              <span aria-hidden="true">✓</span> Permissions
-            </button>
-            <button
-              ref={memoriesTrigger}
-              className="side-nav-item"
-              type="button"
-              onClick={toggleMemories}
-              aria-expanded={memoriesOpen}
-              aria-controls={memoriesOpen ? 'memories-panel' : undefined}
-            >
-              <span aria-hidden="true">✦</span> Memories
-            </button>
-            <button
-              ref={historyTrigger}
-              className="side-nav-item"
-              type="button"
-              onClick={() => void toggleHistory()}
-              disabled={requestPending}
-              aria-expanded={historyOpen}
-              aria-controls={historyOpen ? 'history-panel' : undefined}
-            >
-              <span aria-hidden="true">◷</span> History
-            </button>
-          </div>
-          <label className="pip-toggle" title={`When on, a small ${assistantName} floats over other apps (VS Code, Chrome …) whenever you leave this window.`}>
-            <span className="pip-toggle-icon" aria-hidden="true">
-              <svg viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12" rx="2.5" /><rect x="10" y="10" width="6" height="4.5" rx="1.2" className="pip-toggle-icon-fill" /></svg>
-            </span>
-            <span className="pip-toggle-text">
-              <strong>Mini {assistantName}</strong>
-              <small>{pipEnabled ? 'Over all apps' : 'Off'}</small>
-            </span>
-            <input
-              className="pip-toggle-input"
-              type="checkbox"
-              role="switch"
-              checked={pipEnabled}
-              onChange={event => void changePipEnabled(event.target.checked)}
-              aria-label={`Show Mini ${assistantName} over other apps`}
-            />
-            <span className="pip-toggle-switch" aria-hidden="true" />
-          </label>
-          <button className="new-chat-button side-nav-new-chat" type="button" onClick={startNewChat} disabled={requestPending}>
-            <span aria-hidden="true">＋</span> New conversation
-          </button>
-        </nav>
+      <div className={`workspace${activityOpen ? ' activity-drawer-open' : ''}`}>
+        <SideNav
+          requestPending={requestPending}
+          chatActive={!saltanatOpen && !identityOpen && !memoriesOpen && !permissionsOpen && !modelsOpen && !historyOpen}
+          onShowChat={() => {
+            setHistoryOpen(false);
+            setModelsOpen(false);
+            setPermissionsOpen(false);
+            setMemoriesOpen(false);
+            setIdentityOpen(false);
+            setSaltanatOpen(false);
+            requestAnimationFrame(() => promptInput.current?.focus());
+          }}
+          activityOpen={activityOpen}
+          onToggleActivity={() => {
+            // On narrow windows the activity panel is a drawer: this opens and closes it.
+            setActivityOpen(open => !open);
+            requestAnimationFrame(() => activityHeading.current?.focus());
+          }}
+          pendingApprovals={pendingApprovals}
+          onReviewApprovals={() => {
+            const review = fileOperationProposals.length > 0
+              ? fileOperationReview.current
+              : actionReview.current;
+            review?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }}
+          saltanatOpen={saltanatOpen}
+          saltanatTriggerRef={saltanatTrigger}
+          onToggleSaltanat={toggleSaltanat}
+          memoriesOpen={memoriesOpen}
+          memoriesTriggerRef={memoriesTrigger}
+          onToggleMemories={toggleMemories}
+          identityOpen={identityOpen}
+          identityTriggerRef={identityTrigger}
+          onToggleIdentity={toggleIdentity}
+          historyOpen={historyOpen}
+          historyTriggerRef={historyTrigger}
+          onToggleHistory={() => void toggleHistory()}
+          onNewChat={startNewChat}
+        />
 
         <section className="conversation" aria-label="Conversation" ref={conversation}>
+          <TwinStage
+            lit={stageTwin}
+            activity={activityOf({ speaking: vyomSpeaking, thinking: requestPending, listening: voiceListening })}
+            {...(vyomSpeaking && lastReply ? { caption: speechText(lastReply, 160) } : {})}
+            disabled={requestPending || personaSaving}
+            onChoose={id => void choosePersona(id)}
+            mood={<MoodLine twin={stageTwin} refreshKey={requestPending} />}
+          />
+          <UnfinishedTasks busy={requestPending} onContinue={continueTask} />
           <div
             className="message-list"
             ref={messageList}
@@ -1533,45 +1626,28 @@ export function App() {
                             : ''}
                 </p>
               </div>
-            ) : messages.map(message => (
-              <article
-                className={`message message-${message.role}${message.failed ? ' message-failed' : ''}`}
+            ) : messages.map((message, index) => (
+              <ChatMessageView
                 key={message.id}
-              >
-                <div className="message-avatar" aria-hidden="true">
-                  {message.role === 'user' ? 'Y' : 'V'}
-                </div>
-                <div className="message-content">
-                  {message.images && message.images.length > 0 && (
-                    <div className="message-images">
-                      {message.images.map((image, index) => <img key={index} src={image} alt={`Attached picture ${index + 1}`} />)}
-                    </div>
-                  )}
-                  {message.role === 'assistant' && !message.failed
-                    ? <MessageContent text={message.content} />
-                    : <p className="message-text">{message.content}</p>}
-                  {message.plan && !message.failed && message.id === messages.at(-1)?.id && !requestPending && (
-                    <div className="plan-actions">
-                      <button type="button" className="plan-go" onClick={() => void submitPrompt('Go ahead with the plan.')}>
-                        <span aria-hidden="true">▶</span> Go ahead
-                      </button>
-                      <small>or type what to change in the plan</small>
-                    </div>
-                  )}
-                  {undoStatus.available && undoStatus.requestId === message.id && !requestPending && (
-                    <button
-                      type="button"
-                      className="undo-button"
-                      onClick={() => void undoLastChange()}
-                      disabled={undoing}
-                      title={undoStatus.paths.map(path => path.split('/').at(-1) ?? path).join(', ')}
-                    >
-                      <span aria-hidden="true">↶</span> Undo these changes
-                      <small>{undoStatus.paths.length} file{undoStatus.paths.length === 1 ? '' : 's'} · or say “undo karo”</small>
-                    </button>
-                  )}
-                </div>
-              </article>
+                message={message}
+                isLast={message.id === messages.at(-1)?.id}
+                requestPending={requestPending}
+                onGoAhead={() => void submitPrompt('Go ahead with the plan.')}
+                undo={undoStatus.available && undoStatus.requestId === message.id ? { paths: undoStatus.paths, busy: undoing, onUndo: () => void undoLastChange() } : undefined}
+                onRate={(rating, note) => {
+                  const asked = messages.slice(0, index).reverse().find(item => item.role === 'user')?.content;
+                  return window.vyomara.sendFeedback({
+                    rating,
+                    // Ids of opened conversations restart at 0, so the conversation id keeps them apart.
+                    replyId: `${sessionId ?? 'unsaved'}:${message.id}`,
+                    twin: persona,
+                    reply: message.content,
+                    ...(sessionId ? { sessionId } : {}),
+                    ...(note ? { note } : {}),
+                    ...(asked ? { prompt: asked } : {}),
+                  });
+                }}
+              />
             ))}
             {requestPending && (
               <div className="pending-state" role="status" aria-live="polite">
@@ -1624,132 +1700,33 @@ export function App() {
               ↓ Latest
             </button>
           )}
-          <form
-            className={`composer${composerMood ? ` composer-${composerMood}` : ''}${liveTurn && !prompt ? ' composer-hearing' : ''}`}
+          <Composer
+            mood={composerMood}
+            hearing={Boolean(liveTurn) && !prompt}
             onSubmit={event => void submit(event)}
-            onDragOver={event => { if ([...event.dataTransfer.items].some(item => item.type.startsWith('image/'))) event.preventDefault(); }}
-            onDrop={event => {
-              const files = [...event.dataTransfer.files].filter(file => file.type.startsWith('image/'));
-              if (files.length === 0) return;
-              event.preventDefault();
-              void addAttachments(files);
-            }}
-          >
-            <label className="visually-hidden" htmlFor="prompt">Message {assistantName}</label>
-            <textarea
-              ref={promptInput}
-              id="prompt"
-              value={prompt}
-              onChange={event => {
-                setPrompt(event.target.value);
-              }}
-              placeholder={composerPlaceholder}
-              rows={1}
-              maxLength={32000}
-              disabled={requestPending}
-              onPaste={event => {
-                const files = [...event.clipboardData.files].filter(file => file.type.startsWith('image/'));
-                if (files.length === 0) return;
-                event.preventDefault();
-                void addAttachments(files);
-              }}
-              onKeyDown={event => {
-                if (event.key === 'Enter' && !event.shiftKey) {
-                  event.preventDefault();
-                  if (dictationRef.current) {
-                    void stopDictation();
-                    return;
-                  }
-                  event.currentTarget.form?.requestSubmit();
-                }
-              }}
-            />
-            <div className="composer-rail">
-                <button
-                  className={`voice-input-button${dictation === 'main' ? ' voice-input-dictating' : ''}`}
-                  type="button"
-                  onClick={toggleComposerDictation}
-                  disabled={!speechSetup?.runtimeAvailable || voiceDownloading || requestPending || dictation === 'pip'}
-                  aria-label={dictation === 'main' ? 'Stop recording' : 'Record a message'}
-                  aria-pressed={dictation === 'main'}
-                  title={speechSetup?.runtimeAvailable === false
-                    ? 'Install whisper.cpp to enable offline voice input'
-                    : dictation === 'main'
-                      ? 'Stop recording; the text stays in the box to edit before sending'
-                      : 'Record: tap to start, tap again to stop'}
-                >
-                  {dictation === 'main' ? (
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <rect x="6.5" y="6.5" width="11" height="11" rx="2.5" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <rect x="9" y="2.5" width="6" height="12" rx="3" />
-                      <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M9 21.5h6" />
-                    </svg>
-                  )}
-                </button>
-                <button
-                  className="send-button"
-                  type="submit"
-                  disabled={requestPending || (!prompt.trim() && attachments.length === 0)}
-                  aria-label="Send message"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 19V5m-7 7 7-7 7 7" />
-                  </svg>
-                </button>
-            </div>
-            <div className="composer-tools">
-              <input
-                ref={imageInput}
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                multiple
-                hidden
-                onChange={event => {
-                  void addAttachments([...(event.target.files ?? [])]);
-                  event.target.value = '';
-                }}
-              />
-              <button
-                type="button"
-                className="composer-tool"
-                onClick={() => imageInput.current?.click()}
-                disabled={requestPending || attachments.length >= MAX_ATTACHMENTS}
-                title="Attach a screenshot or photo (or paste / drop it here). Needs a model marked Vision."
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5" /><circle cx="9" cy="10" r="1.8" /><path d="m4.5 17.5 5-5 3.5 3.5 2.5-2.5 4 4" /></svg>
-                Picture
-              </button>
-              <button
-                type="button"
-                className={`composer-tool${planMode ? ' composer-tool-active' : ''}`}
-                aria-pressed={planMode}
-                onClick={() => setPlanMode(current => !current)}
-                disabled={requestPending}
-                title={`${assistantName} looks around and replies with a plan first; nothing is changed until you say go ahead.`}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h11M8 12h11M8 18h11" /><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2" /></svg>
-                Plan first
-              </button>
-              {attachments.length > 0 && (
-                <ul className="composer-attachments" aria-label="Attached pictures">
-                  {attachments.map(attachment => (
-                    <li key={attachment.id}>
-                      <img src={attachment.dataUrl} alt={attachment.name} />
-                      <button type="button" aria-label={`Remove ${attachment.name}`} onClick={() => setAttachments(current => current.filter(item => item.id !== attachment.id))}>×</button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            {(voiceError || voiceDownloading) && (
-              <p className={`composer-voice-status${voiceError ? ' composer-voice-error' : ''}`} role={voiceError ? 'alert' : 'status'}>
-                {voiceError ?? `Downloading offline voice model… ${voiceDownloadProgress ?? 0}%`}
-              </p>
-            )}
-          </form>
+            onAddFiles={files => void addAttachments(files)}
+            assistantName={assistantName}
+            promptRef={promptInput}
+            prompt={prompt}
+            setPrompt={setPrompt}
+            placeholder={composerPlaceholder}
+            requestPending={requestPending}
+            isDictating={() => Boolean(dictationRef.current)}
+            onStopDictation={() => void stopDictation()}
+            dictation={dictation}
+            onToggleDictation={toggleComposerDictation}
+            speechRuntimeAvailable={speechSetup?.runtimeAvailable}
+            voiceDownloading={voiceDownloading}
+            voiceDownloadProgress={voiceDownloadProgress}
+            voiceError={voiceError}
+            attachments={attachments}
+            setAttachments={setAttachments}
+            imageInputRef={imageInput}
+            planMode={planMode}
+            setPlanMode={setPlanMode}
+            incognito={incognito}
+            setIncognito={setIncognito}
+          />
           <p className={`privacy-note${messages.length === 0 && !requestError && !speechError ? ' visually-hidden' : ''}`} role={requestError || speechError ? 'alert' : 'status'}>
             {requestError
               ? requestError
@@ -1757,9 +1734,29 @@ export function App() {
           </p>
         </section>
 
-        {memoriesOpen ? (
-          <MemoriesPanel
-            assistantName={assistantName}
+        {saltanatOpen ? (
+          <SaltanatPanel
+            headingRef={saltanatHeading}
+            onClose={() => { setSaltanatOpen(false); saltanatTrigger.current?.focus(); }}
+            pipEnabled={pipEnabled}
+            onPipEnabled={enabled => void changePipEnabled(enabled)}
+            onOpen={target => {
+              if (target === 'models') void toggleModels();
+              else if (target === 'permissions') togglePermissions();
+              else if (target === 'identity') toggleIdentity();
+              else if (target === 'memories') toggleMemories();
+              else setOnboardingOpen(true);
+            }}
+          />
+        ) : identityOpen ? (
+          <IdentityPanel
+            initialTwin={persona}
+            headingRef={identityHeading}
+            onClose={() => { setIdentityOpen(false); identityTrigger.current?.focus(); }}
+          />
+        ) : memoriesOpen ? (
+          <YaadKhanaPanel
+            initialTwin={persona}
             headingRef={memoriesHeading}
             onClose={() => { setMemoriesOpen(false); memoriesTrigger.current?.focus(); }}
           />
@@ -1778,186 +1775,50 @@ export function App() {
             onClose={() => { setModelsOpen(false); modelsTrigger.current?.focus(); }}
           />
         ) : historyOpen ? (
-        <aside id="history-panel" className="activity-panel history-panel" aria-label="Saved conversations">
-          <div className="panel-heading">
-            <div>
-              <p className="eyebrow">ON THIS MAC</p>
-              <h2 ref={historyHeading} tabIndex={-1}>History</h2>
-            </div>
-            <button className="history-close" type="button" onClick={() => closePanel()}>
-              Close
-            </button>
-          </div>
-          <div className="history-content" aria-live="polite">
-            {historyLoading && sessions.length === 0 ? (
-              <p className="history-message" role="status">Loading saved conversations…</p>
-            ) : historyError ? (
-              <p className="history-message history-error" role="alert">{historyError}</p>
-            ) : sessions.length === 0 ? (
-              <div className="history-empty">
-                <span aria-hidden="true">✦</span>
-                <p>No conversations yet.</p>
-                <small>Type below or press the orb. Every conversation is saved here, on this Mac.</small>
-              </div>
-            ) : (
-              <>
-                <input
-                  className="history-search"
-                  type="search"
-                  value={historySearch}
-                  onChange={event => setHistorySearch(event.target.value)}
-                  placeholder={`Search ${sessions.length} conversation${sessions.length === 1 ? '' : 's'}…`}
-                  aria-label="Search conversations"
-                />
-                {groupSessions(sessions.filter(item => matchesSearch(item, historySearch))).map(group => (
-                  <section key={group.label} className="history-group" aria-label={group.label}>
-                    <p className="history-group-title">{group.label}</p>
-                    <ol className="history-list">
-                      {group.sessions.map(session => (
-                        <li key={session.id} className={`history-card${session.id === sessionId ? ' history-card-current' : ''}`}>
-                          {historyConfirm === session.id ? (
-                            <div className="history-card-confirm">
-                              <span>Delete “{session.title ?? 'this conversation'}”?</span>
-                              <div>
-                                <button className="history-danger" type="button" onClick={() => void deleteSessions([session.id])} disabled={historyLoading || requestPending}>Delete</button>
-                                <button className="file-operation-reject" type="button" onClick={() => setHistoryConfirm(undefined)}>Cancel</button>
-                              </div>
-                            </div>
-                          ) : (
-                            <>
-                              <button
-                                className="history-card-open"
-                                type="button"
-                                onClick={() => void openSession(session.id)}
-                                disabled={historyLoading || requestPending}
-                                title="Open and continue this conversation"
-                              >
-                                <span className="history-card-title">
-                                  <span className="history-card-title-text">{session.title ?? 'Untitled conversation'}</span>
-                                  {session.id === sessionId && <span className="history-card-badge">Open now</span>}
-                                </span>
-                                {session.preview && <span className="history-card-preview">{session.preview}</span>}
-                                <span className="history-card-meta">{relativeTime(session.updatedAt)} · {session.messageCount} messages</span>
-                              </button>
-                              <button
-                                className="history-card-delete"
-                                type="button"
-                                onClick={() => setHistoryConfirm(session.id)}
-                                disabled={historyLoading || requestPending}
-                                aria-label={`Delete: ${session.title ?? 'conversation'}`}
-                                title="Delete this conversation"
-                              >
-                                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M5 4.5l.6 8.5h4.8l.6-8.5" /></svg>
-                              </button>
-                            </>
-                          )}
-                        </li>
-                      ))}
-                    </ol>
-                  </section>
-                ))}
-                {historySearch && !sessions.some(item => matchesSearch(item, historySearch)) && (
-                  <p className="history-message">Nothing matches “{historySearch}”.</p>
-                )}
-                <div className="history-clear">
-                  {historyConfirm === 'all' ? (
-                    <>
-                      <span>Delete all {sessions.length} conversations?</span>
-                      <button className="history-danger" type="button" onClick={() => void deleteSessions(sessions.map(item => item.id))} disabled={historyLoading || requestPending}>Delete all</button>
-                      <button className="file-operation-reject" type="button" onClick={() => setHistoryConfirm(undefined)}>Cancel</button>
-                    </>
-                  ) : (
-                    <button className="history-clear-button" type="button" onClick={() => setHistoryConfirm('all')} disabled={historyLoading || requestPending}>
-                      Delete all history
-                    </button>
-                  )}
-                </div>
-              </>
-            )}
-            {historyNotice && <p className="history-notice" role="status">{historyNotice}</p>}
-          </div>
-          <p className="history-privacy">Saved on this Mac until you delete it.</p>
-        </aside>
+        <HistoryPanel
+          sessions={sessions}
+          currentSessionId={sessionId}
+          loading={historyLoading}
+          error={historyError}
+          notice={historyNotice}
+          busy={requestPending}
+          headingRef={historyHeading}
+          onClose={() => closePanel()}
+          onOpen={id => void openSession(id)}
+          onDelete={deleteSessions}
+        />
         ) : (
-        <aside className="activity-panel" aria-label="Task activity">
-          <div className="panel-heading">
-            <div>
-              <p className="eyebrow">TASK STATUS</p>
-              <h2 ref={activityHeading} tabIndex={-1}>Recent Activity</h2>
-            </div>
-            <span className={`activity-state${taskIsRunning ? ' activity-running' : ''}`}>
-              {taskIsRunning ? 'Working' : 'Ready'}
-            </span>
-          </div>
-          {plan.length > 0 && (
-            <section className="plan-card" aria-label={`${assistantName}’s plan`}>
-              <h3>Plan · {plan.filter(step => step.status === 'done').length}/{plan.length}</h3>
-              <ol className="plan-list">
-                {plan.map((step, index) => (
-                  <li key={`${index}-${step.text}`} className={`plan-step plan-step-${step.status}`}>
-                    <span aria-hidden="true">{step.status === 'done' ? '✓' : step.status === 'in_progress' ? '▸' : '○'}</span>
-                    <span>{step.text}<span className="visually-hidden"> ({step.status.replace('_', ' ')})</span></span>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
-          <div className="activity-content" aria-live="polite">
-            {activity.length === 0 && toolActivities.length === 0 ? (
-              <div className="activity-empty">
-                <span aria-hidden="true">◷</span>
-                <p>Every step {assistantName} takes appears here while it works.</p>
-              </div>
-            ) : (
-              <ol className="activity-list">
-                {toolActivities.map(item => (
-                  <li key={item.id} className={`tool-activity tool-activity-${item.status}`}>
-                    <span className="activity-check" aria-hidden="true">{activityIcon(item.status)}</span>
-                    <span>
-                      {item.label}
-                      {item.detail && item.status !== 'done' && <small>{item.detail}</small>}
-                    </span>
-                  </li>
-                ))}
-                {activity.slice(-4).map((item, index) => (
-                  <li key={`${index}-${item}`}>
-                    <span className="activity-check" aria-hidden="true">·</span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
-          <section className="tool-execution-card" aria-label="Current task status">
-            <div className="tool-execution-heading">
-              <span aria-hidden="true">▣</span>
-              <h3>Current Task</h3>
-            </div>
-            <p className="tool-execution-state">{currentTaskState}</p>
-            <p className="tool-execution-detail">{currentTaskDetail}</p>
-            {requestPending && <button className="activity-cancel" type="button" onClick={() => void cancel()}>Stop task</button>}
-          </section>
-          <div className="privacy-card">
-            <span className="privacy-icon" aria-hidden="true">⌂</span>
-            <div>
-              <h3>Local-first</h3>
-              <p>{provider?.provider === 'ollama'
-                  ? 'Ollama is configured on this device. Requests stay on this Mac.'
-                : 'No cloud provider is used by this placeholder.'}</p>
-            </div>
-          </div>
-          <div className="voice-status-card" aria-label="Voice status">
-            <span aria-hidden="true">♩</span>
-            <div>
-              <strong>{voiceStarting ? 'Starting local voice' : voiceListening ? `In conversation with ${assistantName}` : speechSetup?.modelReady ? 'Offline voice ready' : 'Voice setup required'}</strong>
-              <small>{voiceListening ? 'Microphone on · tap the orb or say “bas” to end' : speechSetup?.runtimeAvailable === false ? 'Install whisper.cpp to enable local recognition' : speechSetup?.modelReady ? 'Local multilingual model · on-device audio' : 'Select the voice orb to download the local model'}</small>
-              {voiceTranscript && <small className="voice-live-transcript" aria-live="polite">Heard: {voiceTranscript}</small>}
-            </div>
-          </div>
-          <p className="planned-note">Speech recognition stays on this Mac.</p>
-        </aside>
+        <>
+        <ActivityPanel
+          headingRef={activityHeading}
+          onClose={() => setActivityOpen(false)}
+          running={taskIsRunning}
+          assistantName={assistantName}
+          {...(farmaan ? { farmaan } : {})}
+          {...(provider?.budget ? { budget: provider.budget } : {})}
+          plan={plan}
+          activity={activity}
+          toolActivities={toolActivities}
+          taskState={currentTaskState}
+          taskDetail={currentTaskDetail}
+          requestPending={requestPending}
+          onCancel={() => void cancel()}
+          localModel={provider?.provider === 'ollama'}
+          voice={{ starting: voiceStarting, listening: voiceListening, setup: speechSetup, transcript: voiceTranscript }}
+        />
+        </>
         )}
       </div>
+      {onboardingOpen && (
+        <Onboarding
+          onFinish={() => {
+            setOnboardingOpen(false);
+            void window.vyomara.finishOnboarding().catch(() => undefined);
+            requestAnimationFrame(() => promptInput.current?.focus());
+          }}
+        />
+      )}
+      {paletteOpen && <CommandPalette commands={paletteCommands} load={loadPaletteItems} onClose={() => setPaletteOpen(false)} />}
     </main>
   );
 }

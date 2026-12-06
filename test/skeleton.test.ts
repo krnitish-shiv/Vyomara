@@ -4,13 +4,13 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { AgentError, runAgent } from '../src/agent/agent.ts';
+import { AgentError, runAgent } from '../src/agent/index.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
-import type { ModelProvider, ProviderResponse } from '../src/providers/provider.ts';
-import { PlaceholderProvider } from '../src/providers/provider.ts';
+import type { ModelProvider, ProviderResponse } from '../src/engines/llm/index.ts';
+import { PlaceholderProvider } from '../src/engines/llm/index.ts';
 import { Session } from '../src/session/session.ts';
-import { OperationStoppedError, runBounded } from '../src/shared/bounded.ts';
+import { OperationStoppedError, runBounded } from '../src/core/text/bounded.ts';
 import type { Tool } from '../src/tools/contracts.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
 import { ToolExecutionError, ToolExecutor } from '../src/tools/executor.ts';
@@ -253,7 +253,8 @@ test('tool inputs are validated before execution', async () => {
     },
   }));
   await assert.rejects(
-    executor(registry).execute('test.echo', { value: 42 }, new AbortController().signal),
+    // (A number for a string is fixed by coerceToSchema; an object cannot be.)
+    executor(registry).execute('test.echo', { value: { nested: true } }, new AbortController().signal),
     (error: unknown) => error instanceof ToolExecutionError && error.code === 'invalid-input',
   );
   assert.equal(executed, false);

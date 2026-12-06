@@ -1,0 +1,13 @@
+/* Reply feedback (👍/👎 + note). */
+.reply-feedback { display: grid; gap: 6px; margin-top: 6px; }
+.reply-feedback-buttons { display: flex; align-items: center; gap: 4px; }
+.reply-feedback-buttons button { padding: 2px 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; font-size: 12px; line-height: 1.4; cursor: pointer; opacity: 0.45; filter: grayscale(0.6); transition: opacity 120ms ease; }
+.message:hover .reply-feedback-buttons button, .reply-feedback-buttons button:focus-visible { opacity: 0.85; }
+.reply-feedback-buttons button[aria-pressed="true"] { opacity: 1; filter: none; border-color: rgba(120, 140, 220, 0.35); background: rgba(60, 100, 220, 0.18); }
+.reply-feedback-buttons button:focus-visible { outline: 2px solid #c8a9ff; outline-offset: 1px; }
+.reply-feedback-status { margin-left: 4px; color: var(--text-muted); font-size: 10px; }
+.reply-feedback-note { display: flex; gap: 6px; max-width: 520px; }
+.reply-feedback-note input { flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid #303846; border-radius: 7px; outline: 0; background: #10161e; color: #e7eaf0; font: inherit; font-size: 11px; }
+.reply-feedback-note input:focus-visible { outline: 2px solid #c8a9ff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .reply-feedback-buttons button { transition: none; } }
+.message-proactive-tag { margin: 0 0 4px; color: #b9a3ff; font-size: 9px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }

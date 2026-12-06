@@ -1,0 +1,7 @@
+# Vyomara worker (spec §9.1, §9.3): qwen3:14b with its context pinned, so
+# num_ctx is the same on every request and Ollama never reloads it for a
+# different size. Created by scripts/modelfiles/create.mjs (`pnpm setup:modelfiles`).
+# To use it: Models panel → Use "vyom-worker" and set Context to 12K, or
+# VYOM_OLLAMA_MODEL=vyom-worker VYOM_OLLAMA_NUM_CTX=12288.
+FROM qwen3:14b
+PARAMETER num_ctx 12288

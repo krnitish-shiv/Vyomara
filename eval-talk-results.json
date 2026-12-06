@@ -1,0 +1,273 @@
+{
+  "model": "qwen3:14b",
+  "date": "2026-11-29T13:40:19.749Z",
+  "results": [
+    {
+      "run": 1,
+      "prompt": "hi",
+      "pass": true,
+      "tools": [],
+      "reply": "Hi! Main theek raha hoon, aap kaise hain?",
+      "firstTextSeconds": 0.143,
+      "totalSeconds": 0.395
+    },
+    {
+      "run": 1,
+      "prompt": "acha ji",
+      "pass": true,
+      "tools": [],
+      "reply": "Acha suna hai! Kya karna hai?",
+      "firstTextSeconds": 0.052,
+      "totalSeconds": 0.242
+    },
+    {
+      "run": 1,
+      "prompt": "Hi, bhaiya.",
+      "pass": true,
+      "tools": [],
+      "reply": "Hi bhaiya! Kaise hain aap? Main theek hoon, aapka koi kaam hai?",
+      "firstTextSeconds": 0.055,
+      "totalSeconds": 0.419
+    },
+    {
+      "run": 1,
+      "prompt": "kaise ho Vyom?",
+      "pass": true,
+      "tools": [],
+      "reply": "Bhaag gaya main theek hoon, aapka kya kaam hai?",
+      "firstTextSeconds": 0.053,
+      "totalSeconds": 0.325
+    },
+    {
+      "run": 1,
+      "prompt": "Google Chrome kholvae.",
+      "pass": true,
+      "tools": [
+        "open_application"
+      ],
+      "reply": "Aap Google Chrome nahi kholna chahte?",
+      "firstTextSeconds": 5.849,
+      "totalSeconds": 6.413
+    },
+    {
+      "run": 1,
+      "prompt": "Mujhe ek chhota sa joke sunao.",
+      "pass": true,
+      "tools": [],
+      "reply": "Main ek chhota sa joke suna: \"Kya aapko ek chutkara pata hai jo aapko har din dil se khush rakhta hai?\" \"Haan, ek chutkara jo aapko har din dil se khush rakhtha hai!\"",
+      "firstTextSeconds": 2.622,
+      "totalSeconds": 5.584
+    },
+    {
+      "run": 1,
+      "prompt": "Aaj Delhi ka mausam kaisa hai?",
+      "pass": true,
+      "tools": [
+        "weather"
+      ],
+      "reply": "Aaj Delhi mein clear sky hai aur temperature 19.2°C hai.",
+      "firstTextSeconds": 9.245,
+      "totalSeconds": 10.055
+    },
+    {
+      "run": 1,
+      "prompt": "Hi, can you tell me the today's weather?",
+      "pass": true,
+      "tools": [
+        "weather"
+      ],
+      "reply": "Today's weather in Delhi is clear sky with a temperature of 19.2°C.",
+      "firstTextSeconds": 10.387,
+      "totalSeconds": 11.524
+    },
+    {
+      "run": 1,
+      "prompt": "Abhi kitne baje hain?",
+      "pass": true,
+      "tools": [
+        "current_time"
+      ],
+      "reply": "It's 7:08 PM.",
+      "firstTextSeconds": 8.127,
+      "totalSeconds": 8.566
+    },
+    {
+      "run": 2,
+      "prompt": "hi",
+      "pass": true,
+      "tools": [],
+      "reply": "Hi! Main theek raha hoon, aap kaise hain?",
+      "firstTextSeconds": 0.032,
+      "totalSeconds": 0.29
+    },
+    {
+      "run": 2,
+      "prompt": "acha ji",
+      "pass": true,
+      "tools": [],
+      "reply": "Acha suna hai! Kya kar rahe hain aap?",
+      "firstTextSeconds": 0.053,
+      "totalSeconds": 0.272
+    },
+    {
+      "run": 2,
+      "prompt": "Hi, bhaiya.",
+      "pass": true,
+      "tools": [],
+      "reply": "Hi bhaiya! Kaise ho aap? Main theek hoon, aapka kam kaise chal raha hai?",
+      "firstTextSeconds": 0.053,
+      "totalSeconds": 0.461
+    },
+    {
+      "run": 2,
+      "prompt": "kaise ho Vyom?",
+      "pass": true,
+      "tools": [],
+      "reply": "Bhaag! Main theek hoon, aapka kam kaise chal raha hai?",
+      "firstTextSeconds": 0.078,
+      "totalSeconds": 0.392
+    },
+    {
+      "run": 2,
+      "prompt": "Google Chrome kholvae.",
+      "pass": true,
+      "tools": [
+        "open_application"
+      ],
+      "reply": "Aap Google Chrome nahi kholna chahte?",
+      "firstTextSeconds": 5.821,
+      "totalSeconds": 6.385
+    },
+    {
+      "run": 2,
+      "prompt": "Mujhe ek chhota sa joke sunao.",
+      "pass": true,
+      "tools": [],
+      "reply": "Main ek chhota sa joke suna: \"Kya aapko pata hai ki kaise ek aam kuchha ka ek din khatam ho jata hai? Uske paas kuch bhi nahi hota, bas kuchhna!\" 😄",
+      "firstTextSeconds": 2.793,
+      "totalSeconds": 5.629
+    },
+    {
+      "run": 2,
+      "prompt": "Aaj Delhi ka mausam kaisa hai?",
+      "pass": true,
+      "tools": [
+        "weather"
+      ],
+      "reply": "Aaj Delhi mein rishtha hai aur temperature 19°C ke around hai.",
+      "firstTextSeconds": 8.835,
+      "totalSeconds": 9.689
+    },
+    {
+      "run": 2,
+      "prompt": "Hi, can you tell me the today's weather?",
+      "pass": true,
+      "tools": [
+        "weather"
+      ],
+      "reply": "The weather today is clear with a temperature around 19°C.",
+      "firstTextSeconds": 9.965,
+      "totalSeconds": 10.646
+    },
+    {
+      "run": 2,
+      "prompt": "Abhi kitne baje hain?",
+      "pass": true,
+      "tools": [
+        "current_time"
+      ],
+      "reply": "It's 7:09 PM.",
+      "firstTextSeconds": 7.531,
+      "totalSeconds": 7.963
+    },
+    {
+      "run": 3,
+      "prompt": "hi",
+      "pass": true,
+      "tools": [],
+      "reply": "Hi! Kaise hain aap? Main theek raha hoon, aapka din kaise gaya?",
+      "firstTextSeconds": 0.027,
+      "totalSeconds": 0.372
+    },
+    {
+      "run": 3,
+      "prompt": "acha ji",
+      "pass": true,
+      "tools": [],
+      "reply": "Acha suna hai! Kya kar rahe hain aap? Main bhi baat karte hi raha hoon.",
+      "firstTextSeconds": 0.046,
+      "totalSeconds": 0.465
+    },
+    {
+      "run": 3,
+      "prompt": "Hi, bhaiya.",
+      "pass": true,
+      "tools": [],
+      "reply": "Hi bhaiya! Kaise hain aap? Main theek raha hoon, aapka din kaise gaya?",
+      "firstTextSeconds": 0.047,
+      "totalSeconds": 0.454
+    },
+    {
+      "run": 3,
+      "prompt": "kaise ho Vyom?",
+      "pass": true,
+      "tools": [],
+      "reply": "Baarish me hai main theek raha hoon, aapka din kaise gaya?",
+      "firstTextSeconds": 0.051,
+      "totalSeconds": 0.374
+    },
+    {
+      "run": 3,
+      "prompt": "Google Chrome kholvae.",
+      "pass": true,
+      "tools": [
+        "open_application"
+      ],
+      "reply": "Aap Chrome nahi kholna chahate? Kuch aur karna hai?",
+      "firstTextSeconds": 8.44,
+      "totalSeconds": 9.669
+    },
+    {
+      "run": 3,
+      "prompt": "Mujhe ek chhota sa joke sunao.",
+      "pass": true,
+      "tools": [],
+      "reply": "Main ek chhota sa joke suna deta hoon:  \n\"Kya aapko ek baar mera kuch bhi samajh mein aaya?\"  \n\"Haan, lekin kya aapko kuch bhi samajh mein aaya?\"",
+      "firstTextSeconds": 3.074,
+      "totalSeconds": 5.941
+    },
+    {
+      "run": 3,
+      "prompt": "Aaj Delhi ka mausam kaisa hai?",
+      "pass": true,
+      "tools": [
+        "weather"
+      ],
+      "reply": "Aaj Delhi mein saaf aur thanda mausam hai. Dhoop me raho.",
+      "firstTextSeconds": 8.68,
+      "totalSeconds": 9.689
+    },
+    {
+      "run": 3,
+      "prompt": "Hi, can you tell me the today's weather?",
+      "pass": true,
+      "tools": [
+        "weather"
+      ],
+      "reply": "The weather today is clear and cool. Stay in the sun.",
+      "firstTextSeconds": 9.707,
+      "totalSeconds": 10.333
+    },
+    {
+      "run": 3,
+      "prompt": "Abhi kitne baje hain?",
+      "pass": true,
+      "tools": [
+        "current_time"
+      ],
+      "reply": "It's 7:10 PM now.",
+      "firstTextSeconds": 7.308,
+      "totalSeconds": 7.791
+    }
+  ]
+}

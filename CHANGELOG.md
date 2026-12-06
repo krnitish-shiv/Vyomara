@@ -3,6 +3,83 @@
 All notable changes to Vyomara are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Voice
+- New **Hinglish** speech model (Models panel → Voice, or `pnpm setup:hinglish`):
+  hears Hindi and mixed Hindi-English speech correctly, in Roman letters, and
+  about five times faster than before. Used automatically once installed (ADR-0030).
+- Spoken replies start while they are still being written: the first words
+  come in about half a second instead of after the whole answer.
+- "Vyomara" and "Vyom" are recognised far more reliably (from 16 to 29 of 33
+  test clips across nine voices), and the twin you call by name answers;
+  switching twins no longer re-reads the prompt.
+- A request spoken with pauses is transcribed again as one recording, so
+  words cut at the pauses come out right.
+- The twins no longer hear themselves: the microphone stays muted while they
+  speak and for 0.6 s after, and anything heard that matches what the twin just
+  said is dropped. Talking over the twin to interrupt is off for now (press the
+  orb); their voice plays inside the app, ready for it (ADR-0031).
+- During long jobs the twins give a short spoken update about every 9 s
+  ("Yatra abhi mausam dekh rahi hai", "Abhi command chala raha hoon").
+- The twins say a short line the moment they start working ("Khoj ko de rahi
+  hoon", "Ek second, dekh raha hoon"), so you never wait in silence.
+- Your turn ends sooner when the sentence sounds finished and waits longer
+  when it trails off ("…aur", "…ki"): about 0.9 s from your last word to the
+  request instead of 2.3–2.6 s.
+- Misheard names ("Vyaanm", "Vivaara", "vio mara") are corrected to Vyom and
+  Vyomara, and phrases whisper invents from silence ("Thanks for watching")
+  are dropped.
+- Natural local voice (Kokoro): run `pnpm setup:voice` once; replies are then
+  read by a natural female (Vyomara) or male (Vyom) voice, including Hindi,
+  with the system voice as automatic fallback (ADR-0028).
+- Speech recognition now runs with voice-activity detection and non-speech
+  suppression, so noise no longer turns into invented words.
+
+### Interface
+- Frosted-glass look: translucent panels over a slow blue-violet aurora.
+- Fits every screen: on an external monitor the whole interface grows with
+  the window (up to 1.75×) and returns to normal on the laptop screen; narrow
+  windows turn the task panel into a drawer, and very narrow ones show the
+  navigation as a row of icons. Small labels are easier to read.
+- **Pehchaan** (side navigation → Identity cards): edit each twin's identity
+  card (age feel, backstory, values, strengths, tastes, way of talking,
+  example exchanges), see exactly what the twin reads, save or reset to the
+  default. The next message uses it; name, voice and honesty rules stay fixed.
+
+### Memory
+- Memories that match what you ask come first, however they are spelled
+  (Roman Hinglish, Devanagari, or English: "dukaan" finds "दुकान").
+- One-time codes, card numbers, Aadhaar and PAN numbers, and Hinglish
+  phrasing like "mera otp 482913 hai" are never remembered; addresses with a
+  postal PIN code still are.
+
+### Replies (from the owner's first real test)
+- **Full control** (on by default, Permissions): the twins search, open, run
+  commands, and edit files without asking; only deletions, quitting an app, and
+  dangerous commands (sudo, rm -rf, force-push, disk erase…) still ask (ADR-0032).
+- A guessed answer to a question that needs a tool (weather, time, "open …") is
+  no longer shown or spoken before the tool runs; voice-mode examples that a
+  weak model copied into its reply ("Chrome khol diya") are gone.
+- Replies stay in Roman Hinglish when you speak Hinglish, never Devanagari;
+  the voice converts common Hindi words itself so it still pronounces them
+  right.
+- Greetings and small talk ("hi", "acha ji", "Hi, bhaiya") get one friendly
+  line and never run a tool.
+- A twin that says it opened something ("Chrome kholega") without doing it is
+  sent back to actually open it, or to say honestly that it could not.
+- Tool arguments in the wrong type ("false", "30") are fixed instead of failing.
+
+### Assistants
+- Vyom and Vyomara are the only assistants you talk to. Behind them works an
+  inner team (Khoj for research, Yatra for travel, Kavach for Mac health,
+  Lipi for writing): the twins hand tasks over with the new `delegate` tool
+  and pass the report back, and you see each step ("Yatra: Getting the
+  weather…") (ADR-0029). A per-twin character is stored for the prompt.
+- Helper agents (`explore`, `delegate`) no longer stop after 30 seconds.
+- `screen_time`: per-app time recorded locally while the app runs, and a
+  gentle break reminder after three hours of continuous use.
+
 ## [2.0.0] — 2026-11-15
 
 Vyom now works like a full coding agent on your Mac: it keeps its prompt

@@ -37,6 +37,17 @@ proposed decisions must not be presented as current implementation choices.
 | [0025](./0025-memories-across-conversations.md) | Memories across conversations | Accepted |
 | [0026](./0026-cached-prompt-and-built-in-web-search.md) | Cached system prompt, per-turn context, built-in web search | Accepted |
 | [0027](./0027-vscode-mac-control-and-wider-github-browser.md) | VS Code, Mac control, wider GitHub and browser tools | Accepted |
+| [0028](./0028-natural-voice.md) | Natural local voice (Kokoro) beside the system voice | Accepted |
+| [0029](./0029-twins-and-inner-team.md) | Two twins in front, an inner team behind them | Accepted |
+| [0030](./0030-hinglish-hearing-and-live-speech.md) | Hinglish speech model and live spoken replies | Accepted |
+| [0031](./0031-speech-in-window-and-barge-in.md) | Speech plays in the window; the user can talk over the twin | Accepted |
+| [0032](./0032-full-control.md) | Full control, with a short list of steps that still ask | Accepted |
+| [0033](./0033-empire-architecture.md) | Empire architecture: desks, ledger, budgets, modes, breakers | Accepted |
+| [0034](./0034-talker-routing.md) | Bounded routing to the fast talker | Accepted |
+| [0035](./0035-opt-in-cloud-helper.md) | Opt-in cloud helper (Coarena): Badal desk, privacy wall, off by default | Accepted |
+| [0036](./0036-check-before-speak.md) | Check before speak: clause vetting, regenerate once, string + embedding backstop | Accepted |
+| [0037](./0037-safety-wellbeing-proactivity.md) | Safety path (helplines), wellbeing hints, the proactive gate, mood without pressure | Accepted |
+| [0038](./0038-knowledge-index-and-exclusive-engines.md) | Knowledge index and exclusive heavy engines (embedder, images, text-only Deep work), off by default | Accepted |
 
 ## Open decisions
 

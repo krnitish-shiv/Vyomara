@@ -1,6 +1,6 @@
-import type { PersonaId } from '../shared/persona.ts';
+import type { PersonaId } from '../core/persona.ts';
 import type { DiagnosticEvent } from '../diagnostics/logger.ts';
-import type { ActionProposal } from '../tools/action-tools.ts';
+import type { ActionProposal } from '../tools/actions/index.ts';
 
 export interface DesktopChatRequest {
   readonly prompt: string;
@@ -12,6 +12,8 @@ export interface DesktopChatRequest {
   readonly planOnly?: boolean;
   /** Attached pictures (screenshots, photos) as base64 PNG/JPEG/WebP, for vision models. */
   readonly images?: readonly string[];
+  /** Incognito: this conversation writes no memory (reading memories still works). */
+  readonly incognito?: boolean;
 }
 
 export interface DesktopChatTextChunk {
@@ -22,6 +24,21 @@ export interface DesktopChatTextChunk {
 export interface DesktopChatResponse {
   readonly response: string;
   readonly sessionId: string;
+  /** The twin who answered (called by name in the prompt, else the chosen twin); now the active twin. */
+  readonly answeredBy?: PersonaId;
+  /** The reply was read aloud while it was written (voice requests); do not speak it again. */
+  readonly spokenLive?: true;
+}
+
+/** Synthesized speech for the window to play (WAV bytes). */
+export interface DesktopAudioPlayEvent {
+  readonly id: number;
+  readonly bytes: Uint8Array;
+}
+
+export interface DesktopLiveSpeechEvent {
+  readonly requestId: string;
+  readonly speaking: boolean;
 }
 
 export type FileOperationKind = 'create-file' | 'create-directory' | 'edit-file' | 'delete';
@@ -79,6 +96,32 @@ export interface DesktopPermission {
 
 export interface DesktopPermissions {
   readonly grants: readonly DesktopPermission[];
+  /** The twins act without asking; only deletions and dangerous commands still ask. */
+  readonly fullControl: boolean;
+}
+
+/** The opt-in cloud helper switch (ADR-0035). The key itself never reaches the renderer. */
+export interface DesktopCloudHelper {
+  readonly enabled: boolean;
+  readonly keyPresent: boolean;
+  /** Today's free allowance left in US dollars, when on and known. */
+  readonly leftUsdToday?: number;
+}
+
+/**
+ * The work mode (spec §9.2): `normal` (Voice + work) or `deep` (Deep work:
+ * the bigger model, pinned 16k context, no talker). Switched only by the owner.
+ */
+export interface DesktopWorkMode {
+  readonly mode: 'normal' | 'deep';
+  readonly label: string;
+  /** The worker model and its context in the current mode. */
+  readonly model: string;
+  readonly contextTokens: number;
+  /** The Deep-work model tag (VYOM_DEEP_MODEL). */
+  readonly deepModel: string;
+  /** Estimated memory the mode keeps loaded on a 24 GB Mac, in GB. */
+  readonly memoryGb: number;
 }
 
 export interface DesktopModelInfo {
@@ -124,6 +167,54 @@ export interface DesktopProviderStatus {
   readonly provider: 'ollama' | 'placeholder';
   readonly model: string;
   readonly contextTokens: number;
+  /** A task's budget (spec §7.3): tool calls and wall-clock seconds. */
+  readonly budget?: { readonly toolCalls: number; readonly wallSeconds: number };
+}
+
+/** A task from an earlier run that never finished (crash, quit, model gone): offered for "continue". */
+export interface DesktopUnfinishedTask {
+  readonly id: string;
+  readonly request: string;
+  readonly twin: string;
+  readonly createdAt: string;
+  readonly sessionId?: string;
+  /** The continue request built in main (spec §7.4): the task and the steps that already ran, not to redo. */
+  readonly continueText?: string;
+}
+
+/** One request's trace in the list (spec §13): ids, timings and a safe preview, never the prompt. */
+export interface DesktopTraceSummary {
+  readonly id: string;
+  readonly taskId?: string;
+  readonly twin: string;
+  readonly startedAt: string;
+  readonly durationMs: number;
+  /** completed | failed:<code> | canceled */
+  readonly outcome: string;
+  /** talker | worker */
+  readonly route: string;
+  readonly preview: string;
+  readonly spanCount: number;
+}
+
+/** One span of a trace: door, route, model, tool, desk, privacy, memory… */
+export interface DesktopTraceSpan {
+  readonly id: string;
+  readonly parentId?: string;
+  readonly kind: string;
+  readonly name: string;
+  /** Milliseconds after the request started. */
+  readonly startMs: number;
+  readonly durationMs: number;
+  readonly status: 'ok' | 'error' | 'canceled';
+  readonly attrs: Readonly<Record<string, string | number | boolean>>;
+}
+
+export interface DesktopTrace {
+  readonly summary: DesktopTraceSummary;
+  readonly spans: readonly DesktopTraceSpan[];
+  /** Spans not kept because of the per-trace cap. */
+  readonly dropped: number;
 }
 
 export interface DesktopSessionSummary {
@@ -164,7 +255,7 @@ export type DesktopSpeechRecognitionEvent =
   | { readonly type: 'error'; readonly message: string };
 
 export interface DesktopSpeechModel {
-  readonly id: 'fast' | 'best';
+  readonly id: 'fast' | 'best' | 'hinglish';
   readonly label: string;
   readonly approxMegabytes: number;
   readonly ready: boolean;
@@ -175,7 +266,7 @@ export interface DesktopSpeechSetupStatus {
   readonly runtimeAvailable: boolean;
   readonly listeningEnabled: boolean;
   /** The speech model in use. */
-  readonly model: 'fast' | 'best';
+  readonly model: 'fast' | 'best' | 'hinglish';
   readonly models: readonly DesktopSpeechModel[];
 }
 
@@ -239,6 +330,12 @@ export interface VyomaraDesktopApi {
   /** Grant IDs look like "app:Visual Studio Code", "browser:Google Chrome", "host:react.dev". */
   grantPermission(id: string): Promise<DesktopPermissions>;
   revokePermission(id: string): Promise<DesktopPermissions>;
+  setFullControl(enabled: boolean): Promise<DesktopPermissions>;
+  getCloudHelper(): Promise<DesktopCloudHelper>;
+  setCloudHelper(enabled: boolean): Promise<DesktopCloudHelper>;
+  getWorkMode(): Promise<DesktopWorkMode>;
+  /** Switches the mode: unloads the old models and loads the new worker (one load). */
+  setWorkMode(mode: 'normal' | 'deep'): Promise<DesktopWorkMode>;
   onPlan(listener: (plan: DesktopPlan) => void): () => void;
   listModels(): Promise<DesktopModelList>;
   selectModel(model: string): Promise<DesktopProviderStatus>;
@@ -251,21 +348,50 @@ export interface VyomaraDesktopApi {
   onModelPullProgress(listener: (progress: DesktopModelPullProgress) => void): () => void;
   cancelRequest(): Promise<boolean>;
   listSessions(): Promise<readonly DesktopSessionSummary[]>;
+  /** Tasks from earlier runs that never finished, newest first. */
+  listUnfinishedTasks(): Promise<readonly DesktopUnfinishedTask[]>;
+  /** Closes an unfinished task (continued or dismissed) so it is not offered again. */
+  dismissTask(taskId: string): Promise<void>;
+  /** Recent request traces, newest first (main window only). */
+  listTraces(): Promise<readonly DesktopTraceSummary[]>;
+  /** One trace with its spans, by trace id or ledger task id; undefined when pruned. */
+  getTrace(id: string): Promise<DesktopTrace | undefined>;
   loadSession(sessionId: string): Promise<DesktopSessionHistory>;
   exportSession(sessionId: string): Promise<DesktopSessionExportResult>;
   deleteSession(sessionId: string, confirmation: string): Promise<boolean>;
   getSpeechSetupStatus(): Promise<DesktopSpeechSetupStatus>;
   /** Downloads the selected speech model. */
   downloadSpeechModel(): Promise<void>;
-  selectSpeechModel(model: 'fast' | 'best'): Promise<DesktopSpeechSetupStatus>;
+  selectSpeechModel(model: 'fast' | 'best' | 'hinglish'): Promise<DesktopSpeechSetupStatus>;
   setSpeechListening(enabled: boolean): Promise<DesktopSpeechSetupStatus>;
   /** Start or stop tap-to-dictate (loads the speech model without hands-free listening). */
   setDictation(active: boolean): Promise<void>;
   /** Transcribe one recorded phrase (16 kHz mono WAV) with the local model. */
   transcribeSpeech(wav: Uint8Array): Promise<string>;
   onSpeechRecognition(listener: (event: DesktopSpeechRecognitionEvent) => void): () => void;
-  speakText(text: string): Promise<DesktopSpeechResult>;
+  /** Says a line in the active twin's voice, or in `twin`'s voice (onboarding introduces both). */
+  speakText(text: string, twin?: PersonaId): Promise<DesktopSpeechResult>;
+  /** Proactive messages (spec §11): on/off, the daily cap, calendar heads-up, and how many went today. */
+  getProactive(): Promise<DesktopProactive>;
+  setProactive(change: Partial<Pick<DesktopProactive, 'enabled' | 'cap' | 'calendar'>>): Promise<DesktopProactive>;
+  /** A twin spoke first (after the proactive gate); also shown as a notification. */
+  onProactive(listener: (message: DesktopProactiveMessage) => void): () => void;
+  /** Engines for the Saltanat page: Ollama up or down, what is loaded against this Mac's memory, breakers. */
+  getEngineStatus(): Promise<DesktopEngineStatus>;
+  /** 👍/👎 on a reply, with an optional note; every 👎 becomes an eval candidate. */
+  sendFeedback(feedback: DesktopFeedback): Promise<void>;
+  /** Whether the first-run introduction was finished (or skipped). */
+  getOnboardingDone(): Promise<boolean>;
+  finishOnboarding(): Promise<void>;
   stopSpeaking(): Promise<boolean>;
+  /** The live spoken reply started or finished playing. */
+  onLiveSpeech(listener: (event: DesktopLiveSpeechEvent) => void): () => void;
+  /** Resolves when the live spoken reply for this request has finished. */
+  liveSpeechDone(requestId: string): Promise<void>;
+  /** Play synthesized speech in the window (so the echo canceller hears it); report back with audioDone. */
+  onAudioPlay(listener: (event: DesktopAudioPlayEvent) => void): () => void;
+  onAudioStop(listener: (event: { readonly id: number }) => void): () => void;
+  audioDone(id: number, status: 'completed' | 'cancelled' | 'failed'): void;
   /** Approve this change and all later edits in the current task (not deletions). */
   approveAllFileOperations(id: string): Promise<void>;
   /** Whether the mini window may appear over other apps. */
@@ -276,15 +402,44 @@ export interface VyomaraDesktopApi {
   /** What the assistant remembers across conversations. */
   listMemories(): Promise<readonly DesktopMemory[]>;
   forgetMemory(id: string): Promise<readonly DesktopMemory[]>;
+  /** The owner rewrites a memory's wording (secrets refused, same size limit as remembering). */
+  editMemory(id: string, text: string): Promise<readonly DesktopMemory[]>;
+  pinMemory(id: string, pinned: boolean): Promise<readonly DesktopMemory[]>;
+  /** Hide or show an item (a diary entry): hidden items are never recalled by either twin. */
+  hideMemory(id: string, hidden: boolean): Promise<readonly DesktopMemory[]>;
+  /** Forgets everything learned since local midnight (cascades like forget). */
+  forgetMemoriesToday(): Promise<readonly DesktopMemory[]>;
+  /** Saves every memory item of both twins to a new JSON file the owner chooses; never overwrites. */
+  exportMemories(): Promise<DesktopSessionExportResult>;
   /** Show a file change waiting for review as a diff in VS Code. */
   openFileDiff(id: string): Promise<void>;
   /** The newest request's file changes that can still be undone. */
   getUndoStatus(): Promise<DesktopUndoStatus>;
   /** Put back the newest request's file changes. */
   undoLastChange(): Promise<DesktopUndoResult>;
-  /** Which assistant answers and speaks: Vyom (male) or Vyomara (female). */
+  /** Which assistant answers and speaks: a lead (Vyom, Vyomara) or a specialist. */
   getPersona(): Promise<PersonaId>;
   setPersona(id: PersonaId): Promise<PersonaId>;
+  /** User-written character per assistant, shown in the Character panel. */
+  getCharacters(): Promise<Partial<Record<PersonaId, string>>>;
+  /** Save one assistant's character; an empty string clears it. Returns all characters. */
+  setCharacter(id: PersonaId, character: string): Promise<Partial<Record<PersonaId, string>>>;
+  /** A twin's identity card (the owner's edited copy, else the default), for the Pehchaan panel. */
+  getIdentity(id: PersonaId): Promise<DesktopIdentityView>;
+  /** What a draft card would render to, or why it cannot be saved. */
+  previewIdentity(id: PersonaId, card: DesktopIdentityCard): Promise<DesktopIdentityPreview>;
+  /** Save the owner's card; rejects with a reason when a field is empty or too long. */
+  saveIdentity(id: PersonaId, card: DesktopIdentityCard): Promise<DesktopIdentityView>;
+  /** Drop the owner's edits; the default card is used again. */
+  resetIdentity(id: PersonaId): Promise<DesktopIdentityView>;
+  /** A twin's mood in words with its cause (spec §5); never numbers. */
+  getMood(id: PersonaId): Promise<DesktopMoodView>;
+  /** A twin's evolving self and its changelog (spec §3.2). */
+  getSelf(id: PersonaId): Promise<DesktopSelfView>;
+  /** The owner rewrites the evolving self; rejects with a reason when the text cannot be used. */
+  saveSelf(id: PersonaId, text: string): Promise<DesktopSelfView>;
+  /** Puts back the text from before one changelog entry; the revert is logged too. */
+  revertSelf(id: PersonaId, changeId: string): Promise<DesktopSelfView>;
   onActivity(listener: (event: DiagnosticEvent) => void): () => void;
 }
 
@@ -302,10 +457,125 @@ export interface DesktopUndoResult {
   readonly skipped: readonly { readonly path: string; readonly reason: string }[];
 }
 
+/** A twin's identity card (spec §3.1); mirrors `IdentityCard` in empire/twins. */
+export interface DesktopIdentityCard {
+  readonly id: PersonaId;
+  readonly name: string;
+  readonly gender: 'male' | 'female';
+  readonly ageFeel: string;
+  readonly voice: { readonly engine: string; readonly speaker: string };
+  readonly backstoryAnchors: readonly string[];
+  readonly coreValues: readonly string[];
+  readonly tastes: Readonly<Record<string, readonly string[]>>;
+  readonly strengths: readonly string[];
+  readonly speechStyle: {
+    readonly markers: readonly string[];
+    readonly sentenceLength: string;
+    readonly never: readonly string[];
+  };
+  readonly fewShot: readonly { readonly user: string; readonly twin: string }[];
+}
+
+export interface DesktopIdentityView {
+  readonly card: DesktopIdentityCard;
+  /** True when the owner's edited copy is in use. */
+  readonly edited: boolean;
+  /** The card as the twin reads it each turn. */
+  readonly preview: string;
+}
+
+export interface DesktopIdentityPreview {
+  readonly preview?: string;
+  readonly problem?: string;
+}
+
+export interface DesktopProactive {
+  readonly enabled: boolean;
+  readonly cap: number;
+  readonly calendar: boolean;
+  readonly sentToday: number;
+}
+
+export interface DesktopProactiveMessage {
+  readonly title: string;
+  readonly text: string;
+  readonly twin: PersonaId;
+}
+
+export interface DesktopEngineStatus {
+  readonly ollama: 'up' | 'down';
+  readonly loaded: readonly { readonly name: string; readonly gb: number; readonly contextTokens?: number }[];
+  readonly totalGb: number;
+  readonly usedGb: number;
+  readonly breakers: readonly { readonly label: string; readonly state: 'closed' | 'open' | 'half-open' }[];
+}
+
+export interface DesktopFeedback {
+  readonly rating: 'up' | 'down';
+  readonly replyId: string;
+  readonly sessionId?: string;
+  readonly twin?: PersonaId;
+  readonly note?: string;
+  /** What the owner asked, and the reply rated. */
+  readonly prompt?: string;
+  readonly reply?: string;
+}
+
+/** A twin's mood for the owner (spec §5, §11 "see the mood and its cause"): words only. */
+export interface DesktopMoodView {
+  readonly twin: PersonaId;
+  /** A few Roman-Hinglish words, e.g. "khush, par thoda thaka hua". */
+  readonly label: string;
+  /** Why, e.g. "abhi ek kaam theek se ho gaya"; absent when nothing recent moved it. */
+  readonly cause?: string;
+  readonly causeAt?: string;
+  /** Recent events, newest first. */
+  readonly recent: readonly { readonly label: string; readonly at: string }[];
+}
+
+/** One evolving-self changelog entry: who changed it, what, and when. */
+export interface DesktopSelfChange {
+  readonly id: string;
+  readonly at: string;
+  readonly by: 'owner' | 'reflection' | 'revert';
+  readonly summary: string;
+  readonly before: string;
+  readonly after: string;
+  readonly reverted: boolean;
+}
+
+export interface DesktopSelfView {
+  readonly twin: PersonaId;
+  readonly text: string;
+  /** True while the shipped default is in use. */
+  readonly isDefault: boolean;
+  readonly maxChars: number;
+  /** Newest first. */
+  readonly changes: readonly DesktopSelfChange[];
+}
+
 export interface DesktopMemory {
   readonly id: string;
   readonly text: string;
   /** Project root, when the memory is about one project. */
   readonly project?: string;
   readonly createdAt: string;
+  /** Set when the memory is in one twin's private vault (the other twin cannot read it). */
+  readonly vault?: 'vyom' | 'vyomara';
+  /** Twins this memory is kept from ("Vyom ko mat batana"). */
+  readonly keptFrom?: readonly ('vyom' | 'vyomara')[];
+  /** Who it is about: the owner, one twin, or the world. */
+  readonly subject: 'user' | 'vyom' | 'vyomara' | 'world';
+  /** Which twin(s) heard it (provenance). */
+  readonly heardBy: readonly ('vyom' | 'vyomara')[];
+  /** How it was learned: "user_said", "twin_observed", "inferred", "user_edited", … */
+  readonly source: string;
+  /** The owner pinned it: always kept, shown first. */
+  readonly pinned: boolean;
+  /** The twins who can read it (by the SQL access rule). */
+  readonly visibleTo: readonly ('vyom' | 'vyomara')[];
+  /** What kind of memory it is; absent means a plain fact. Diary entries are shown in the Diary view only. */
+  readonly kind?: 'fact' | 'episode' | 'diary' | 'reflection' | 'feeling' | 'promise' | 'plan' | 'fiction';
+  /** The owner hid it: no twin recalls it, and the viewer folds it away until shown again. */
+  readonly hidden?: true;
 }

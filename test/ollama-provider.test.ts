@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AgentError, runAgent } from '../src/agent/agent.ts';
+import { AgentError, runAgent } from '../src/agent/index.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
 import {
   OllamaProvider,
   ProviderError,
   type FetchImplementation,
-} from '../src/providers/provider.ts';
+} from '../src/engines/llm/index.ts';
 import { Session } from '../src/session/session.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
 import type { ModelToolDefinition } from '../src/tools/contracts.ts';
@@ -564,4 +564,13 @@ test('unload asks Ollama to free the model now and never throws', async () => {
     fetchImplementation: async () => { throw new Error('connection refused'); },
   });
   await offline.unload();
+});
+
+test('gpt-oss gets a reasoning level instead of true/false', async () => {
+  const { ollamaThinkValue } = await import('../src/engines/llm/index.ts');
+  assert.equal(ollamaThinkValue('gpt-oss:20b', false), 'low');
+  assert.equal(ollamaThinkValue('gpt-oss:120b', true), 'medium');
+  assert.equal(ollamaThinkValue('hf.co/unsloth/gpt-oss-20b-GGUF:Q4_K_M', false), 'low');
+  assert.equal(ollamaThinkValue('qwen3:14b', false), false);
+  assert.equal(ollamaThinkValue('qwen3:14b', undefined), undefined);
 });
