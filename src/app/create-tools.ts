@@ -12,8 +12,9 @@ import type { RequestOptions } from './request.ts';
 import type { TwinAskPort } from '../tools/agent/twin-ask.ts';
 
 export function createTools(config: AppConfig, logger: Logger, memory: MemoryPort, options: RequestOptions, explore: ExplorePort = {}, delegate: DelegatePort = {}, twinAsk: TwinAskPort = {}): ToolExecutor {
-  // The desks are fixed per process (the cloud helper is set once from the environment);
-  // priming and every request get the same roster, so the delegate text never changes.
+  // The roster follows `config.cloudHelper`: fixed per process in the CLI (environment), and
+  // changed in the desktop only when the owner flips the cloud switch (then the model is primed
+  // again). Between flips priming and every request get the same roster and delegate text.
   delegate.roster ??= deskRoster(config.cloudHelper !== undefined);
   return new ToolExecutor({
     registry: createDefaultToolRegistry(config, {

@@ -17,7 +17,8 @@ import {
 } from '../app/application.ts';
 import type { RequestOptions, SavedModelSettings } from '../app/application.ts';
 import type { DesktopFileOperationProposal } from '../desktop/contracts.ts';
-import { loadConfig, validateOllamaModel } from '../config/config.ts';
+import { coarenaHelper, loadConfig, validateOllamaModel, withCloudHelper } from '../config/config.ts';
+import type { CloudHelperConfig } from '../config/config.ts';
 import { OllamaProvider } from '../engines/llm/index.ts';
 import { SqliteStore } from '../storage/sqlite-store.ts';
 import { UsageSampler } from '../connectors/mac/usage-sampler.ts';
@@ -45,6 +46,7 @@ import { registerMemoryIpc } from './ipc/memory.ts';
 import { registerAssistantIpc } from './ipc/assistant.ts';
 import { registerIdentityIpc } from './ipc/identity.ts';
 import { registerPermissionIpc } from './ipc/permissions.ts';
+import { registerCloudHelperIpc } from './ipc/cloud-helper.ts';
 import { cancelModelPull, registerModelIpc } from './ipc/models.ts';
 import { registerPipIpc } from './ipc/pip.ts';
 import { registerSpeakingIpc } from './ipc/speaking.ts';
@@ -56,6 +58,7 @@ import { PipWindow } from './windows/pip-window.ts';
 import { createMainWindow } from './windows/main-window.ts';
 import { ollamaProvider } from './services/models.ts';
 import { PermissionsService } from './services/permissions.ts';
+import { CloudHelperService } from './services/cloud-helper.ts';
 import { AssistantState } from './services/assistant-state.ts';
 import { IdentityStore } from './services/identity-store.ts';
 import type { MainContext } from './context.ts';
@@ -76,6 +79,8 @@ const shellCommandRunner = new ShellCommandRunner();
 const mcpManager = new McpManager();
 const mcpAllowed = new Set<string>();
 const permissions = new PermissionsService(join(app.getPath('userData'), 'permissions.json'));
+/** The owner's cloud helper switch (ADR-0035), off by default; it decides for desktop requests. */
+const cloudHelper = new CloudHelperService(join(app.getPath('userData'), 'cloud.json'));
 const hearing = new Hearing({ dataFolder: app.getPath('userData'), mainWindow: () => mainWindow });
 const speaking = new Speaking({
   dataFolder: app.getPath('userData'),
@@ -172,7 +177,9 @@ function registerVoiceShortcut(): void {
 
 /** Chat requests get the whole Mac, not only the configured roots. */
 function desktopConfigFor(current: AppConfig): AppConfig {
-  return { ...current, filesystemAllowedRoots: ['/'] };
+  // The cloud helper follows the owner's switch, not the environment: off means no cloud call.
+  // Priming and requests both come through here, so the roster stays the same until the switch flips.
+  return withCloudHelper({ ...current, filesystemAllowedRoots: ['/'] }, cloudHelper.enabled, cloudHelper.activeHelper());
 }
 
 /** Tools of a desktop chat request; priming must use the same ones, or the cached prompt does not match. */
@@ -382,6 +389,7 @@ registerTaskIpc(mainContext);
 registerSessionIpc(mainContext);
 registerMemoryIpc(mainContext);
 registerPermissionIpc(mainContext, permissions);
+registerCloudHelperIpc(mainContext, cloudHelper, () => warmUpModel(config));
 registerModelIpc(mainContext, warmUpModel);
 registerPipIpc(mainContext, pip, showMainWindow);
 registerSpeakingIpc(mainContext, speaking);
@@ -459,6 +467,14 @@ app.whenReady().then(async () => {
       console.error(JSON.stringify({ event: 'usage.sampler-start-failed' }));
     }
     await permissions.load();
+    // A malformed key counts as no key here: the switch then says the key is missing.
+    let helper: CloudHelperConfig | undefined;
+    try {
+      helper = coarenaHelper(process.env);
+    } catch {
+      helper = undefined;
+    }
+    await cloudHelper.load(helper);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Configuration is invalid.';
     dialog.showErrorBox('Vyomara configuration error', message);

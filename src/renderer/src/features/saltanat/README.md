@@ -4,4 +4,4 @@ Saltanat page: engines and modes, 24 GB bar, breakers, models, voices, permissio
 
 Placeholder (empire scaffold).
 
-Cloud helper switch (later): today the opt-in cloud helper (ADR-0035, Badal on Coarena) is turned on only by environment (`VYOM_CLOUD_HELPER=coarena` + `COARENA_API_KEY`). This page should get a visible on/off switch, the chosen model, today's budget (`OpenAICompatibleProvider.limits()`), and the warning that the service keeps every prompt.
+Cloud helper switch: built (2026-12-06) in `features/panels/PermissionsPanel.tsx` (the `.cloud-helper-row`: on/off, key present, "Today left: $X"; IPC `getCloudHelper`/`setCloudHelper`). It moves here with the permissions when this page lands. Still to add here: the chosen model and the warning that the service keeps every prompt.

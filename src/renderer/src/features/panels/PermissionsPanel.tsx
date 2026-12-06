@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { RefObject } from 'react';
-import type { DesktopPermissions } from '../../../../desktop/contracts.ts';
+import type { DesktopCloudHelper, DesktopPermissions } from '../../../../desktop/contracts.ts';
 
 /** One-click grants for the apps people use most with Vyom. */
 const QUICK_GRANTS: readonly { readonly id: string; readonly label: string }[] = [
@@ -30,12 +30,15 @@ export function PermissionsPanel({
   const [error, setError] = useState<string>();
   const [pattern, setPattern] = useState('');
   const [folder, setFolder] = useState('');
+  const [cloud, setCloud] = useState<DesktopCloudHelper>();
 
   useEffect(() => {
     headingRef.current?.focus();
     window.vyomara.listPermissions().then(setState).catch(cause => {
       setError(cause instanceof Error ? cause.message : 'Permissions could not be loaded.');
     });
+    // Fails quietly: the switch simply stays unavailable.
+    window.vyomara.getCloudHelper().then(setCloud).catch(() => undefined);
   }, []);
 
   async function change(action: () => Promise<DesktopPermissions>): Promise<void> {
@@ -44,6 +47,15 @@ export function PermissionsPanel({
       setState(await action());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The permission could not be changed.');
+    }
+  }
+
+  async function switchCloud(enabled: boolean): Promise<void> {
+    setError(undefined);
+    try {
+      setCloud(await window.vyomara.setCloudHelper(enabled));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The cloud helper could not be changed.');
     }
   }
 
@@ -76,6 +88,30 @@ export function PermissionsPanel({
             checked={state?.fullControl ?? false}
             disabled={state === undefined}
             onChange={event => void change(() => window.vyomara.setFullControl(event.currentTarget.checked))}
+          />
+          <span className="pip-toggle-switch" aria-hidden="true" />
+        </label>
+        <label className="full-control-row cloud-helper-row">
+          <span className="full-control-text">
+            <strong>Cloud helper</strong>
+            <small>
+              Badal (cloud helper): hard, non-private tasks may go to a free cloud model (Coarena). Memory, secrets and files never leave this Mac. Needs COARENA_API_KEY.
+            </small>
+            <small className="cloud-helper-status">
+              {cloud === undefined
+                ? 'Checking…'
+                : cloud.keyPresent ? 'Key: found.' : 'Key: not set. Add COARENA_API_KEY and restart Vyomara.'}
+              {cloud?.enabled && cloud.leftUsdToday !== undefined ? ` Today left: $${cloud.leftUsdToday.toFixed(2)}` : ''}
+            </small>
+          </span>
+          <input
+            className="pip-toggle-input"
+            type="checkbox"
+            role="switch"
+            aria-label="Cloud helper"
+            checked={cloud?.enabled ?? false}
+            disabled={cloud === undefined}
+            onChange={event => void switchCloud(event.currentTarget.checked)}
           />
           <span className="pip-toggle-switch" aria-hidden="true" />
         </label>

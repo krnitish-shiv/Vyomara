@@ -35,7 +35,9 @@ Describe what you want in plain words. The assistant finds the right project
 on your Mac, reads and changes code, runs tests, opens apps and websites, and
 searches the web. Every model runs on your machine through
 [Ollama](https://ollama.com): **no cloud model, no account, no data leaving
-your Mac.**
+your Mac** by default. The one exception is opt-in: the **Cloud helper**
+switch in Permissions (off by default) lets the twins hand hard, non-private
+tasks to Badal on a free cloud model; memory, secrets and files never leave.
 
 <p align="center">
   <img src="docs/assets/screenshots/home-models.png" alt="Vyomara home screen with the Models panel open" width="100%">
@@ -212,7 +214,7 @@ loaded. [`.env.example`](.env.example) lists every setting.
 | `VYOM_COMMAND_TIMEOUT_MS` | `120000` | Maximum command run time |
 | `VYOM_ALLOWED_ROOTS` | whole Mac | JSON array to restrict file access |
 | `VYOM_SEARXNG_URL` | unset | Your SearXNG instance for web search; without it, DuckDuckGo is used (Wikipedia and Google News if it is unavailable) |
-| `VYOM_CLOUD_HELPER` | off | `coarena` turns on the opt-in cloud helper Badal ([ADR-0035](./docs/adr/0035-opt-in-cloud-helper.md)); also needs `COARENA_API_KEY`. The twins may hand hard, non-private tasks to it; Coarena keeps every prompt, so private tasks are refused in code. `VYOM_CLOUD_MODEL` picks the first model (default `ergo-1-0`). |
+| `VYOM_CLOUD_HELPER` | off | CLI: `coarena` turns on the opt-in cloud helper Badal ([ADR-0035](./docs/adr/0035-opt-in-cloud-helper.md)); also needs `COARENA_API_KEY`. The desktop ignores it and uses the **Cloud helper** switch in Permissions (off by default, saved in `cloud.json`; still needs `COARENA_API_KEY`, and shows today's free allowance when on). The twins may hand hard, non-private tasks to it; Coarena keeps every prompt, so private tasks are refused in code. `VYOM_CLOUD_MODEL` picks the first model (default `ergo-1-0`). |
 | `VYOM_MEMORY_AUTOWRITE` | `off` | `on` lets the twins remember facts from each turn by themselves, after the reply (spec §4.4): the local worker extracts them, passwords/OTPs are never stored, "X ko mat batana" stays private, changed facts replace old ones with history kept. `judge` also asks the model to reconcile. Off by default because the extra model call can slow the next turn. Incognito never writes. |
 | `VYOM_PROVIDER` | `ollama` | `placeholder` runs without a model |
 | `VYOM_DEBUG` | unset | `1` prints diagnostic events |

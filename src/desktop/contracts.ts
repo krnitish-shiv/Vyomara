@@ -98,6 +98,14 @@ export interface DesktopPermissions {
   readonly fullControl: boolean;
 }
 
+/** The opt-in cloud helper switch (ADR-0035). The key itself never reaches the renderer. */
+export interface DesktopCloudHelper {
+  readonly enabled: boolean;
+  readonly keyPresent: boolean;
+  /** Today's free allowance left in US dollars, when on and known. */
+  readonly leftUsdToday?: number;
+}
+
 export interface DesktopModelInfo {
   readonly name: string;
   readonly sizeBytes?: number;
@@ -266,6 +274,8 @@ export interface VyomaraDesktopApi {
   grantPermission(id: string): Promise<DesktopPermissions>;
   revokePermission(id: string): Promise<DesktopPermissions>;
   setFullControl(enabled: boolean): Promise<DesktopPermissions>;
+  getCloudHelper(): Promise<DesktopCloudHelper>;
+  setCloudHelper(enabled: boolean): Promise<DesktopCloudHelper>;
   onPlan(listener: (plan: DesktopPlan) => void): () => void;
   listModels(): Promise<DesktopModelList>;
   selectModel(model: string): Promise<DesktopProviderStatus>;

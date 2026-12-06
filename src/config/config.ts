@@ -188,17 +188,15 @@ function dataDirectory(raw: string | undefined): string {
 }
 
 /**
- * VYOM_CLOUD_HELPER=coarena turns the cloud helper on (default off); it also
- * needs COARENA_API_KEY. VYOM_CLOUD_MODEL picks the first model (default
- * ergo-1-0); VYOM_CLOUD_BASE_URL overrides the service URL (https, or http on
- * loopback for tests).
+ * The Coarena helper settings when COARENA_API_KEY is present, whatever
+ * VYOM_CLOUD_HELPER says: the desktop's owner switch decides whether they are
+ * used. VYOM_CLOUD_MODEL picks the first model (default ergo-1-0);
+ * VYOM_CLOUD_BASE_URL overrides the service URL (https, or http on loopback
+ * for tests). Undefined when there is no key.
  */
-function cloudHelperSetting(env: Environment): { cloudHelper?: CloudHelperConfig } {
-  const service = env.VYOM_CLOUD_HELPER?.trim().toLowerCase();
-  if (service === undefined || service === '' || service === 'off') return {};
-  if (service !== 'coarena') throw new Error("VYOM_CLOUD_HELPER must be 'coarena' or 'off'.");
+export function coarenaHelper(env: Environment): CloudHelperConfig | undefined {
   const key = env.COARENA_API_KEY?.trim();
-  if (key === undefined || key === '') return {};
+  if (key === undefined || key === '') return undefined;
   if (!/^[\x21-\x7e]{8,512}$/u.test(key)) throw new Error('COARENA_API_KEY has an unexpected format.');
   const chosen = env.VYOM_CLOUD_MODEL?.trim() || COARENA_FREE_MODELS[0]!;
   if (!/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$/u.test(chosen)) throw new Error('VYOM_CLOUD_MODEL must be a model name.');
@@ -209,13 +207,36 @@ function cloudHelperSetting(env: Environment): { cloudHelper?: CloudHelperConfig
     throw new Error('VYOM_CLOUD_BASE_URL must be https (or http on loopback), without credentials or query parameters.');
   }
   return {
-    cloudHelper: {
-      service: 'coarena',
-      baseUrl,
-      models: [chosen, ...COARENA_FREE_MODELS.filter(model => model !== chosen)],
-      apiKey: () => key,
-    },
+    service: 'coarena',
+    baseUrl,
+    models: [chosen, ...COARENA_FREE_MODELS.filter(model => model !== chosen)],
+    apiKey: () => key,
   };
+}
+
+/**
+ * VYOM_CLOUD_HELPER=coarena turns the cloud helper on (default off); it also
+ * needs COARENA_API_KEY. Used by the CLI; the desktop uses the owner switch
+ * (`withCloudHelper`).
+ */
+function cloudHelperSetting(env: Environment): { cloudHelper?: CloudHelperConfig } {
+  const service = env.VYOM_CLOUD_HELPER?.trim().toLowerCase();
+  if (service === undefined || service === '' || service === 'off') return {};
+  if (service !== 'coarena') throw new Error("VYOM_CLOUD_HELPER must be 'coarena' or 'off'.");
+  const helper = coarenaHelper(env);
+  return helper ? { cloudHelper: helper } : {};
+}
+
+/**
+ * The desktop's per-request override (ADR-0035): the owner's switch decides.
+ * On with a helper (key present) -> the cloud helper is set; otherwise it is
+ * removed, so no cloud call can happen, whatever the environment said.
+ */
+export function withCloudHelper(config: AppConfig, enabled: boolean, helper: CloudHelperConfig | undefined): AppConfig {
+  if (enabled && helper) return { ...config, cloudHelper: helper };
+  const { cloudHelper, ...rest } = config;
+  void cloudHelper;
+  return rest;
 }
 
 export function loadConfig(env: Environment): AppConfig {

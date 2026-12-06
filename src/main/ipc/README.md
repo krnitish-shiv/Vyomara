@@ -10,6 +10,7 @@ Handlers get a `MainContext` (`../context.ts`) instead of reading globals; safe 
 - `assistant.ts`: choose the twin, edit characters (uses `services/assistant-state.ts`).
 - `identity.ts`: identity cards for the Pehchaan panel (get, preview, save, reset; uses `services/identity-store.ts`). Save and reset wait while a request runs.
 - `permissions.ts`: list, grant, revoke, full control.
+- `cloud-helper.ts`: the cloud helper switch (get, set; set waits while a request runs and re-primes the model after a flip).
 - `models.ts`: Models panel (status, list, settings, select, pull, delete, start Ollama).
 - `pip.ts`: Mini Vyom on/off, state from the main window, commands from the mini window.
 - `approvals.ts`: file-change and action approvals, VS Code diff, undo, opening clicked links.

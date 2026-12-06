@@ -65,7 +65,8 @@ const child = spawn(
     cwd: projectRoot,
     env: {
       // Editors such as VS Code set ELECTRON_RUN_AS_NODE, which makes Electron reject app flags.
-      ...Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'ELECTRON_RUN_AS_NODE')),
+      // The cloud helper's key and switch are dropped too: the panel must show "off, no key" and no cloud call may happen.
+      ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !['ELECTRON_RUN_AS_NODE', 'COARENA_API_KEY', 'VYOM_CLOUD_HELPER'].includes(key))),
       VYOM_PROVIDER: 'placeholder',
       // Motion checks must not depend on which app is in front.
       VYOMARA_KEEP_ANIMATIONS: '1',
@@ -782,6 +783,23 @@ try {
   await evaluate(`document.querySelector('.composer .composer-incognito').click()`);
   await waitFor(async () => (await evaluate(`document.querySelector('.composer .composer-incognito')?.getAttribute('aria-pressed') === 'false'`)) || undefined, 'incognito to switch off');
   assert(true, 'the Incognito switch turns off again');
+
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Permissions')).click()`);
+  const cloudSwitch = await waitFor(async () => {
+    const state = await evaluate(`(() => {
+      const row = document.querySelector('#permissions-panel .cloud-helper-row');
+      const input = row?.querySelector('input[role=switch]');
+      if (!row || !input || input.disabled) return undefined;
+      return { checked: input.checked, name: input.getAttribute('aria-label'), text: row.textContent };
+    })()`);
+    return state ?? undefined;
+  }, 'the cloud helper switch');
+  assert(
+    cloudSwitch.name === 'Cloud helper' && cloudSwitch.checked === false &&
+      cloudSwitch.text.includes('Memory, secrets and files never leave this Mac') &&
+      cloudSwitch.text.includes('Key: not set') && !cloudSwitch.text.includes('Today left'),
+    'Permissions has a Cloud helper switch, off by default, that says what stays on the Mac and that the key is missing',
+  );
 
   await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Pehchaan')).click()`);
   const identity = await waitFor(async () => {

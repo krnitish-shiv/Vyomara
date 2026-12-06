@@ -5,6 +5,7 @@ Main-process state and services with one owner each (Step R6 replaces module-lev
 - `assistant-state.ts`: `AssistantState`, which twin answers and each twin's character (`assistant.json`).
 - `identity-store.ts`: `IdentityStore`, the owner's edited identity cards (`twins/<id>.json`): validated save with a clear reason on rejection, reset, render preview. Name, voice and honesty rails always come from the default card.
 - `permissions.ts`: `PermissionsService`, standing grants and full control (`permissions.json`).
+- `cloud-helper.ts`: `CloudHelperService`, the owner's cloud helper switch (ADR-0035, `cloud.json`, off by default), the helper a desktop request may use (`activeHelper`), and today's allowance from `GET /limits` (injected fetch, 5-minute cache, quiet on failure; the key is never saved or shown).
 - `models.ts`: worker status and an Ollama client for it (`providerStatus`, `ollamaProvider`).
 - `speaking.ts`: `Speaking`, the voice engine, playback in the window, one speaker at a time, live replies, self-echo guard.
 - `hearing.ts`: `Hearing`, the whisper model and server, listening, dictation, the speech-model choice (`voice-preferences.json`).
