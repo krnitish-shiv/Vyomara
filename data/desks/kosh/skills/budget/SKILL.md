@@ -1,3 +1,6 @@
-# budget — monthly budget and where money goes
+# budget — a simple monthly plan
 
-Placeholder (empire scaffold): Kosh desk, padaav 3. Write the steps, checks and report format here when the desk is built (spec §6.1).
+1. Take income and fixed costs from the request; compute what is left with `calculate`.
+2. Split the rest into needs, wants and savings (start from 50/30/20 and adjust to the owner's numbers).
+3. Show the plan as a short table with amounts, and one change that saves the most.
+4. Say plainly which figures were assumed.

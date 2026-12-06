@@ -1,3 +1,5 @@
-# music — playlists and music picks
+# music — songs and playlists that fit
 
-Placeholder (empire scaffold): Kala desk, padaav 3. Write the steps, checks and report format here when the desk is built (spec §6.1).
+1. Take the mood, language, era and occasion from the request.
+2. Suggest 8–12 tracks with artist; check they exist on the web and give links (YouTube or Spotify search links are fine).
+3. Open a link only when the task asks, with the owner's approval.

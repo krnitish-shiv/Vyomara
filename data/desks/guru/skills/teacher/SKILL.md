@@ -1,3 +1,6 @@
 # teacher — explain a topic step by step
 
-Placeholder (empire scaffold): Guru desk, padaav 3. Write the steps, checks and report format here when the desk is built (spec §6.1).
+1. Find the owner's level from the request; start one step below it.
+2. Explain in 3–5 small steps, each with one concrete example (Indian context when it helps).
+3. End with one short question that checks the key idea, and its answer separately.
+4. Check facts on the web for anything current or numeric and name the source.

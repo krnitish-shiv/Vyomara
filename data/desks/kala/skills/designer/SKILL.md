@@ -1,3 +1,5 @@
-# designer — layouts and visual ideas
+# designer — a design idea described precisely
 
-Placeholder (empire scaffold): Kala desk, padaav 3. Write the steps, checks and report format here when the desk is built (spec §6.1).
+1. Take the purpose, audience, size and brand colours from the request.
+2. Give 2–3 distinct concepts: layout, colours (hex), fonts, imagery, one line of copy each.
+3. There is no image generator: describe the design precisely enough for Canva or a designer; never claim an image was made.

@@ -1,3 +1,6 @@
-# shopping — compare prices and options before a purchase
+# shopping — compare before buying
 
-Placeholder (empire scaffold): Kosh desk, padaav 3. Write the steps, checks and report format here when the desk is built (spec §6.1).
+1. Fix what is being bought, the budget and must-have features from the request.
+2. Compare 2–4 options on the web: price (with date), key specs, warranty, seller; name sources; convert currency with `currency_convert` when needed.
+3. Pick a best value and a cheaper alternative; note when prices change often.
+4. Never buy or add to cart.

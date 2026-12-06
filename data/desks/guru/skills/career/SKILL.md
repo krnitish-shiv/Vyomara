@@ -1,3 +1,5 @@
-# career — career options and next steps
+# career — CV and next steps
 
-Placeholder (empire scaffold): Guru desk, padaav 3. Write the steps, checks and report format here when the desk is built (spec §6.1).
+1. Use only facts the owner gave about their work; never invent experience, numbers or titles.
+2. Rewrite CV points as action + result, short and specific.
+3. For a career move, list the skills gap and 2–3 concrete steps with resources.

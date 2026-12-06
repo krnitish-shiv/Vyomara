@@ -17,6 +17,9 @@ import kavachCard from '../../../data/desks/kavach/desk.json' with { type: 'json
 import sandeshCard from '../../../data/desks/sandesh/desk.json' with { type: 'json' };
 import samayCard from '../../../data/desks/samay/desk.json' with { type: 'json' };
 import grihaCard from '../../../data/desks/griha/desk.json' with { type: 'json' };
+import koshCard from '../../../data/desks/kosh/desk.json' with { type: 'json' };
+import guruCard from '../../../data/desks/guru/desk.json' with { type: 'json' };
+import kalaCard from '../../../data/desks/kala/desk.json' with { type: 'json' };
 import badalCard from '../../../data/desks/badal/desk.json' with { type: 'json' };
 import type { DeskRosterEntry } from '../../tools/agent/delegate.ts';
 
@@ -101,7 +104,7 @@ export function checkDeskCard(value: unknown): DeskCard {
 
 /** The spec's desks, in spec order (by desk number). */
 export const DESKS: readonly DeskCard[] = Object.freeze(
-  [vishwaCard, khojCard, yatraCard, kavachCard, sandeshCard, samayCard, grihaCard].map(checkDeskCard).sort((left, right) => (left.number ?? 0) - (right.number ?? 0)),
+  [vishwaCard, khojCard, yatraCard, kavachCard, sandeshCard, samayCard, grihaCard, koshCard, guruCard, kalaCard].map(checkDeskCard).sort((left, right) => (left.number ?? 0) - (right.number ?? 0)),
 );
 
 /** Engine-backed desks outside the ten: Badal, the opt-in cloud helper (ADR-0035). */
@@ -134,9 +137,10 @@ export function deskHelper(id: string): { readonly name: string; readonly gender
 /**
  * The desks the twin may hand work to, in the order the old inner team had
  * (khoj, yatra, kavach, then sandesh in lipi's place), the padaav 2 desks
- * (samay, griha), then vishwa for larger coding jobs. Frozen once per process.
+ * (samay, griha) and padaav 3 desks (kosh, guru, kala), then vishwa for
+ * larger coding jobs. Frozen once per process.
  */
-const ROSTER_ORDER = ['khoj', 'yatra', 'kavach', 'sandesh', 'samay', 'griha', 'vishwa'];
+const ROSTER_ORDER = ['khoj', 'yatra', 'kavach', 'sandesh', 'samay', 'griha', 'kosh', 'guru', 'kala', 'vishwa'];
 export const DESK_ROSTER: readonly DeskRosterEntry[] = Object.freeze(
   DESKS.filter(desk => desk.delegable)
     .sort((left, right) => rosterRank(left.id) - rosterRank(right.id))

@@ -1,3 +1,5 @@
-# social — draft posts (never posts without the owner)
+# social — posts in the owner's tone
 
-Placeholder (empire scaffold): Kala desk, padaav 3. Write the steps, checks and report format here when the desk is built (spec §6.1).
+1. Take the platform, goal and audience from the request.
+2. Write 2–3 options of the right length for that platform, with hashtags only where they help.
+3. Note the best time to post if the owner asked, with the source.

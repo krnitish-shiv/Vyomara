@@ -1,3 +1,5 @@
-# invest — explain options plainly; never advice to act without the owner
+# invest — general information, not advice
 
-Placeholder (empire scaffold): Kosh desk, padaav 3. Write the steps, checks and report format here when the desk is built (spec §6.1).
+1. Explain the options asked about (FD, RD, PPF, mutual funds, gold…) in plain words: risk, lock-in, typical returns with the source and year.
+2. Do the maths the owner asks for with `calculate` (maturity, SIP growth), stating the assumed rate.
+3. Never recommend a specific product as certain; say that a SEBI-registered adviser should confirm big decisions.

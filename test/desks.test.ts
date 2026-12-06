@@ -11,9 +11,9 @@ import { createDefaultToolRegistry } from '../src/tools/default-tools.ts';
 
 const DATA = resolve(import.meta.dirname, '..', 'data', 'desks');
 
-test('the registry loads the desks of padaav 1 and 2 from data/desks, in spec order', () => {
-  assert.deepEqual(deskIds, ['vishwa', 'khoj', 'sandesh', 'samay', 'griha', 'yatra', 'kavach']);
-  assert.deepEqual(DESKS.map(desk => desk.number), [1, 2, 3, 4, 6, 7, 10]);
+test('the registry loads all ten desks from data/desks, in spec order', () => {
+  assert.deepEqual(deskIds, ['vishwa', 'khoj', 'sandesh', 'samay', 'kosh', 'griha', 'yatra', 'guru', 'kala', 'kavach']);
+  assert.deepEqual(DESKS.map(desk => desk.number), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   const engineIds = ENGINE_DESKS.map(desk => desk.id);
   const folders = readdirSync(DATA).filter(name => existsSync(join(DATA, name, 'desk.json')) && !engineIds.includes(name));
   for (const id of deskIds) assert.ok(folders.includes(id), `${id} has a folder`);
@@ -46,7 +46,7 @@ test('Badal is an engine-backed desk outside the ten, on the roster only when th
   assert.ok(!(deskIds as readonly string[]).includes('badal'));
   // Off: exactly the old roster object, so the delegate text and system prompt are unchanged.
   assert.equal(deskRoster(false), DESK_ROSTER);
-  assert.deepEqual(deskRoster(true).map(entry => entry.id), ['khoj', 'yatra', 'kavach', 'sandesh', 'samay', 'griha', 'vishwa', 'badal']);
+  assert.deepEqual(deskRoster(true).map(entry => entry.id), ['khoj', 'yatra', 'kavach', 'sandesh', 'samay', 'griha', 'kosh', 'guru', 'kala', 'vishwa', 'badal']);
   assert.equal(deskRoster(true), deskRoster(true));
   assert.ok(Object.isFrozen(deskRoster(true)));
   // Desks can never route a help request to the cloud.
@@ -79,7 +79,7 @@ test('every desk tool exists in the default tool registry', () => {
 });
 
 test('the delegate roster keeps the old team order, with sandesh in lipi\'s place, the padaav 2 desks, then vishwa', () => {
-  assert.deepEqual(DESK_ROSTER.map(entry => entry.id), ['khoj', 'yatra', 'kavach', 'sandesh', 'samay', 'griha', 'vishwa']);
+  assert.deepEqual(DESK_ROSTER.map(entry => entry.id), ['khoj', 'yatra', 'kavach', 'sandesh', 'samay', 'griha', 'kosh', 'guru', 'kala', 'vishwa']);
   assert.equal(deskFor('vishwa')?.verify, true, 'Engineering changes get the verifier');
   assert.ok(DESKS.filter(desk => desk.id !== 'vishwa').every(desk => desk.verify !== true), 'only Engineering is verified today');
   assert.throws(() => checkDeskCard({ ...deskFor('vishwa'), verify: 'yes' }), /verify/u);

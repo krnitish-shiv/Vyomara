@@ -1,3 +1,5 @@
-# tax — tax dates and documents checklist
+# tax — rules with year and source
 
-Placeholder (empire scaffold): Kosh desk, padaav 3. Write the steps, checks and report format here when the desk is built (spec §6.1).
+1. Find the current rule on the web (income tax slabs, deductions, due dates) and name the source and the financial year.
+2. Compute only with the owner's numbers using `calculate`; show the steps.
+3. Flag where the old and new regime differ; say that a CA should confirm before filing.

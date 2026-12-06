@@ -1,3 +1,6 @@
-# language — language practice in Hinglish/English
+# language — practice a language
 
-Placeholder (empire scaffold): Guru desk, padaav 3. Write the steps, checks and report format here when the desk is built (spec §6.1).
+1. Take the language, level and goal (speaking, exam, travel) from the request.
+2. Give 5–8 useful phrases with meaning and a simple pronunciation hint (Roman letters).
+3. Add a tiny dialogue using them and two practice prompts for the owner.
+4. Keep explanations in Hinglish or English as the owner writes.

@@ -1,3 +1,5 @@
-# editor — edit text and media for clarity
+# editor — tighten and polish writing
 
-Placeholder (empire scaffold): Kala desk, padaav 3. Write the steps, checks and report format here when the desk is built (spec §6.1).
+1. Keep the owner's meaning and voice; fix grammar, flow and length.
+2. Return the edited text first, then the 3 most important changes in one line each.
+3. When asked for a shorter version, give it as a second option.
