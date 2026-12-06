@@ -1,5 +1,7 @@
 /** One message in the conversation: text or rendered reply, pictures, "Go ahead" for a plan, and Undo. */
 import { MessageContent } from '../../ui/markdown.tsx';
+import { ReplyFeedback } from './ReplyFeedback.tsx';
+import './chat.css';
 
 export interface ChatMessage {
   readonly id: number | string;
@@ -20,6 +22,8 @@ export function ChatMessageView(props: {
   readonly onGoAhead: () => void;
   /** Present when this reply's file changes can be undone. */
   readonly undo: { readonly paths: readonly string[]; readonly busy: boolean; readonly onUndo: () => void } | undefined;
+  /** Present on finished replies: 👍/👎 with an optional note. */
+  readonly onRate?: (rating: 'up' | 'down', note?: string) => Promise<void>;
 }) {
   const { message, undo } = props;
   return (
@@ -57,6 +61,9 @@ export function ChatMessageView(props: {
               <span aria-hidden="true">↶</span> Undo these changes
               <small>{undo.paths.length} file{undo.paths.length === 1 ? '' : 's'} · or say “undo karo”</small>
             </button>
+          )}
+          {props.onRate && message.role === 'assistant' && !message.failed && !(props.isLast && props.requestPending) && (
+            <ReplyFeedback onRate={props.onRate} />
           )}
         </div>
       </article>

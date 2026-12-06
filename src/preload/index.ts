@@ -3,6 +3,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type {
   DesktopActionProposal,
   DesktopChatRequest,
+  DesktopFeedback,
   DesktopFileOperationProposal,
   DesktopIdentityCard,
   DesktopModelPullProgress,
@@ -164,6 +165,9 @@ const api: VyomaraDesktopApi = {
     };
     ipcRenderer.on('vyomara:speech-recognition-event', handler);
     return () => ipcRenderer.removeListener('vyomara:speech-recognition-event', handler);
+  },
+  sendFeedback(feedback: DesktopFeedback) {
+    return ipcRenderer.invoke('vyomara:feedback', feedback);
   },
   getOnboardingDone() {
     return ipcRenderer.invoke('vyomara:onboarding-get');

@@ -26,3 +26,4 @@ Callers use only `SqliteStore` from `sqlite-store.ts`; the other files are its p
 | `memory-items.ts` | The twins' memory (`memory.db`) with privacy enforced in SQL. |
 | `memory-store.ts` | Fact memory, `relevant()` and `looksSecret`. |
 | `ledger.ts` | The task ledger (`tasks.db`). |
+| `feedback.ts` | Reply feedback (`feedback.db`): 👍/👎 + note per reply; `candidates()` lists every 👎 for evals. Secret-looking text is never kept. |

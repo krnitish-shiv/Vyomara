@@ -714,6 +714,26 @@ try {
       document.body.scrollHeight <= document.body.clientHeight`),
     'longer conversations do not create an outer page scrollbar',
   );
+  // Reply feedback: 👎 opens a note; the rating and note land in feedback.db as an eval candidate.
+  await evaluate(`[...document.querySelectorAll('.message-assistant')].at(-1).querySelector('button[aria-label="Bad reply"]').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('.reply-feedback-note input') !== null`)) || undefined, 'the feedback note');
+  await evaluate(`(() => {
+    const input = document.querySelector('.reply-feedback-note input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'placeholder reply, not useful');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  await evaluate(`document.querySelector('.reply-feedback-note button[type="submit"]').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('.reply-feedback-status')?.textContent ?? ''`)).includes('shukriya') || undefined, 'the feedback thanks');
+  const { DatabaseSync: FeedbackDatabase } = await import('node:sqlite');
+  const feedbackDb = new FeedbackDatabase(join(temporaryRoot, 'app-data', 'feedback.db'));
+  const savedFeedback = feedbackDb.prepare("SELECT rating, note, prompt, reply FROM feedback WHERE rating = 'down'").all();
+  feedbackDb.close();
+  assert(
+    savedFeedback.length === 1 && savedFeedback[0].note === 'placeholder reply, not useful' && savedFeedback[0].prompt === 'Tell me one more thing.' && String(savedFeedback[0].reply).includes('Placeholder'),
+    '👎 with a note on a reply is saved with its request as an eval candidate',
+  );
+  assert(await evaluate(`document.activeElement?.getAttribute('aria-label') === 'Bad reply'`), 'sending the note puts focus back on the 👎 button');
+  await evaluate(`document.getElementById('prompt').focus()`);
   const stage = await evaluate(`[...document.querySelectorAll('.twin-stage .twin-card')].map(card => ({ label: card.getAttribute('aria-label'), lit: card.getAttribute('aria-pressed') }))`);
   assert(
     stage.length === 2 && stage[0].label.startsWith('Vyom, AI twin') && stage[0].lit === 'true' && stage[1].lit === 'false',

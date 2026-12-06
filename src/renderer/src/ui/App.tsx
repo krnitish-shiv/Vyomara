@@ -1580,7 +1580,7 @@ export function App() {
                             : ''}
                 </p>
               </div>
-            ) : messages.map(message => (
+            ) : messages.map((message, index) => (
               <ChatMessageView
                 key={message.id}
                 message={message}
@@ -1588,6 +1588,19 @@ export function App() {
                 requestPending={requestPending}
                 onGoAhead={() => void submitPrompt('Go ahead with the plan.')}
                 undo={undoStatus.available && undoStatus.requestId === message.id ? { paths: undoStatus.paths, busy: undoing, onUndo: () => void undoLastChange() } : undefined}
+                onRate={(rating, note) => {
+                  const asked = messages.slice(0, index).reverse().find(item => item.role === 'user')?.content;
+                  return window.vyomara.sendFeedback({
+                    rating,
+                    // Ids of opened conversations restart at 0, so the conversation id keeps them apart.
+                    replyId: `${sessionId ?? 'unsaved'}:${message.id}`,
+                    twin: persona,
+                    reply: message.content,
+                    ...(sessionId ? { sessionId } : {}),
+                    ...(note ? { note } : {}),
+                    ...(asked ? { prompt: asked } : {}),
+                  });
+                }}
               />
             ))}
             {requestPending && (

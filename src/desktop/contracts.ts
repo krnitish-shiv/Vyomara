@@ -309,6 +309,8 @@ export interface VyomaraDesktopApi {
   onSpeechRecognition(listener: (event: DesktopSpeechRecognitionEvent) => void): () => void;
   /** Says a line in the active twin's voice, or in `twin`'s voice (onboarding introduces both). */
   speakText(text: string, twin?: PersonaId): Promise<DesktopSpeechResult>;
+  /** 👍/👎 on a reply, with an optional note; every 👎 becomes an eval candidate. */
+  sendFeedback(feedback: DesktopFeedback): Promise<void>;
   /** Whether the first-run introduction was finished (or skipped). */
   getOnboardingDone(): Promise<boolean>;
   finishOnboarding(): Promise<void>;
@@ -406,6 +408,17 @@ export interface DesktopIdentityView {
 export interface DesktopIdentityPreview {
   readonly preview?: string;
   readonly problem?: string;
+}
+
+export interface DesktopFeedback {
+  readonly rating: 'up' | 'down';
+  readonly replyId: string;
+  readonly sessionId?: string;
+  readonly twin?: PersonaId;
+  readonly note?: string;
+  /** What the owner asked, and the reply rated. */
+  readonly prompt?: string;
+  readonly reply?: string;
 }
 
 export interface DesktopMemory {

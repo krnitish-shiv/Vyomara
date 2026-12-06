@@ -21,6 +21,7 @@
     "eval": "node --disable-warning=ExperimentalWarning --experimental-strip-types evals/agent.ts",
     "setup:hinglish": "node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/setup-hinglish-speech.ts",
     "eval:talk": "node --disable-warning=ExperimentalWarning --experimental-strip-types evals/talk.ts",
+    "eval:candidates": "node --disable-warning=ExperimentalWarning --experimental-strip-types evals/candidates.ts",
     "eval:privacy": "node --disable-warning=ExperimentalWarning --experimental-strip-types evals/suites/privacy/run.ts",
     "eval:honesty": "node --disable-warning=ExperimentalWarning --experimental-strip-types evals/suites/honesty/run.ts",
     "eval:tell-apart": "node --disable-warning=ExperimentalWarning --experimental-strip-types evals/suites/tell-apart/run.ts",

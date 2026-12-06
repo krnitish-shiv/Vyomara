@@ -7,7 +7,7 @@ One folder per screen feature (docs/code-organisation.md §3.3, §5.3). Each hol
 - `activity/`: `ActivityPanel.tsx`, the task activity drawer (plan, tool steps, current task, voice status). Grows into Bahi-khata.
 - `navigation/`: `SideNav.tsx`, the left navigation (twin picker, panels, Mini toggle, New conversation).
 - `composer/`: `Composer.tsx` (message box, dictation, send, pictures, Plan first, Incognito: this conversation writes no memory; the state lives in `App.tsx` and resets on a new or opened conversation) and `attachments.ts`.
-- `chat/`: `ChatMessage.tsx`, one conversation message (reply, pictures, Go ahead, Undo) and the `ChatMessage` type.
+- `chat/`: `ChatMessage.tsx`, one conversation message (reply, pictures, Go ahead, Undo) and the `ChatMessage` type; `ReplyFeedback.tsx` + `chat.css`, 👍/👎 with an optional note under each reply (saved by `main/ipc/feedback.ts` in `storage/feedback.ts`; every 👎 is an eval candidate, `pnpm eval:candidates`).
 - `approvals/`: `ApprovalCards.tsx`, file-change and action approval cards.
 - `panels/`: `ModelsPanel`, `PermissionsPanel` (grants, full control, the Cloud helper switch of ADR-0035), (become the Saltanat page).
 - `twin-stage/`: `TwinStage.tsx`, both twins with the answering one lit, state, AI badge, caption while speaking; `stage-state.ts` (`litTwin`: door feedback, the twin called by name lights before any reply).
