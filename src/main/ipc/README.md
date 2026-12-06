@@ -9,6 +9,7 @@ One file per feature registers its `ipcMain` handlers (`register<Feature>Ipc`). 
 Handlers get a `MainContext` (`../context.ts`) instead of reading globals; safe error text comes from `../errors.ts`.
 - `assistant.ts`: choose the twin, edit characters (uses `services/assistant-state.ts`).
 - `identity.ts`: identity cards for the Pehchaan panel (get, preview, save, reset; uses `services/identity-store.ts`). Save and reset wait while a request runs.
+- `twin-state.ts`: each twin's mood in words with its cause (`mood-get`, never numbers) and the evolving self with its changelog (`self-get`, `self-save`, `self-revert`; uses `app/twin-state.ts`). Save and revert wait while a request runs.
 - `permissions.ts`: list, grant, revoke, full control.
 - `cloud-helper.ts`: the cloud helper switch (get, set; set waits while a request runs and re-primes the model after a flip).
 - `onboarding.ts`: the first-run introduction (done?, finish). `speaking.ts` also takes an optional twin so onboarding can speak in both voices.

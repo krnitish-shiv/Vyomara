@@ -1,0 +1,9 @@
+/* Mood line under the active twin: words and cause only. */
+.mood-line { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 2px 0 4px 10px; color: #8f9bb3; font-size: 9px; line-height: 1.35; }
+.mood-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: linear-gradient(135deg, #278bff, #b84aff); opacity: .8; }
+.mood-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mood-label { color: #c9d1e0; font-weight: 650; }
+.mood-cause { color: #8f9bb3; }
+@media (max-width: 900px) {
+  .side-nav .mood-line { display: none; }
+}

@@ -30,6 +30,7 @@ import { Onboarding } from '../features/onboarding/Onboarding.tsx';
 import type { PaletteCommand } from '../features/palette/palette.ts';
 import { activityOf, litTwin } from '../features/twin-stage/stage-state.ts';
 import { IdentityPanel } from '../features/identity/IdentityPanel.tsx';
+import { MoodLine } from '../features/mood/MoodLine.tsx';
 import { ModelsPanel } from '../features/panels/ModelsPanel.tsx';
 import { PermissionsPanel } from '../features/panels/PermissionsPanel.tsx';
 import { appendVoiceDraft } from '../features/voice/voice-dictation.ts';
@@ -1489,6 +1490,7 @@ export function App() {
           personaPickerRef={personaPicker}
           personaTriggerRef={personaTrigger}
           onChoosePersona={id => void choosePersona(id)}
+          moodSlot={<MoodLine twin={persona} refreshKey={requestPending} />}
           requestPending={requestPending}
           activityOpen={activityOpen}
           onToggleActivity={() => {

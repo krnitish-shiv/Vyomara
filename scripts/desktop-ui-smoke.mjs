@@ -959,6 +959,52 @@ try {
   await waitFor(async () => (await evaluate(`document.querySelector('#identity-panel .identity-preview')?.textContent ?? ''`)).includes('Vyomara, female') || undefined, 'Vyomara’s card');
   assert(true, 'switching to Vyomara shows her card in the preview');
 
+  // Evolving self (spec §3.2): the note, an owner edit logged in the changelog, and Revert.
+  const selfStart = await waitFor(async () => {
+    const state = await evaluate(`(() => {
+      const section = document.querySelector('#identity-panel .identity-self');
+      const text = section?.querySelector('textarea');
+      if (!section || !text || text.value === '') return undefined;
+      return { value: text.value, empty: section.textContent.includes('No changes yet'), aria: section.getAttribute('aria-label') };
+    })()`);
+    return state ?? undefined;
+  }, 'the evolving self section');
+  assert(
+    selfStart.empty && selfStart.aria.includes('Vyomara') && !/[ऀ-ॿ]/u.test(selfStart.value),
+    'Pehchaan shows Vyomara’s evolving self in Roman script with an empty changelog',
+  );
+  await evaluate(`(() => {
+    const text = document.querySelector('#identity-panel .identity-self textarea');
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(text, 'Vyomara ab gardening seekh rahi hai.');
+    text.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  await evaluate(`[...document.querySelectorAll('#identity-panel .identity-self button')].find(button => button.textContent === 'Save self note').click()`);
+  await waitFor(async () => (await evaluate(`[...document.querySelectorAll('#identity-panel .identity-change')].length === 1`)) || undefined, 'the changelog entry');
+  assert(
+    await evaluate(`document.querySelector('#identity-panel .identity-change')?.textContent.includes('You')`),
+    'saving the self note adds a changelog entry by the owner',
+  );
+  await evaluate(`[...document.querySelectorAll('#identity-panel .identity-change button')].find(button => button.textContent === 'Revert').click()`);
+  const reverted = await waitFor(async () => {
+    const state = await evaluate(`(() => {
+      const section = document.querySelector('#identity-panel .identity-self');
+      if (!section || section.querySelectorAll('.identity-change').length !== 2) return undefined;
+      return { value: section.querySelector('textarea').value, marked: section.textContent.includes('Reverted') };
+    })()`);
+    return state ?? undefined;
+  }, 'the revert');
+  assert(reverted.value === selfStart.value && reverted.marked, 'Revert puts the earlier self note back and logs the revert');
+
+  // Mood (spec §5): words and a cause under the twin picker, never numbers.
+  const moodLine = await waitFor(async () => {
+    const text = await evaluate(`document.querySelector('.side-nav .mood-line')?.textContent ?? ''`);
+    return text ? { text, title: await evaluate(`document.querySelector('.side-nav .mood-line').getAttribute('title')`) } : undefined;
+  }, 'the mood line');
+  assert(
+    moodLine.title.startsWith('Mood: ') && !/\d/u.test(moodLine.text) && !/[ऀ-ॿ]/u.test(moodLine.text),
+    'the side navigation shows the twin’s mood in words, without numbers or Devanagari',
+  );
+
   console.log('Desktop UI accessibility smoke checks: PASS');
   checks.forEach((check, index) => console.log(`${index + 1}. PASS ${check}`));
 } finally {

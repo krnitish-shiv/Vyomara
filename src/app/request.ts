@@ -26,6 +26,7 @@ import { openLedger } from './ledger.ts';
 import { cancelMemoryWrites, scheduleMemoryWrite } from './memory-autowrite.ts';
 import { createCloudEngines, createProvider } from './providers.ts';
 import { tryTalker } from './talker.ts';
+import { addMoodEvent, requestMoodEvents, turnTwinState } from './twin-state.ts';
 
 export interface RequestResult {
   readonly response: string;
@@ -126,6 +127,8 @@ export async function runRequest(
     const card = loadIdentity(twin, options.twinDataFolder);
     const turn = session.messages().filter(message => message.role === 'user').length + 1;
     const identityReminder = identityReminderFor(card, turn);
+    // Spec §3.2/§5: the evolving self and the mood line, per-turn context only (the system prompt never changes).
+    const twinState = turnTwinState(config.dataDirectory, twin, { incognito: options.incognito === true });
     // This twin's view of memory; what the owner says now decides secrecy and dates of anything remembered.
     const twinMemory = openTwinMemory(
       config.dataDirectory,
@@ -146,13 +149,13 @@ export async function runRequest(
     // Capture the caller's listener first: `options` is replaced below, and calling
     // `options.onToolActivity` from inside the wrapper would call the wrapper itself.
     const callerListener = options.onToolActivity;
-    const onToolActivity = callerListener || ledger
-      ? (activity: ToolActivity) => {
-        ledger?.tool(activity);
-        callerListener?.(activity);
-      }
-      : undefined;
-    options = { ...options, ...(onToolActivity ? { onToolActivity } : {}) };
+    let toolsSucceeded = 0;
+    const onToolActivity = (activity: ToolActivity): void => {
+      if (activity.status === 'done') toolsSucceeded += 1;
+      ledger?.tool(activity);
+      callerListener?.(activity);
+    };
+    options = { ...options, onToolActivity };
     const tools = createTools(config, taskLogger, memory, options, explore, delegate, twinAsk);
     const provider = createProvider(config);
     const helperOptions = {
@@ -248,6 +251,7 @@ export async function runRequest(
         ...(options.character ? { character: options.character } : {}),
         identity: renderIdentity(card),
         ...(identityReminder ? { identityReminder } : {}),
+        ...(twinState ? { twinSelf: twinState.self, mood: twinState.mood } : {}),
         team: deskRoster(config.cloudHelper !== undefined),
         ...(options.devanagariVoice ? { devanagariVoice: true } : {}),
         ...(options.incognito ? { incognito: true } : {}),
@@ -283,7 +287,12 @@ export async function runRequest(
     } catch (error) {
       requestError = error;
     }
-    ledger?.finish(requestError === undefined ? { kind: 'completed' } : outcomeFor(requestError));
+    const outcome = requestError === undefined ? { kind: 'completed' as const } : outcomeFor(requestError);
+    ledger?.finish(outcome);
+    // Spec §5: what the app saw this turn moves the twin's mood (incognito writes nothing).
+    if (!options.incognito) {
+      addMoodEvent(config.dataDirectory, twin, requestMoodEvents({ failed: outcome.kind === 'failed', canceled: outcome.kind === 'canceled', toolsSucceeded }));
+    }
 
     let historyError: unknown;
     try {

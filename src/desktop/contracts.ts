@@ -361,6 +361,14 @@ export interface VyomaraDesktopApi {
   saveIdentity(id: PersonaId, card: DesktopIdentityCard): Promise<DesktopIdentityView>;
   /** Drop the owner's edits; the default card is used again. */
   resetIdentity(id: PersonaId): Promise<DesktopIdentityView>;
+  /** A twin's mood in words with its cause (spec §5); never numbers. */
+  getMood(id: PersonaId): Promise<DesktopMoodView>;
+  /** A twin's evolving self and its changelog (spec §3.2). */
+  getSelf(id: PersonaId): Promise<DesktopSelfView>;
+  /** The owner rewrites the evolving self; rejects with a reason when the text cannot be used. */
+  saveSelf(id: PersonaId, text: string): Promise<DesktopSelfView>;
+  /** Puts back the text from before one changelog entry; the revert is logged too. */
+  revertSelf(id: PersonaId, changeId: string): Promise<DesktopSelfView>;
   onActivity(listener: (event: DiagnosticEvent) => void): () => void;
 }
 
@@ -419,6 +427,39 @@ export interface DesktopFeedback {
   /** What the owner asked, and the reply rated. */
   readonly prompt?: string;
   readonly reply?: string;
+}
+
+/** A twin's mood for the owner (spec §5, §11 "see the mood and its cause"): words only. */
+export interface DesktopMoodView {
+  readonly twin: PersonaId;
+  /** A few Roman-Hinglish words, e.g. "khush, par thoda thaka hua". */
+  readonly label: string;
+  /** Why, e.g. "abhi ek kaam theek se ho gaya"; absent when nothing recent moved it. */
+  readonly cause?: string;
+  readonly causeAt?: string;
+  /** Recent events, newest first. */
+  readonly recent: readonly { readonly label: string; readonly at: string }[];
+}
+
+/** One evolving-self changelog entry: who changed it, what, and when. */
+export interface DesktopSelfChange {
+  readonly id: string;
+  readonly at: string;
+  readonly by: 'owner' | 'reflection' | 'revert';
+  readonly summary: string;
+  readonly before: string;
+  readonly after: string;
+  readonly reverted: boolean;
+}
+
+export interface DesktopSelfView {
+  readonly twin: PersonaId;
+  readonly text: string;
+  /** True while the shipped default is in use. */
+  readonly isDefault: boolean;
+  readonly maxChars: number;
+  /** Newest first. */
+  readonly changes: readonly DesktopSelfChange[];
 }
 
 export interface DesktopMemory {

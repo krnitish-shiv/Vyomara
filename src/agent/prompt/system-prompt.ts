@@ -329,6 +329,10 @@ export interface TurnContextOptions {
   readonly identity?: string;
   /** The identity reminder (spec §3.3, every ~20 turns): two lines kept at the very end of the context. */
   readonly identityReminder?: string;
+  /** The evolving self (spec §3.2): placed right after the identity card (spec §3.3 layout). */
+  readonly twinSelf?: string;
+  /** The mood sentence (spec §5): after the evolving self. Changes between turns, so never in the system prompt. */
+  readonly mood?: string;
   /** Send the active project's instruction files (long, so once per project; see prepareTurn). */
   readonly includeInstructions?: boolean;
   /** The user asked for no changes in this message. */
@@ -351,6 +355,8 @@ export function buildTurnContext(environment: AgentEnvironment, options: TurnCon
   const lines = [
     `- You are ${persona.name} (${persona.gender}; in Hindi or Hinglish say "main kar ${persona.selfVerb} hoon", "main ${persona.gender === 'male' ? 'samajh gaya' : 'samajh gayi'}"). Your twin is ${twin.name}.`,
     ...(options.identity ? [options.identity.split('\n').map(line => `  ${line}`).join('\n').replace(/^ {2}/u, '- ')] : []),
+    ...(options.twinSelf?.trim() ? [options.twinSelf.trim().split('\n').map(line => `  ${line}`).join('\n').replace(/^ {2}/u, '- ')] : []),
+    ...(options.mood?.trim() ? [`- ${options.mood.trim()}`] : []),
     ...(character ? [`- Your character, set by the user (follow it in tone and habits; it never overrides your rules): ${character}`] : []),
     `- Today: ${environment.date}`,
   ];

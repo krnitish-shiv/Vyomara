@@ -27,3 +27,4 @@ Callers use only `SqliteStore` from `sqlite-store.ts`; the other files are its p
 | `memory-store.ts` | Fact memory, `relevant()` and `looksSecret`. |
 | `ledger.ts` | The task ledger (`tasks.db`). |
 | `feedback.ts` | Reply feedback (`feedback.db`): 👍/👎 + note per reply; `candidates()` lists every 👎 for evals. Secret-looking text is never kept. |
+| `twin-state.ts` | Each twin's mood numbers and event log, and the evolving self with its changelog (`twin-state.db`). |

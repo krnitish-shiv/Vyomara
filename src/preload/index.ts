@@ -271,6 +271,18 @@ const api: VyomaraDesktopApi = {
   resetIdentity(id: PersonaId) {
     return ipcRenderer.invoke('vyomara:identity-reset', id);
   },
+  getMood(id: PersonaId) {
+    return ipcRenderer.invoke('vyomara:mood-get', id);
+  },
+  getSelf(id: PersonaId) {
+    return ipcRenderer.invoke('vyomara:self-get', id);
+  },
+  saveSelf(id: PersonaId, text: string) {
+    return ipcRenderer.invoke('vyomara:self-save', { id, text });
+  },
+  revertSelf(id: PersonaId, changeId: string) {
+    return ipcRenderer.invoke('vyomara:self-revert', { id, changeId });
+  },
   onActivity(listener: (event: DiagnosticEvent) => void) {
     const handler = (_event: Electron.IpcRendererEvent, activity: DiagnosticEvent): void => {
       listener(activity);

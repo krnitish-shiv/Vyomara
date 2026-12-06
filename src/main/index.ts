@@ -45,6 +45,7 @@ import { registerSessionIpc } from './ipc/sessions.ts';
 import { registerMemoryIpc } from './ipc/memory.ts';
 import { registerAssistantIpc } from './ipc/assistant.ts';
 import { registerIdentityIpc } from './ipc/identity.ts';
+import { registerTwinStateIpc } from './ipc/twin-state.ts';
 import { registerPermissionIpc } from './ipc/permissions.ts';
 import { registerCloudHelperIpc } from './ipc/cloud-helper.ts';
 import { registerOnboardingIpc } from './ipc/onboarding.ts';
@@ -419,6 +420,7 @@ registerAssistantIpc(mainContext, assistant, persona => {
   pip.setTitle(personaFor(persona).name);
 });
 registerIdentityIpc(mainContext, new IdentityStore(app.getPath('userData')));
+registerTwinStateIpc(mainContext);
 
 app.whenReady().then(async () => {
   if (!hasSingleInstanceLock) return;

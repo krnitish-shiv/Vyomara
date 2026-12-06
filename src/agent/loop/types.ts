@@ -73,6 +73,10 @@ export interface AgentOptions {
   readonly identity?: string;
   /** Spec §3.3 anti-drift reminder for this turn (rendered by empire/twins), placed near the end of the context. */
   readonly identityReminder?: string;
+  /** The twin's evolving self (spec §3.2), rendered by empire/twins; per-turn context, after the identity card. */
+  readonly twinSelf?: string;
+  /** The twin's one mood sentence (spec §5), rendered by empire/twins; per-turn context only, never the system prompt. */
+  readonly mood?: string;
   /** User-written character for that assistant, woven into the system prompt. */
   readonly character?: string;
   /** The spoken reply is read by a voice that handles Devanagari (the natural voice). */

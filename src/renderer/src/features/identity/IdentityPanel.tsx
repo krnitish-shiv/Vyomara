@@ -2,11 +2,13 @@
  * Pehchaan-patra editor (code-organisation §5.3): the owner edits each twin's
  * identity card (spec §3.1) and sees the text the twin reads every turn.
  * Name, voice and the honesty rails stay fixed; the main process enforces it.
+ * Below the card: the evolving self and its changelog (SelfSection).
  */
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type { PersonaId } from '../../../../core/persona.ts';
 import type { DesktopIdentityCard, DesktopIdentityView } from '../../../../desktop/contracts.ts';
+import { SelfSection } from './SelfSection.tsx';
 import './identity.css';
 
 const MAX_EXAMPLES = 10;
@@ -327,6 +329,7 @@ export function IdentityPanel({
           </form>
         )}
         {error && <p className="history-message history-error" role="alert">{error}</p>}
+        {!pendingTwin && <SelfSection key={twin} twin={twin} name={name} />}
         <p className="planned-note">Cards stay on this Mac. Name, voice and the honesty rules stay fixed; the twins can never change their own card.</p>
       </div>
     </aside>
