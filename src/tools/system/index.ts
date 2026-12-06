@@ -1,5 +1,6 @@
 import { ToolFailure, type Tool, type ToolRegistry } from '../contracts.ts';
 import type { ActionApprovalPort } from '../actions/index.ts';
+import { looksSecret } from '../../storage/memory-store.ts';
 
 /** Something the Mac itself does; the desktop implements it (see MacSystemControl). */
 export type SystemAction =
@@ -10,6 +11,8 @@ export type SystemAction =
   | { readonly kind: 'lock_screen' }
   | { readonly kind: 'sleep' }
   | { readonly kind: 'screenshot' }
+  /** Screen understanding: the text on screen via on-device OCR (the image never leaves the Mac). */
+  | { readonly kind: 'read_screen' }
   | { readonly kind: 'clipboard_get' }
   | { readonly kind: 'clipboard_set'; readonly text: string }
   | { readonly kind: 'notify'; readonly title: string; readonly text: string }
@@ -36,7 +39,7 @@ export interface SystemControlPort {
 /** A key combination the model may press: modifiers plus one key, e.g. "cmd+s", "enter", "shift+tab". */
 export const KEY_COMBINATION = /^(?:(?:cmd|command|ctrl|control|alt|option|shift)\+){0,4}(?:[a-z0-9]|enter|return|tab|space|delete|backspace|escape|esc|left|right|up|down|home|end|pageup|pagedown|f[1-9]|f1[0-2])$/u;
 
-const ACTIONS = ['volume', 'mute', 'unmute', 'dark_mode', 'lock_screen', 'sleep', 'screenshot', 'clipboard_get', 'clipboard_set', 'notify', 'type_text', 'press_key', 'open_settings', 'wifi', 'running_apps'];
+const ACTIONS = ['volume', 'mute', 'unmute', 'dark_mode', 'lock_screen', 'sleep', 'screenshot', 'read_screen', 'clipboard_get', 'clipboard_set', 'notify', 'type_text', 'press_key', 'open_settings', 'wifi', 'running_apps'];
 const KEYS = ['action', 'level', 'state', 'text', 'title', 'key', 'pane'];
 
 interface SystemInput {
@@ -84,6 +87,7 @@ function actionFor(input: SystemInput): SystemAction {
     case 'lock_screen': return { kind: 'lock_screen' };
     case 'sleep': return { kind: 'sleep' };
     case 'screenshot': return { kind: 'screenshot' };
+    case 'read_screen': return { kind: 'read_screen' };
     case 'clipboard_get': return { kind: 'clipboard_get' };
     case 'clipboard_set': return { kind: 'clipboard_set', text };
     case 'notify': return { kind: 'notify', title: (input.title ?? 'Vyomara').trim() || 'Vyomara', text: text.trim() };
@@ -93,6 +97,11 @@ function actionFor(input: SystemInput): SystemAction {
     case 'wifi': return { kind: 'wifi', state: input.state === 'on' ? 'on' : 'off' };
     default: return { kind: 'running_apps' };
   }
+}
+
+/** Lines that look like a password, key or token are replaced (screen text goes to the model). */
+export function hideSecretLines(text: string): string {
+  return text.split('\n').map(line => (looksSecret(line) ? '[hidden: looks like a password or key]' : line)).join('\n');
 }
 
 const preview = (text: string): string => JSON.stringify(text.length > 80 ? `${text.slice(0, 80)}…` : text);
@@ -107,6 +116,7 @@ export function describeSystemAction(action: SystemAction): string {
     case 'lock_screen': return 'Lock the screen';
     case 'sleep': return 'Put the Mac to sleep';
     case 'screenshot': return 'Take a screenshot of the whole screen and save it on the Desktop';
+    case 'read_screen': return 'Read the text on your screen (on this Mac; the picture is deleted at once and only the text goes to the local model)';
     case 'clipboard_get': return 'Read the clipboard (its text goes to the local model)';
     case 'clipboard_set': return `Put this text on the clipboard: ${preview(action.text)}`;
     case 'notify': return `Show a notification “${action.title}”: ${preview(action.text)}`;
@@ -123,11 +133,11 @@ export function registerSystemTool(registry: ToolRegistry, system: SystemControl
   const tool: Tool<SystemInput, Record<string, unknown>> = {
     id: 'mac_control',
     effect: 'launch',
-    description: 'Control this Mac (after approval): volume (level 0–100), mute, unmute, dark_mode (state on/off/toggle), lock_screen, sleep, screenshot (saved on the Desktop; returns the path), clipboard_get, clipboard_set (text), notify (title, text), type_text (types text into the front app, e.g. into VS Code or a form), press_key (key such as "cmd+s", "enter", "cmd+shift+p"), open_settings (pane: wifi, bluetooth, display, sound, privacy, accessibility, automation, keyboard, battery, notifications, appearance, general), wifi (state on/off), running_apps (no approval). Use this instead of run_command or AppleScript for these.',
+    description: 'Control this Mac (after approval): volume (level 0–100), mute, unmute, dark_mode (state on/off/toggle), lock_screen, sleep, screenshot (saved on the Desktop; returns the path), read_screen (the text now on screen, read on this Mac: use it when the owner says "screen pe kya hai", "ye error dekho"), clipboard_get, clipboard_set (text), notify (title, text), type_text (types text into the front app, e.g. into VS Code or a form), press_key (key such as "cmd+s", "enter", "cmd+shift+p"), open_settings (pane: wifi, bluetooth, display, sound, privacy, accessibility, automation, keyboard, battery, notifications, appearance, general), wifi (state on/off), running_apps (no approval). Use this instead of run_command or AppleScript for these.',
     parameters: {
       type: 'object',
       properties: {
-        action: { type: 'string', description: 'volume, mute, unmute, dark_mode, lock_screen, sleep, screenshot, clipboard_get, clipboard_set, notify, type_text, press_key, open_settings, wifi, running_apps.', maxLength: 16 },
+        action: { type: 'string', description: 'volume, mute, unmute, dark_mode, lock_screen, sleep, screenshot, read_screen, clipboard_get, clipboard_set, notify, type_text, press_key, open_settings, wifi, running_apps.', maxLength: 16 },
         level: { type: 'integer', description: 'volume: 0–100.', minimum: 0, maximum: 100 },
         state: { type: 'string', description: 'dark_mode: on, off, toggle; wifi: on, off.', maxLength: 6 },
         text: { type: 'string', description: 'clipboard_set / type_text: the text; notify: the message.', maxLength: 2_000 },
@@ -151,6 +161,8 @@ export function registerSystemTool(registry: ToolRegistry, system: SystemControl
       }
       try {
         const result = await system.perform(action, signal);
+        // Screen text may show a password or key: those lines never reach the model.
+        if (action.kind === 'read_screen' && result.text) return { status: 'done', action: action.kind, ...result, text: hideSecretLines(result.text) };
         return { status: 'done', action: action.kind, ...result };
       } catch (error) {
         if (error instanceof ToolFailure) throw error;

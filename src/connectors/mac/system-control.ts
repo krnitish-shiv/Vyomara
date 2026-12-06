@@ -1,5 +1,6 @@
 import { execFile, spawn } from 'node:child_process';
-import { homedir } from 'node:os';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ToolFailure } from '../../tools/contracts.ts';
 import type { SystemAction, SystemControlPort, SystemResult } from '../../tools/system/index.ts';
@@ -23,6 +24,24 @@ const runProgram: RunProgram = (file, args, signal, stdin) => new Promise((resol
   }
   signal.addEventListener('abort', () => child.kill('SIGTERM'), { once: true });
 });
+
+/** Text in an image with Apple's Vision framework (on-device), one line per text block. */
+const OCR_SCRIPT = `ObjC.import('Vision');
+ObjC.import('Foundation');
+function run(argv) {
+  var handler = $.VNImageRequestHandler.alloc.initWithURLOptions($.NSURL.fileURLWithPath(argv[0]), $.NSDictionary.dictionary);
+  var request = $.VNRecognizeTextRequest.alloc.init;
+  request.recognitionLevel = 0;
+  request.usesLanguageCorrection = true;
+  if (!handler.performRequestsError($.NSArray.arrayWithObject(request), $())) throw new Error('OCR failed');
+  var results = request.results;
+  var lines = [];
+  for (var i = 0; i < results.count; i++) {
+    var candidates = results.objectAtIndex(i).topCandidates(1);
+    if (candidates.count > 0) lines.push(ObjC.unwrap(candidates.objectAtIndex(0).string));
+  }
+  return lines.join('\\n');
+}`;
 
 const KEY_CODES: Readonly<Record<string, number>> = {
   enter: 36, return: 36, tab: 48, space: 49, delete: 51, backspace: 51, escape: 53, esc: 53,
@@ -100,6 +119,19 @@ export class MacSystemControl implements SystemControlPort {
           const path = join(homedir(), 'Desktop', `Vyomara screenshot ${stamp}.png`);
           await this.#run('/usr/sbin/screencapture', ['-x', path], signal);
           return { detail: `Screenshot saved as ${path}.`, path };
+        }
+        case 'read_screen': {
+          // Screen understanding (phase 3): a screenshot to a private temp file, local OCR
+          // (Vision), then the file is deleted at once. Only the text goes on, to the local model.
+          const folder = await mkdtemp(join(tmpdir(), 'vyomara-screen-'));
+          const path = join(folder, 'screen.png');
+          try {
+            await this.#run('/usr/sbin/screencapture', ['-x', '-C', path], signal);
+            const text = (await this.#run('/usr/bin/osascript', ['-l', 'JavaScript', '-e', OCR_SCRIPT, path], signal)).trim();
+            return { detail: text === '' ? 'No readable text on the screen.' : `Screen text (${text.length} characters, read on this Mac).`, text: text.slice(0, 12_000) };
+          } finally {
+            await rm(folder, { recursive: true, force: true });
+          }
         }
         case 'clipboard_get': {
           const text = await this.#run('/usr/bin/pbpaste', [], signal);
