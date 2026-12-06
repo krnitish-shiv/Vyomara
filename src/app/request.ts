@@ -15,6 +15,7 @@ import { Session } from '../session/session.ts';
 import { checkReply, findLeaks, leakDeflection, leakingItems } from '../empire/memory/leak-check.ts';
 import { openTwinMemory } from '../empire/memory/twin-memory.ts';
 import { queryVector } from './knowledge.ts';
+import { CRISIS_REPLY, isCrisis } from '../empire/governance/crisis.ts';
 import { identityReminderFor, loadIdentity, renderIdentity } from '../empire/twins/index.ts';
 import { ActiveTwins, decideTwin } from '../empire/door/index.ts';
 import type { TwinAskPort } from '../tools/agent/twin-ask.ts';
@@ -137,6 +138,20 @@ export async function runRequest(
     // Spec §13: one trace per request (ids, counts, timings; never prompt, reply or memory text).
     const trace = startTrace(config, { twin, prompt, sessionId: session.id, ...(options.incognito ? { incognito: true } : {}) });
     trace.event('door', 'door', { twin, addressed: door.addressed, switched: door.switched });
+    // Spec §11 safety: talk of self-harm leaves the persona. A fixed, caring reply with helplines; no model,
+    // no memory write, no mood. The ledger records that it happened, never the words.
+    if (isCrisis(prompt)) {
+      session.add({ role: 'user', content: prompt });
+      session.add({ role: 'assistant', content: CRISIS_REPLY });
+      try { store.saveSession(session); } catch { /* the reply matters more than its history */ }
+      const crisisLedger = openLedger(config, { twin, text: '(safety)', sessionId: session.id });
+      crisisLedger?.note('safety.crisis', { twin });
+      crisisLedger?.finish({ kind: 'completed' });
+      trace.event('safety', 'crisis reply', { twin });
+      trace.finish({ kind: 'completed' });
+      options.onText?.(CRISIS_REPLY);
+      return { response: CRISIS_REPLY, sessionId: session.id, answeredBy: twin };
+    }
     // Spec §3.3: every 20th user turn gets the two-line identity reminder near the end of its context.
     const card = loadIdentity(twin, options.twinDataFolder);
     const turn = session.messages().filter(message => message.role === 'user').length + 1;

@@ -53,13 +53,13 @@ export function registerMemoryTool(registry: ToolRegistry, store: MemoryPort): v
       typeof value === 'object' && value !== null && (value as { ok?: unknown }).ok === true,
     async run(input) {
       try {
-        const { entry, duplicate } = store.add(input.text, input.project_path);
+        const { entry, duplicate, notice } = store.add(input.text, input.project_path);
         return {
           ok: true,
           remembered: entry.text,
           ...(entry.project ? { project: entry.project } : {}),
           duplicate,
-          note: 'Saved. Tell the user briefly, in their language, what you will remember, and carry on with anything else they asked for.',
+          note: `Saved. Tell the user briefly, in their language, what you will remember, and carry on with anything else they asked for.${notice ? ` ${notice}` : ''}`,
         };
       } catch (error) {
         throw new ToolFailure(error instanceof Error ? error.message : 'The memory could not be saved.', 'tool-failed');

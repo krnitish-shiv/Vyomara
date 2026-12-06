@@ -58,7 +58,8 @@ export function looksSecret(text: string): boolean {
 /** What the agent and the remember tool need from a memory (MemoryStore, or the twins' TwinMemory). */
 export interface MemoryPort {
   relevant(project: string | undefined, maxChars?: number, query?: string): MemoryEntry[];
-  add(text: string, project?: string): { readonly entry: MemoryEntry; readonly duplicate: boolean };
+  /** `notice`: something the twin must tell the owner about this save (e.g. spec §11 "secrets have limits"). */
+  add(text: string, project?: string): { readonly entry: MemoryEntry; readonly duplicate: boolean; readonly notice?: string };
   list(): MemoryEntry[];
   remove(id: string): boolean;
 }

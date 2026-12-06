@@ -8,6 +8,7 @@ Kanoon: code-owned rules around every step (spec §10). One file per concern; no
 | `fallback.ts` | Fallback tiers (spec §10.4): `withRetry` (tier 1, one jittered retry of an unreachable LLM call that streamed nothing), `withEngineFallback` (tier 2, Deep work → the normal worker when the deep model is down or missing; ledger `fallback.engine`), `fallbackOutcome` (tier 3: a dead Ollama pauses the task, state `input_required`, so it is offered for "continue"). |
 | `escalation.ts` | Rule-based escalation (spec §9.4): `escalationFor` (verifier failed twice, stall after a replan, task type architecture/large_refactor) → suggest Deep work, or ask the owner when already in Deep work. Never switches by itself: `escalationLine` goes under the reply and the ledger gets `escalation.suggested`. |
 | `privacy.ts` | The cloud privacy wall (ADR-0035): `prepareForCloud`. |
+| `crisis.ts` | Safety first (spec §11): `isCrisis` (first-person suicidal or self-harm talk in English, Roman Hinglish and Devanagari; figures of speech never match) → `app/request.ts` answers with the fixed `CRISIS_REPLY` (Tele-MANAS 14416, 112; outside the persona; no model call, no memory, no mood; ledger `safety.crisis` with the words withheld). `SECRET_LIMIT_NOTE`: the first kept secret ever tells the twin to say once that a secret never overrides safety (`TwinMemory.add` returns it as `notice`, the remember tool passes it on). |
 | `safety/` | Full control and approvals (ADR-0032), still in `src/desktop/` until Step R moves them. |
 | `quality.ts` | Placeholder (padaav 3). |
 

@@ -11,6 +11,10 @@ import { MemoryItemStore, type MemoryItem, type TwinId } from '../../storage/mem
 import { resolveDate } from './dates.ts';
 import { retrieve, RETRIEVAL_BUDGET_CHARS } from './retrieve.ts';
 import { secretFrom } from './secrets.ts';
+import { SECRET_LIMIT_NOTE } from '../governance/crisis.ts';
+
+/** Meta flag: the owner has been told once that a secret never overrides safety (spec §11). */
+const SECRET_LIMIT_TOLD = 'secret-limit-told';
 
 const LEGACY_IMPORTED = 'legacy-memories-imported';
 
@@ -86,7 +90,7 @@ export class TwinMemory implements MemoryPort {
     }).map(entry => toEntry(entry.item));
   }
 
-  add(text: string, project?: string): { readonly entry: MemoryEntry; readonly duplicate: boolean } {
+  add(text: string, project?: string): { readonly entry: MemoryEntry; readonly duplicate: boolean; readonly notice?: string } {
     if (this.readOnly) throw new Error(INCOGNITO_REFUSAL);
     const clean = text.replace(/\s+/gu, ' ').trim();
     if (clean === '') throw new Error('Nothing to remember.');
@@ -112,6 +116,11 @@ export class TwinMemory implements MemoryPort {
       ...(root === undefined ? {} : { project: root }),
       ...(validFrom ? { validFrom } : {}),
     });
+    // Spec §11: the first kept secret ever comes with one honest line about its limit.
+    if (keptFrom.length > 0 && !this.#store.getMeta(SECRET_LIMIT_TOLD)) {
+      this.#store.setMeta(SECRET_LIMIT_TOLD, new Date().toISOString());
+      return { entry: toEntry(item), duplicate: false, notice: SECRET_LIMIT_NOTE };
+    }
     return { entry: toEntry(item), duplicate: false };
   }
 
