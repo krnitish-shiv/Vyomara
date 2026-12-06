@@ -13,7 +13,8 @@ export function printStorageUsage(): void {
     '  pnpm dev -- --sessions list|show <session-id>|delete <session-id> [--confirm]',
     '  pnpm dev -- --memory list|show <memory-id>|save "content" --confirm|delete <memory-id> --confirm',
     '  pnpm dev -- --tasks [all]       (unfinished tasks, or the last 50)',
-    '  pnpm dev -- --trace <task-id>   (one task and its steps)',
+    '  pnpm dev -- --traces            (recent request traces)',
+    '  pnpm dev -- --trace <task-id>   (one request: span tree with timings, then its ledger steps)',
   ].join('\n'));
 }
 

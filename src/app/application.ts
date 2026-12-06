@@ -5,3 +5,4 @@ export { readModelSettings, type SavedModelSettings, saveModelSettings, saveSele
 export { createProvider, createTalkerProvider } from './providers.ts';
 export { primeModel, type RequestOptions, type RequestResult, runRequest } from './request.ts';
 export { deleteDesktopSession, exportDesktopSession, readDesktopSession, readDesktopSessions } from './sessions.ts';
+export { noteTraceLater, readTrace, recentTraces, startTrace } from './tracing.ts';

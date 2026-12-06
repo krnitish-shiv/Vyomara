@@ -6,6 +6,7 @@
 import type { RefObject } from 'react';
 import type { DesktopPlan, DesktopSpeechSetupStatus, DesktopToolActivity } from '../../../../desktop/contracts.ts';
 import { activityIcon } from './activity.ts';
+import { TraceViewer } from '../trace/TraceViewer.tsx';
 
 export function ActivityPanel(props: {
   readonly headingRef: RefObject<HTMLHeadingElement | null>;
@@ -92,6 +93,7 @@ export function ActivityPanel(props: {
           <p className="tool-execution-detail">{props.taskDetail}</p>
           {props.requestPending && <button className="activity-cancel" type="button" onClick={props.onCancel}>Stop task</button>}
         </section>
+        <TraceViewer running={props.running} />
         <div className="privacy-card">
           <span className="privacy-icon" aria-hidden="true">⌂</span>
           <div>

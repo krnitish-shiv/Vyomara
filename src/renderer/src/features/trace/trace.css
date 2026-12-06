@@ -1,0 +1,25 @@
+/* Trace viewer in the activity drawer (spec §13). */
+.trace-card { display: grid; gap: 8px; padding: 11px; border: 1px solid rgba(65, 91, 156, .27); border-radius: 10px; background: rgba(7, 17, 41, .68); }
+.trace-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.trace-heading h3 { margin: 0; color: #d1dcf8; font-size: 10px; letter-spacing: .04em; }
+.trace-refresh { padding: 3px 8px; border: 1px solid rgba(76, 105, 171, .35); border-radius: 7px; background: rgba(14, 26, 54, .7); color: #aebfe4; font: inherit; font-size: 9px; cursor: pointer; }
+.trace-refresh:hover, .trace-refresh:focus-visible { color: #fff; }
+.trace-empty, .trace-error { margin: 0; color: #7284a9; font-size: 9px; }
+.trace-error { color: #ff9daa; }
+.trace-list, .trace-spans { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.trace-list { max-height: 40vh; overflow-y: auto; }
+.trace-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; width: 100%; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; background: rgba(6, 15, 36, .55); color: #a4b3d0; font: inherit; font-size: 9px; text-align: left; cursor: pointer; }
+.trace-row:hover, .trace-row:focus-visible, .trace-row-open { border-color: rgba(76, 105, 171, .45); color: #d1dcf8; }
+.trace-row small { grid-column: 1 / -1; overflow: hidden; color: #7284a9; text-overflow: ellipsis; white-space: nowrap; }
+.trace-outcome { color: var(--green, #6fd39a); }
+.trace-outcome-failed { color: #ff9daa; }
+.trace-outcome-canceled { color: #e6c27a; }
+.trace-spans { margin: 4px 0 6px; }
+.trace-span { display: grid; grid-template-columns: 10px auto 1fr auto; gap: 6px; align-items: baseline; color: #a4b3d0; font-size: 9px; }
+.trace-span-icon { color: var(--green, #6fd39a); }
+.trace-span-error .trace-span-icon { color: #ff9daa; }
+.trace-span-canceled .trace-span-icon { color: #e6c27a; }
+.trace-span-kind { color: #7b86a3; text-transform: uppercase; font-size: 8px; letter-spacing: .04em; }
+.trace-span-name { min-width: 0; overflow-wrap: anywhere; }
+.trace-span-name small { display: block; color: #7284a9; }
+.trace-span-time { color: #7b86a3; font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -4,7 +4,8 @@ One folder per screen feature (docs/code-organisation.md §3.3, §5.3). Each hol
 
 - `ledger/`: `UnfinishedTasks.tsx`, the "continue unfinished work" banner (padaav 0). Grows into the Bahi-khata drawer.
 - `history/`: `HistoryPanel.tsx` (saved conversations: groups, search, two-click delete) and `sessions.ts` (pure helpers).
-- `activity/`: `ActivityPanel.tsx`, the task activity drawer (plan, tool steps, current task, voice status). Grows into Bahi-khata.
+- `activity/`: `ActivityPanel.tsx`, the task activity drawer (plan, tool steps, current task, traces, voice status). Grows into Bahi-khata.
+- `trace/`: `TraceViewer.tsx` + `trace.css`, the trace viewer inside the activity drawer (spec §13): recent requests and the chosen one's span tree with timings; `trace-view.ts` holds the pure helpers.
 - `navigation/`: `SideNav.tsx`, the left navigation (twin picker, panels, Mini toggle, New conversation).
 - `composer/`: `Composer.tsx` (message box, dictation, send, pictures, Plan first, Incognito: this conversation writes no memory; the state lives in `App.tsx` and resets on a new or opened conversation) and `attachments.ts`.
 - `chat/`: `ChatMessage.tsx`, one conversation message (reply, pictures, Go ahead, Undo) and the `ChatMessage` type; `ReplyFeedback.tsx` + `chat.css`, 👍/👎 with an optional note under each reply (saved by `main/ipc/feedback.ts` in `storage/feedback.ts`; every 👎 is an eval candidate, `pnpm eval:candidates`).

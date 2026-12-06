@@ -38,6 +38,7 @@ export class TaskLedger {
   #toolCalls = 0;
   #finished = false;
   #broken = false;
+  #observer: ((kind: string, payload: Readonly<Record<string, unknown>>) => void) | undefined;
 
   private constructor(store: LedgerStore, taskId: string, now: () => Date) {
     this.#store = store;
@@ -80,8 +81,14 @@ export class TaskLedger {
     });
   }
 
+  /** Also hands every note to `observer` (the request's trace, spec §13); an observer error is ignored. */
+  observe(observer: (kind: string, payload: Readonly<Record<string, unknown>>) => void): void {
+    this.#observer = observer;
+  }
+
   /** Records a free-form step event (plan updates, hand-offs, mode switches). */
   note(kind: string, payload: Readonly<Record<string, unknown>> = {}): void {
+    try { this.#observer?.(kind, payload); } catch { /* the trace is a record, not a gate */ }
     this.#write(() => {
       this.#store.addEvent({ taskId: this.taskId, stepId: '-', at: this.#now().toISOString(), kind, payload });
     });

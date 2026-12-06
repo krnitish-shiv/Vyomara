@@ -2,11 +2,23 @@
 import { isSmallTalk } from '../agent/index.ts';
 import type { AppConfig } from '../config/config.ts';
 import { breakerFor, withBreaker } from '../engines/breaker.ts';
+import type { ModelProvider } from '../engines/llm/index.ts';
 import { routesToTalker, runTalker } from '../engines/talker.ts';
 import { VettedStream, type TextVetter } from '../core/text/vetted-stream.ts';
 import { Session } from '../session/session.ts';
 import { createTalkerProvider } from './providers.ts';
 import type { RequestOptions } from './request.ts';
+
+/** True when `tryTalker` will ask the talker first (ADR-0034); the trace records it as the route decision. */
+export function talkerEligible(prompt: string, config: AppConfig, options: Pick<RequestOptions, 'images' | 'planOnly'>): boolean {
+  if (config.provider !== 'ollama' || config.talkerModel === undefined) return false;
+  return routesToTalker({
+    prompt,
+    smallTalk: isSmallTalk(prompt),
+    hasImages: (options.images?.length ?? 0) > 0,
+    planOnly: options.planOnly === true,
+  });
+}
 
 /**
  * ADR-0034: confident chit-chat goes to the small talker first. Undefined
@@ -22,16 +34,11 @@ export async function tryTalker(
   session: Session,
   options: RequestOptions,
   vetText?: TextVetter,
+  /** Wraps the talker engine (the request's trace times its call, spec §13). */
+  wrap: (talker: ModelProvider) => ModelProvider = talker => talker,
 ): Promise<string | undefined> {
-  if (config.provider !== 'ollama' || config.talkerModel === undefined) return undefined;
-  const route = {
-    prompt,
-    smallTalk: isSmallTalk(prompt),
-    hasImages: (options.images?.length ?? 0) > 0,
-    planOnly: options.planOnly === true,
-  };
-  if (!routesToTalker(route)) return undefined;
-  const talker = withBreaker(createTalkerProvider(config, config.talkerModel), breakerFor(`ollama-talker:${config.ollamaBaseUrl}`));
+  if (!talkerEligible(prompt, config, options) || config.talkerModel === undefined) return undefined;
+  const talker = wrap(withBreaker(createTalkerProvider(config, config.talkerModel), breakerFor(`ollama-talker:${config.ollamaBaseUrl}`)));
   const callerOnText = options.onText;
   const vetted = vetText && callerOnText ? new VettedStream(callerOnText, vetText) : undefined;
   let text: string | undefined;

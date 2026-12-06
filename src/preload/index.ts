@@ -132,6 +132,12 @@ const api: VyomaraDesktopApi = {
   dismissTask(taskId: string) {
     return ipcRenderer.invoke('vyomara:task-dismiss', taskId);
   },
+  listTraces() {
+    return ipcRenderer.invoke('vyomara:traces-list');
+  },
+  getTrace(id: string) {
+    return ipcRenderer.invoke('vyomara:trace-get', id);
+  },
   loadSession(sessionId: string) {
     return ipcRenderer.invoke('vyomara:session-load', sessionId);
   },

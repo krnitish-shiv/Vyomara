@@ -25,8 +25,10 @@ import { createTools } from './create-tools.ts';
 import { openLedger } from './ledger.ts';
 import { cancelMemoryWrites, scheduleMemoryWrite } from './memory-autowrite.ts';
 import { createCloudEngines, createProvider } from './providers.ts';
-import { tryTalker } from './talker.ts';
+import { talkerEligible, tryTalker } from './talker.ts';
 import { addMoodEvent, requestMoodEvents, turnTwinState } from './twin-state.ts';
+import { startTrace } from './tracing.ts';
+import { traceMemory, traceProvider } from '../empire/tracing/index.ts';
 
 export interface RequestResult {
   readonly response: string;
@@ -123,6 +125,9 @@ export async function runRequest(
       options = { ...rest, persona: door.twin, ...(character === undefined ? {} : { character }) };
     }
     const twin = door.twin;
+    // Spec §13: one trace per request (ids, counts, timings; never prompt, reply or memory text).
+    const trace = startTrace(config, { twin, prompt, sessionId: session.id, ...(options.incognito ? { incognito: true } : {}) });
+    trace.event('door', 'door', { twin, addressed: door.addressed, switched: door.switched });
     // Spec §3.3: every 20th user turn gets the two-line identity reminder near the end of its context.
     const card = loadIdentity(twin, options.twinDataFolder);
     const turn = session.messages().filter(message => message.role === 'user').length + 1;
@@ -137,7 +142,7 @@ export async function runRequest(
       { readOnly: options.incognito === true },
     );
     closeMemory = twinMemory.close;
-    const memory = twinMemory.memory;
+    const memory = traceMemory(twinMemory.memory, trace);
     const twinAsk: TwinAskPort = {};
     const explore: ExplorePort = {};
     const delegate: DelegatePort = {};
@@ -146,6 +151,10 @@ export async function runRequest(
       text: prompt,
       sessionId: session.id,
     });
+    if (ledger) {
+      trace.setTask(ledger.taskId);
+      ledger.observe((kind, payload) => trace.note(kind, payload));
+    }
     // Capture the caller's listener first: `options` is replaced below, and calling
     // `options.onToolActivity` from inside the wrapper would call the wrapper itself.
     const callerListener = options.onToolActivity;
@@ -153,11 +162,13 @@ export async function runRequest(
     const onToolActivity = (activity: ToolActivity): void => {
       if (activity.status === 'done') toolsSucceeded += 1;
       ledger?.tool(activity);
+      trace.tool(activity);
       callerListener?.(activity);
     };
     options = { ...options, onToolActivity };
     const tools = createTools(config, taskLogger, memory, options, explore, delegate, twinAsk);
-    const provider = createProvider(config);
+    const workerEngine = createProvider(config);
+    const provider = traceProvider(workerEngine, trace, { role: 'worker', model: config.ollamaModel });
     const helperOptions = {
       provider,
       tools,
@@ -204,9 +215,17 @@ export async function runRequest(
       });
       return report;
     };
+    // Spec §13: desks, explorer runs and quiet twin asks are spans; their model calls and tools nest inside.
+    const runDelegate = delegate.run;
+    delegate.run = (deskId, task, runSignal) => trace.within('desk', `desk ${deskId}`, { desk: deskId }, () => runDelegate(deskId, task, runSignal));
+    const runExplore = explore.run;
+    explore.run = (task, runSignal) => trace.within('subagent', 'explore', {}, () => runExplore(task, runSignal));
+    const runAsk = twinAsk.ask;
+    twinAsk.ask = (question, askSignal) => trace.within('twin', 'twin.ask', {}, () => runAsk(question, askSignal));
 
     // Spec §4.2 check before speak, for the twin who answers (`twin`, after the door). Loaded once; nothing forbidden (the common case) means no vetting, no buffering.
     const forbidden = twinMemory.store.forbiddenFor(twin);
+    trace.event('privacy', 'leak.vet', { forbidden: forbidden.length, vetting: forbidden.length > 0 });
     const refusedItems = new Set<string>();
     let refusals = 0;
     const vetText = forbidden.length === 0 ? undefined : (draft: string): boolean => {
@@ -226,13 +245,17 @@ export async function runRequest(
     const historyStart = session.messages().length;
     let response: string | undefined;
     let requestError: unknown;
+    const talkerTried = talkerEligible(prompt, config, options);
     try {
-      response = await tryTalker(prompt, signal, config, session, { ...options, ...(onText ? { onText } : {}) }, vetText);
+      response = await tryTalker(prompt, signal, config, session, { ...options, ...(onText ? { onText } : {}) }, vetText,
+        talker => traceProvider(talker, trace, { role: 'talker', model: config.talkerModel ?? 'talker' }));
       talkerRefusals = refusals;
       if (response !== undefined) ledger?.note('route.talker', { model: config.talkerModel });
     } catch (error) {
       requestError = error;
     }
+    trace.setRoute(response === undefined ? 'worker' : 'talker');
+    trace.event('route', 'route', { path: response === undefined ? 'worker' : 'talker', talkerTried });
     if (response === undefined && requestError === undefined) try {
       response = await runAgent(prompt, signal, {
         provider,
@@ -263,6 +286,7 @@ export async function runRequest(
     // Spec §4.2 backstop, on the finished reply: a leak only the whole reply shows, or a secret added mid-request.
     if (response !== undefined && requestError === undefined) try {
       const check = await checkReply(twinMemory.store, twin, response);
+      trace.event('privacy', 'leak.check', { leaked: check.leaked, refusals }, check.leaked ? 'error' : 'ok');
       // The worker's draft and its one regeneration were both refused: the agent ended with the deflection.
       const deflected = refusals - talkerRefusals >= 2;
       if (check.leaked) {
@@ -293,6 +317,7 @@ export async function runRequest(
     if (!options.incognito) {
       addMoodEvent(config.dataDirectory, twin, requestMoodEvents({ failed: outcome.kind === 'failed', canceled: outcome.kind === 'canceled', toolsSucceeded }));
     }
+    trace.finish(outcome);
 
     let historyError: unknown;
     try {
@@ -317,8 +342,9 @@ export async function runRequest(
       utterance: prompt,
       reply: response,
       ...(ledger ? { taskId: ledger.taskId } : {}),
+      traceId: trace.id,
       ...(options.incognito ? { incognito: true } : {}),
-    }, provider);
+    }, workerEngine);
     return {
       response,
       sessionId: session.id,

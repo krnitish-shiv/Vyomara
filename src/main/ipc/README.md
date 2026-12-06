@@ -3,6 +3,7 @@
 One file per feature registers its `ipcMain` handlers (`register<Feature>Ipc`). `main/index.ts` only calls them. Step R6 moves the remaining handlers here.
 
 - `tasks.ts`: unfinished tasks from the ledger (list, dismiss).
+- `traces.ts`: the trace viewer (spec §13): recent request traces and one span tree (`vyomara:traces-list`, `vyomara:trace-get`; main window only).
 - `sessions.ts`: saved conversations (list, open, export, delete).
 - `memory.ts`: saved memories of both twins (list, forget one, forget everything learned since local midnight, export every item to a new JSON file via a save dialog; never overwrites).
 

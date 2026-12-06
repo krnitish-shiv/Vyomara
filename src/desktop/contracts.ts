@@ -162,6 +162,41 @@ export interface DesktopUnfinishedTask {
   readonly sessionId?: string;
 }
 
+/** One request's trace in the list (spec §13): ids, timings and a safe preview, never the prompt. */
+export interface DesktopTraceSummary {
+  readonly id: string;
+  readonly taskId?: string;
+  readonly twin: string;
+  readonly startedAt: string;
+  readonly durationMs: number;
+  /** completed | failed:<code> | canceled */
+  readonly outcome: string;
+  /** talker | worker */
+  readonly route: string;
+  readonly preview: string;
+  readonly spanCount: number;
+}
+
+/** One span of a trace: door, route, model, tool, desk, privacy, memory… */
+export interface DesktopTraceSpan {
+  readonly id: string;
+  readonly parentId?: string;
+  readonly kind: string;
+  readonly name: string;
+  /** Milliseconds after the request started. */
+  readonly startMs: number;
+  readonly durationMs: number;
+  readonly status: 'ok' | 'error' | 'canceled';
+  readonly attrs: Readonly<Record<string, string | number | boolean>>;
+}
+
+export interface DesktopTrace {
+  readonly summary: DesktopTraceSummary;
+  readonly spans: readonly DesktopTraceSpan[];
+  /** Spans not kept because of the per-trace cap. */
+  readonly dropped: number;
+}
+
 export interface DesktopSessionSummary {
   readonly id: string;
   readonly createdAt: string;
@@ -294,6 +329,10 @@ export interface VyomaraDesktopApi {
   listUnfinishedTasks(): Promise<readonly DesktopUnfinishedTask[]>;
   /** Closes an unfinished task (continued or dismissed) so it is not offered again. */
   dismissTask(taskId: string): Promise<void>;
+  /** Recent request traces, newest first (main window only). */
+  listTraces(): Promise<readonly DesktopTraceSummary[]>;
+  /** One trace with its spans, by trace id or ledger task id; undefined when pruned. */
+  getTrace(id: string): Promise<DesktopTrace | undefined>;
   loadSession(sessionId: string): Promise<DesktopSessionHistory>;
   exportSession(sessionId: string): Promise<DesktopSessionExportResult>;
   deleteSession(sessionId: string, confirmation: string): Promise<boolean>;

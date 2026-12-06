@@ -9,6 +9,7 @@ import { LedgerStore } from '../empire/ledger/index.ts';
 import { MemoryItemStore, modelJudge, writeTurnMemory, type TwinId } from '../empire/memory/index.ts';
 import type { ModelProvider } from '../engines/llm/index.ts';
 import { createProvider } from './providers.ts';
+import { noteTraceLater } from './tracing.ts';
 
 /** The worker gets this long to extract and reconcile one turn. */
 export const MEMORY_WRITE_TIMEOUT_MS = 30_000;
@@ -19,6 +20,8 @@ export interface MemoryWriteRequest {
   readonly reply: string;
   /** The request's ledger task, for the `memory.written` note. */
   readonly taskId?: string;
+  /** The request's trace (spec §13), for the same note as a late span. */
+  readonly traceId?: string;
   readonly incognito?: boolean;
 }
 
@@ -59,9 +62,12 @@ async function runWrite(config: AppConfig, request: MemoryWriteRequest, provider
       signal,
       ...(config.memoryAutoWrite === 'judge' ? { judge: modelJudge(provider) } : {}),
     });
-    noteLater(config, request.taskId, 'memory.written', { added: result.added, updated: result.updated, skipped: result.skipped });
+    const written = { added: result.added, updated: result.updated, skipped: result.skipped };
+    noteLater(config, request.taskId, 'memory.written', written);
+    noteTraceLater(config, request.traceId, 'memory.written', written);
   } catch (error) {
     noteLater(config, request.taskId, 'memory.write_failed', { code: errorCode(error) });
+    noteTraceLater(config, request.traceId, 'memory.write_failed', { code: errorCode(error) });
   } finally {
     try { store?.close(); } catch { /* already closed */ }
   }

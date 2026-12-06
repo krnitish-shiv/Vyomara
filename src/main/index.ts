@@ -41,6 +41,7 @@ import { FullControlApproval } from '../desktop/full-control.ts';
 import { isSmallTalk } from '../agent/index.ts';
 import { deskHelper } from '../empire/desks/index.ts';
 import { registerTaskIpc } from './ipc/tasks.ts';
+import { registerTraceIpc } from './ipc/traces.ts';
 import { registerSessionIpc } from './ipc/sessions.ts';
 import { registerMemoryIpc } from './ipc/memory.ts';
 import { registerAssistantIpc } from './ipc/assistant.ts';
@@ -398,6 +399,7 @@ const mainContext: MainContext = {
   mainWindow: () => mainWindow,
 };
 registerTaskIpc(mainContext);
+registerTraceIpc(mainContext);
 registerSessionIpc(mainContext);
 registerMemoryIpc(mainContext);
 registerPermissionIpc(mainContext, permissions);

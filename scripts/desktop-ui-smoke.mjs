@@ -820,6 +820,34 @@ try {
     'reduced-motion preference disables animation and smooth scrolling',
   );
 
+  // Spec §13: the chats above were traced; the activity drawer lists them and opens one span tree.
+  const traceCount = await waitFor(async () => {
+    const count = await evaluate(`(() => {
+      const card = document.querySelector('aside[aria-label="Task activity"] section[aria-label="Traces"]');
+      if (!card) return 0;
+      card.querySelector('.trace-refresh').click();
+      return card.querySelectorAll('.trace-row').length;
+    })()`);
+    return count > 0 ? count : undefined;
+  }, 'the trace list');
+  await evaluate(`document.querySelector('section[aria-label="Traces"] .trace-row').click()`);
+  const spanKinds = await waitFor(async () => {
+    const kinds = await evaluate(`(() => {
+      const list = document.querySelector('section[aria-label="Traces"] .trace-spans');
+      return list ? [...list.querySelectorAll('.trace-span-kind')].map(item => item.textContent) : [];
+    })()`);
+    return kinds.length > 0 ? kinds : undefined;
+  }, 'a trace span tree');
+  assert(
+    traceCount > 0 && spanKinds.includes('door') && spanKinds.includes('route') && spanKinds.includes('model'),
+    'the activity drawer lists recent request traces and opens a span tree with door, route and model spans',
+  );
+  assert(
+    await evaluate(`window.vyomara.getTrace('not-a-trace-id').then(() => false, () => true)`),
+    'the trace IPC refuses a malformed trace id',
+  );
+  await evaluate(`document.querySelector('section[aria-label="Traces"] .trace-row').click()`);
+
   const unfinished = await waitFor(async () => {
     const text = await evaluate(`document.querySelector('.unfinished-task')?.textContent ?? ''`);
     return text.includes('Fix the failing cart test') ? text : undefined;
