@@ -1,5 +1,6 @@
 /**
  * The background jobs the scheduler runs (spec §4.5, §12, §14 phase 2):
+ * - `knowledge-index` (every 15 min, idle): embeds new memory items when `VYOM_EMBEDDINGS=on`.
  * - `nightly-life` (03:30, idle, on power): per twin, reflection, the diary
  *   entry and today's invented events (fiction, capped at 2);
  * - `reflection-threshold` (every 30 min, idle): reflect early when a twin has
@@ -23,6 +24,7 @@ import { dailyFiction, runDriftProbes, writeDriftReport } from '../empire/twins/
 import type { ModelProvider } from '../engines/llm/index.ts';
 import { createProvider } from './providers.ts';
 import { addMoodEvent } from './twin-state.ts';
+import { indexMemories } from './knowledge.ts';
 
 const TWINS: readonly TwinId[] = ['vyom', 'vyomara'];
 /** Ten quiet minutes before a nightly job may start. */
@@ -133,6 +135,18 @@ export function backgroundJobs(options: BackgroundJobOptions): readonly Schedule
           writeDriftReport(config.dataDirectory, report);
           return 'done';
         });
+      },
+    },
+    {
+      // Knowledge index (spec §4.3): embed new memory items, one batch at a time, when the owner is away.
+      id: 'knowledge-index',
+      schedule: { kind: 'every', minutes: 15 },
+      idleSeconds: 60,
+      timeoutMs: 5 * 60_000,
+      run: async (signal): Promise<JobResult> => {
+        const config = configured();
+        if (!config.embeddings) return 'skipped';
+        return (await indexMemories(config, signal)) > 0 ? 'done' : 'skipped';
       },
     },
   ];

@@ -7,7 +7,8 @@ The models Vyomara runs on.
 - `tts/`: text-to-speech (macOS `say`, natural voices: Maya, Kokoro).
 
 May import layers 0–1. `llm` still imports the `ModelToolDefinition` type from `tools` (allow-listed until that type moves to `core`).
-- `breaker.ts`: circuit breakers per engine (`withBreaker`, `breakerFor`).
+- `breaker.ts`: circuit breakers per engine (`withBreaker`, `breakerFor`, `breakerStates` for the Saltanat page).
+- `embed.ts`: the embedder (spec §9.1): `OllamaEmbedder` (`/api/embed`, `keep_alive` 2m, cut to 512 dimensions and L2-normalised), `normalize`, `cosine`. Model `config.embedModel` (default `qwen3-embedding:0.6b`).
 - `talker.ts`: the fast talker (ADR-0034).
 - `modes.ts`: work modes (spec §9.2): `normal` (Voice + work, today's worker and context, plus the talker) and `deep` (Deep work: `config.deepModel`, default `vyom-deep`, pinned `DEEP_NUM_CTX` 16384, no talker). `withMode(config)` is the one place a config becomes the mode's config (requests, priming, warm-up, quit). `switchModels` unloads what the new mode does not use and loads exactly one worker; a missing model refuses the switch.
 - `residency.ts`: what Ollama has loaded (`/api/ps`).

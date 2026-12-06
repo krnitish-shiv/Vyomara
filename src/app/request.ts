@@ -14,6 +14,7 @@ import { withMode } from '../engines/modes.ts';
 import { Session } from '../session/session.ts';
 import { checkReply, findLeaks, leakDeflection, leakingItems } from '../empire/memory/leak-check.ts';
 import { openTwinMemory } from '../empire/memory/twin-memory.ts';
+import { queryVector } from './knowledge.ts';
 import { identityReminderFor, loadIdentity, renderIdentity } from '../empire/twins/index.ts';
 import { ActiveTwins, decideTwin } from '../empire/door/index.ts';
 import type { TwinAskPort } from '../tools/agent/twin-ask.ts';
@@ -142,12 +143,14 @@ export async function runRequest(
     const identityReminder = identityReminderFor(card, turn);
     // Spec §3.2/§5: the evolving self and the mood line, per-turn context only (the system prompt never changes).
     const twinState = turnTwinState(config.dataDirectory, twin, { incognito: options.incognito === true });
+    // Knowledge index (spec §4.3): the request's embedding, when the embedder answers in time; else FTS only.
+    const embedded = await queryVector(config, prompt, signal);
     // This twin's view of memory; what the owner says now decides secrecy and dates of anything remembered.
     const twinMemory = openTwinMemory(
       config.dataDirectory,
       twin,
       prompt,
-      { readOnly: options.incognito === true },
+      { readOnly: options.incognito === true, ...(embedded ? { queryVector: embedded } : {}) },
     );
     closeMemory = twinMemory.close;
     const memory = traceMemory(twinMemory.memory, trace);

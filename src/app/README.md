@@ -6,6 +6,7 @@ The request service shared by the CLI and the desktop. Other modules import only
 - `talker.ts`: ADR-0034 small-talk route. `providers.ts`: worker (with breaker) and talker engines; `createWorkerProvider` adds the spec §10.4 tiers (retry once; Deep work → normal worker).
 - `modes.ts`: the mode switch (spec §9.2): `switchMode` (unload, one load, ledger task "Mode: …" with `mode.switched` / `mode.switch_failed`), `modeSwitchError`.
 - Per request `request.ts` applies `withMode`, builds a `ResourceGovernor` (spec §7.3) for the agent, counts verifier failures for escalation (§9.4), and finishes the ledger as `paused` (resumable) after a governor stop or a dead Ollama.
+- `knowledge.ts`: the knowledge index (spec §4.3), off unless `VYOM_EMBEDDINGS=on`: `queryVector` (the request's embedding, 800 ms at most, behind its own breaker; any failure means FTS-only retrieval) and `indexMemories` (one batch of unembedded items, run by the `knowledge-index` job every 15 idle minutes).
 - `create-tools.ts`: the tool executor for a request. `ledger.ts`: task rows, unfinished tasks, close.
 - `twin-ask.ts`: the quiet ask between the twins.
 - `twin-state.ts`: the evolving self and mood line for a turn (`turnTwinState`), the mood event after a reply (`requestMoodEvents`), and `addMoodEvent`, the one entry point for other jobs (diary, reflection) to move a twin's mood.

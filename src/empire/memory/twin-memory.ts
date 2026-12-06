@@ -46,6 +46,13 @@ export function importLegacyMemories(store: MemoryItemStore, dataDirectory: stri
   return legacy.length;
 }
 
+export interface TwinMemoryOptions {
+  /** Incognito: read only. */
+  readonly readOnly?: boolean;
+  /** The request's embedding (knowledge index); absent = FTS-only retrieval. */
+  readonly queryVector?: { readonly vector: Float32Array; readonly model: string };
+}
+
 export class TwinMemory implements MemoryPort {
   readonly #store: MemoryItemStore;
   readonly #twin: TwinId;
@@ -53,12 +60,15 @@ export class TwinMemory implements MemoryPort {
   readonly #utterance: string;
   /** Incognito: reading works, writing (remembering, access counts) does not. */
   readonly readOnly: boolean;
+  /** This request's embedding and its model (knowledge index), when the embedder answered in time. */
+  readonly #query: { readonly vector: Float32Array; readonly model: string } | undefined;
 
-  constructor(store: MemoryItemStore, twin: TwinId, utterance = '', options: { readonly readOnly?: boolean } = {}) {
+  constructor(store: MemoryItemStore, twin: TwinId, utterance = '', options: TwinMemoryOptions = {}) {
     this.#store = store;
     this.#twin = twin;
     this.#utterance = utterance;
     this.readOnly = options.readOnly === true;
+    this.#query = options.queryVector;
   }
 
   /**
@@ -66,9 +76,13 @@ export class TwinMemory implements MemoryPort {
    * recency + importance + relevance to the request within a size budget (spec §4.3).
    */
   relevant(project: string | undefined, maxChars = RETRIEVAL_BUDGET_CHARS, query = ''): MemoryEntry[] {
+    const vectorHits = this.#query
+      ? this.#store.nearest(this.#twin, this.#query.model, this.#query.vector).flatMap(id => this.#store.get(id) ?? [])
+      : undefined;
     return retrieve(this.#store, this.#twin, {
       query, budgetChars: maxChars, touch: !this.readOnly,
       ...(project === undefined ? {} : { project }),
+      ...(vectorHits ? { vectorHits } : {}),
     }).map(entry => toEntry(entry.item));
   }
 
@@ -116,7 +130,7 @@ export class TwinMemory implements MemoryPort {
  * Opens the memory for one twin and one request; close the returned store when the request ends.
  * `readOnly` (incognito) lets the twin read what it knows but remember nothing new.
  */
-export function openTwinMemory(dataDirectory: string, twin: TwinId, utterance = '', options: { readonly readOnly?: boolean } = {}): { readonly memory: TwinMemory; readonly store: MemoryItemStore; readonly close: () => void } {
+export function openTwinMemory(dataDirectory: string, twin: TwinId, utterance = '', options: TwinMemoryOptions = {}): { readonly memory: TwinMemory; readonly store: MemoryItemStore; readonly close: () => void } {
   const store = new MemoryItemStore(dataDirectory);
   try {
     importLegacyMemories(store, dataDirectory);

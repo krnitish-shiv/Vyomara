@@ -55,6 +55,15 @@ export interface AppConfig {
    * deterministic fallbacks and never load a model at night. VYOM_NIGHTLY_MODEL=on|off.
    */
   readonly nightlyModel?: true;
+  /**
+   * The knowledge index (spec §4.3, §9.1): memory items get embeddings from
+   * `embedModel` and retrieval adds a vector list to FTS. Absent = off (the
+   * default) until the model is pulled; with the model missing or slow,
+   * retrieval silently stays FTS-only. VYOM_EMBEDDINGS=on|off.
+   */
+  readonly embeddings?: true;
+  /** The embedder model tag (VYOM_EMBED_MODEL). */
+  readonly embedModel: string;
 }
 
 export interface CloudHelperConfig {
@@ -127,6 +136,8 @@ export function validateOllamaModel(value: string): string {
 export const DEFAULT_OLLAMA_MODEL = 'qwen3:14b';
 
 export const DEFAULT_TALKER_MODEL = 'qwen3:4b-instruct-2507-q4_K_M';
+/** The embedder (spec §9.1): Qwen3-Embedding 0.6B, about 0.8 GB, loaded on demand. `ollama pull qwen3-embedding:0.6b`. */
+export const DEFAULT_EMBED_MODEL = 'qwen3-embedding:0.6b';
 
 /** The Deep-work model: a Modelfile with a pinned context (scripts/modelfiles/vyom-deep.Modelfile). */
 export const DEFAULT_DEEP_MODEL = 'vyom-deep';
@@ -303,5 +314,7 @@ export function loadConfig(env: Environment): AppConfig {
     ...cloudHelperSetting(env),
     ...memoryAutoWriteSetting(env.VYOM_MEMORY_AUTOWRITE),
     ...(booleanSetting(env, 'VYOM_NIGHTLY_MODEL', false) ? { nightlyModel: true as const } : {}),
+    ...(booleanSetting(env, 'VYOM_EMBEDDINGS', false) ? { embeddings: true as const } : {}),
+    embedModel: validateOllamaModel(env.VYOM_EMBED_MODEL?.trim() || DEFAULT_EMBED_MODEL),
   };
 }

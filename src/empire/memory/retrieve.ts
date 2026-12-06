@@ -4,8 +4,8 @@
  * score = recency + importance + relevance, each min-max normalised over the
  * candidates, all weights 1. Recency is 0.995^hours since the item was last
  * recalled (or learned). Relevance is Reciprocal Rank Fusion (k = 60) of the
- * ranked lists; today that is the FTS list alone, and the vector list of
- * padaav 2 joins it as a second list without changing the scoring.
+ * ranked lists: the FTS list and, when the knowledge index is on, the vector
+ * list (nearest items by embedding), fused without changing the scoring.
  * Pinned items and promises are always considered and picked first.
  * Every read goes through the store's SQL access rule.
  */
@@ -33,6 +33,11 @@ export interface RetrieveOptions {
   readonly now?: Date;
   /** Bump access counts of the recalled items; false in incognito (read-only). */
   readonly touch?: boolean;
+  /**
+   * Items nearest to the request by embedding, best first (the knowledge
+   * index; already filtered by the access rule); absent = FTS only.
+   */
+  readonly vectorHits?: readonly MemoryItem[];
 }
 
 export interface ScoredMemory {
@@ -135,10 +140,11 @@ export function selectWithinBudget(scored: readonly ScoredMemory[], budgetChars:
 export function retrieve(store: RetrievalStore, twin: TwinId, options: RetrieveOptions = {}): ScoredMemory[] {
   const query = options.query?.trim() ?? '';
   const now = options.now ?? new Date();
-  // Ranked lists for RRF. Padaav 2 adds the vector list here.
+  // Ranked lists for RRF: full-text hits, and the vector hits when the knowledge index answered.
   const ftsHits = query === '' ? [] : store.search(twin, query, RANKED_LIST_SIZE, false);
-  const relevance = rrf([ftsHits.map(item => item.id)]);
-  const candidates = uniqueById([...store.anchorsFor(twin), ...ftsHits, ...store.visibleTo(twin, MAX_CANDIDATES)]);
+  const vectorHits = (options.vectorHits ?? []).slice(0, RANKED_LIST_SIZE);
+  const relevance = rrf([ftsHits.map(item => item.id), vectorHits.map(item => item.id)]);
+  const candidates = uniqueById([...store.anchorsFor(twin), ...ftsHits, ...vectorHits, ...store.visibleTo(twin, MAX_CANDIDATES)]);
   const chosen = selectWithinBudget(scoreMemories(candidates, relevance, now), options.budgetChars ?? RETRIEVAL_BUDGET_CHARS, options.project);
   if (options.touch === true) {
     // Only what the request actually recalled counts as an access; recency stays meaningful.

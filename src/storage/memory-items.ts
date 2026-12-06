@@ -85,6 +85,8 @@ function migrate(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS memory_owner ON memory_item (owner, visibility);
     CREATE TABLE IF NOT EXISTS memory_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE VIRTUAL TABLE IF NOT EXISTS memory_fts USING fts5(id UNINDEXED, text, keywords, text_raw);
+    -- The knowledge index (spec §4.3): one unit vector per item and embedder model.
+    CREATE TABLE IF NOT EXISTS memory_vec (id TEXT NOT NULL, model TEXT NOT NULL, vector BLOB NOT NULL, PRIMARY KEY (id, model));
   `);
 }
 
@@ -317,10 +319,48 @@ export class MemoryItemStore {
       WHERE id = ? AND deleted_at IS NULL`).run(text, id);
     if (Number(result.changes) === 0) return undefined;
     this.#db.prepare('DELETE FROM memory_fts WHERE id = ?').run(id);
+    // New wording, new meaning: the index job embeds it again.
+    this.#db.prepare('DELETE FROM memory_vec WHERE id = ?').run(id);
     const item = this.get(id)!;
     this.#db.prepare('INSERT INTO memory_fts (id, text, keywords, text_raw) VALUES (?, ?, ?, ?)')
       .run(id, item.text, item.keywords ?? '', '');
     return item;
+  }
+
+  /** Live items with no vector yet for `model`, oldest first (the index job embeds these). */
+  unembedded(model: string, limit = 64): readonly MemoryItem[] {
+    return this.#db.prepare(`SELECT memory_item.* FROM memory_item
+      WHERE deleted_at IS NULL AND valid_to IS NULL
+        AND NOT EXISTS (SELECT 1 FROM memory_vec WHERE memory_vec.id = memory_item.id AND memory_vec.model = ?)
+      ORDER BY learned_at ASC LIMIT ?`).all(model, limit).map(rowToItem);
+  }
+
+  setVector(id: string, model: string, vector: Float32Array): void {
+    this.#db.prepare('INSERT INTO memory_vec (id, model, vector) VALUES (?, ?, ?) ON CONFLICT(id, model) DO UPDATE SET vector = excluded.vector')
+      .run(id, model, new Uint8Array(vector.buffer, vector.byteOffset, vector.byteLength));
+  }
+
+  /**
+   * The `limit` items `me` may see closest to `query` (unit vectors, cosine),
+   * best first. The access rule runs in SQL before any vector is compared.
+   */
+  nearest(me: TwinId, model: string, query: Float32Array, limit = 10): readonly string[] {
+    const rows = this.#db.prepare(`SELECT memory_item.id AS id, memory_vec.vector AS vector FROM memory_item
+      JOIN memory_vec ON memory_vec.id = memory_item.id AND memory_vec.model = :model
+      WHERE ${ACCESS_RULE.replace(/\b(deleted_at|user_hidden|owner|visibility|secret_from|valid_to)\b/gu, 'memory_item.$1')}`)
+      .all({ me, other: otherTwin(me), model }) as { id: string; vector: Uint8Array }[];
+    return rows
+      .map(row => {
+        const bytes = row.vector;
+        const vector = new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+        let score = 0;
+        const length = Math.min(vector.length, query.length);
+        for (let index = 0; index < length; index += 1) score += vector[index]! * query[index]!;
+        return { id: row.id, score };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit)
+      .map(row => row.id);
   }
 
   setHidden(id: string, hidden: boolean): void {
@@ -338,6 +378,7 @@ export class MemoryItemStore {
       forgotten.push(next);
       this.#db.prepare('UPDATE memory_item SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL').run(at, next);
       this.#db.prepare('DELETE FROM memory_fts WHERE id = ?').run(next);
+      this.#db.prepare('DELETE FROM memory_vec WHERE id = ?').run(next);
       const children = this.#db.prepare(`SELECT memory_item.id AS id FROM memory_item, json_each(memory_item.derived_from_ids)
         WHERE json_each.value = ? AND memory_item.deleted_at IS NULL`).all(next) as { id: string }[];
       queue.push(...children.map(child => child.id));

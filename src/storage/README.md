@@ -23,7 +23,7 @@ Callers use only `SqliteStore` from `sqlite-store.ts`; the other files are its p
 
 | File | What it holds |
 |---|---|
-| `memory-items.ts` | The twins' memory (`memory.db`) with privacy enforced in SQL. |
+| `memory-items.ts` | The twins' memory (`memory.db`) with privacy enforced in SQL; the knowledge index lives in its `memory_vec` table (`setVector`, `unembedded`, `nearest`: the access rule runs in SQL before any vector is compared; forget and edit drop the vector). |
 | `memory-store.ts` | Fact memory, `relevant()` and `looksSecret`. |
 | `ledger.ts` | The task ledger (`tasks.db`). |
 | `feedback.ts` | Reply feedback (`feedback.db`): 👍/👎 + note per reply; `candidates()` lists every 👎 for evals. Secret-looking text is never kept. |

@@ -45,7 +45,7 @@ test('VYOM_NIGHTLY_MODEL is off by default; the night is deterministic and never
   seed(dir);
   const provider = scripted('never used');
   const jobs = backgroundJobs({ config: () => config, provider: () => provider });
-  assert.deepEqual(jobs.map(entry => entry.id), ['nightly-life', 'reflection-threshold', 'weekly-forget', 'weekly-drift']);
+  assert.deepEqual(jobs.map(entry => entry.id), ['nightly-life', 'reflection-threshold', 'weekly-forget', 'weekly-drift', 'knowledge-index']);
   const now = new Date(Date.now() + 1_000);
   assert.equal(await job(jobs, 'nightly-life').run(signal, { now, dueAt: now }), 'done');
   assert.equal(await job(jobs, 'reflection-threshold').run(signal, { now, dueAt: now }), 'skipped');
