@@ -7,6 +7,7 @@ Tool contracts (`contracts.ts`), the registry, the executor, the effect policy a
 - `web/` (fetch_url, web_search, news)
 - `utility/` (clock, calculator, units, dates, this Mac, weather, rates, versions)
 - `git/`, `mcp/`, `system/`, `problems/`, `vscode/`
+- `planner/`: `planner`, the owner's Mac Calendar and Reminders (events, reminders read freely; add_event, add_reminder approved). Port types in `core/planner.ts`; the Mac side is `connectors/mac/planner.ts`.
 - `agent/` (plan, memory, explore, delegate: tools the agent uses on itself)
 
 Import a group only through its `index.ts`. May import layers 0–1. `agent/delegate.ts` knows no desks: the app fills `DelegatePort.roster` (from `empire/desks`) and `run`.

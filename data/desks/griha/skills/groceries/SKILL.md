@@ -1,3 +1,6 @@
-# groceries — grocery lists from plans and stock
+# groceries — a shopping list that fits the plan and budget
 
-Placeholder (empire scaffold): Griha desk, padaav 2. Write the steps, checks and report format here when the desk is built (spec §6.1).
+1. From the request take the meals, people and days; scale quantities with `calculate` / `convert_units`.
+2. Group the list by section (sabzi, dal-rice-atta, dairy, masale, household); merge duplicates.
+3. When prices matter, check current prices on the web and name the source; give a rough total.
+4. Report: the grouped list with quantities, then the estimate and assumptions.

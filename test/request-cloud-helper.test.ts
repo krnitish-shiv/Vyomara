@@ -186,7 +186,7 @@ test('off by default: no cloud config, the same tool list as before, and Badal c
   assert.ok(!JSON.stringify(off).includes('badal'));
   const { result, events } = await run(config, root);
   assert.ok(!events.some(event => event.kind.startsWith('cloud.')));
-  assert.match(result.response, /member must be one of khoj, yatra, kavach, sandesh, vishwa, and task/u);
+  assert.match(result.response, /member must be one of khoj, yatra, kavach, sandesh, samay, griha, vishwa, and task/u);
 
   // On: the tool list is the same on every request (the cached prefix holds), with Badal on the roster.
   const on = { ...config, cloudHelper: { service: 'coarena' as const, baseUrl: 'https://coarena.ai/api/v1', models: ['ergo-1-0'], apiKey: () => KEY } };

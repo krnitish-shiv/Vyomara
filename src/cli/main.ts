@@ -7,6 +7,7 @@ import { type AppConfig, loadConfig, validateOllamaModel } from '../config/confi
 import { ChromeBrowser } from '../connectors/chrome.ts';
 import { MacApplicationLauncher } from '../connectors/mac/launcher.ts';
 import { MacSystemControl } from '../connectors/mac/system-control.ts';
+import { MacPlanner } from '../connectors/mac/planner.ts';
 import { McpManager, readMcpConfig } from '../connectors/mcp/client.ts';
 import { ShellCommandRunner } from '../connectors/shell/runner.ts';
 import { HttpWebClient } from '../connectors/web/client.ts';
@@ -124,7 +125,7 @@ async function main(): Promise<void> {
     ...(process.platform === 'darwin' ? { launcher: new MacApplicationLauncher() } : {}),
     // Same browsing as the desktop app: the user's own Chrome, visibly, after approval.
     ...(process.platform === 'darwin' && existsSync('/Applications/Google Chrome.app') ? { browser: new ChromeBrowser() } : {}),
-    ...(process.platform === 'darwin' ? { system: new MacSystemControl() } : {}),
+    ...(process.platform === 'darwin' ? { system: new MacSystemControl(), planner: new MacPlanner() } : {}),
     // Screen time recorded by the desktop app, readable here too.
     usage: {
       usageSince: (day: string) => {

@@ -1,3 +1,5 @@
-# brief — the morning brief: day, weather, tasks
+# brief — the owner's day or week at a glance
 
-Placeholder (empire scaffold): Samay desk, padaav 2. Write the steps, checks and report format here when the desk is built (spec §6.1).
+1. `current_time` for the date; `planner` events for today (or the week) and open reminders; `weather` for the owner's city when it is known.
+2. Summarise: first event and when to leave, busiest stretch, free gaps, reminders due today, weather in one line.
+3. Keep it to five short lines; no events you did not read.

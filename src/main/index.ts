@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { ChromeBrowser } from '../connectors/chrome.ts';
 import { MacSystemControl } from '../connectors/mac/system-control.ts';
+import { MacPlanner } from '../connectors/mac/planner.ts';
 import { canShowDiff, VSCodeDiffPreview } from '../connectors/vscode/diff.ts';
 import { ChangeJournal } from '../desktop/change-journal.ts';
 import { personaFor } from '../core/persona.ts';
@@ -102,6 +103,7 @@ const speaking = new Speaking({
 /** Drives the user's Chrome for the browser tool, when Chrome is installed. */
 const chromeBrowser = existsSync('/Applications/Google Chrome.app') ? new ChromeBrowser() : undefined;
 const macSystemControl = process.platform === 'darwin' ? new MacSystemControl() : undefined;
+const macPlanner = process.platform === 'darwin' ? new MacPlanner() : undefined;
 /** Records per-app screen time locally while the app runs (screen_time tool, break nudges). */
 let usageStore: SqliteStore | undefined;
 let usageSampler: UsageSampler | undefined;
@@ -213,6 +215,7 @@ function desktopToolOptions(
       web: new HttpWebClient(desktopConfig.searxngUrl === undefined ? {} : { searxngUrl: desktopConfig.searxngUrl }),
       ...(chromeBrowser ? { browser: chromeBrowser } : {}),
       ...(macSystemControl ? { system: macSystemControl } : {}),
+      ...(macPlanner ? { planner: macPlanner } : {}),
       ...(usageStore ? { usage: { usageSince: (day: string) => usageStore!.appUsageSince(day) } } : {}),
       mcp: mcpManager,
       mcpAllowed,

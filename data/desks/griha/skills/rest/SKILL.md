@@ -1,3 +1,6 @@
-# rest — sleep and screen-break nudges, never pressure
+# rest — sleep and recovery
 
-Placeholder (empire scaffold): Griha desk, padaav 2. Write the steps, checks and report format here when the desk is built (spec §6.1).
+1. Take the sleep problem and schedule from the request; use the calendar for early starts.
+2. Suggest a wind-down routine and a fixed wake time; screens and caffeine cut-off times.
+3. General guidance only: long-lasting insomnia, snoring with breathlessness or low mood need a doctor.
+4. Offer a wind-down reminder (approved by the owner) when asked.

@@ -81,6 +81,11 @@ export const ROUTING_CASES: readonly RoutingCase[] = [
   c('goa-trip', 'Goa ka 3 din ka trip plan karo, budget 20k, trains se', 'hinglish', 'vyom', 'vyom', 'worker', 'yatra'),
   c('kerala-itinerary', 'Plan a 5-day Kerala itinerary for December with trains and a hotel budget', 'en', 'vyomara', 'vyomara', 'worker', 'yatra'),
   c('manali-weather-plan', 'Manali trip ke liye day by day plan aur agle hafte ka weather bata do', 'hinglish', 'vyom', 'vyom', 'worker', 'yatra'),
+  // Padaav 2 desks: Samay (calendar, reminders, day plans) and Griha (home and health).
+  c('week-plan-calendar', 'Is hafte ka calendar dekh ke meri padhai ke liye focus time plan kar do', 'hinglish', 'vyom', 'vyom', 'worker', 'samay'),
+  c('free-slots-tomorrow', 'Check my calendar and find two free one-hour slots tomorrow for a call, then plan my day around them', 'en', 'vyomara', 'vyomara', 'worker', 'samay'),
+  c('meal-plan-groceries', 'Agle 5 din ka veg meal plan banao do logon ke liye aur uski grocery list bhi', 'hinglish', 'vyomara', 'vyomara', 'worker', 'griha'),
+  c('beginner-workout-week', 'Make me a beginner home workout plan for the week, 30 minutes a day, with rest days', 'en', 'vyom', 'vyom', 'worker', 'griha'),
   c('macbook-compare', 'Compare the latest MacBook Air and Pro reviews from a few sources and tell me which to buy', 'en', 'vyom', 'vyom', 'worker', 'khoj'),
   c('ev-subsidy-research', 'Research karo: India mein EV subsidy abhi kya hai, sources ke saath compare karke batao', 'hinglish', 'vyomara', 'vyomara', 'worker', 'khoj'),
   c('stt-models-research', 'Find and compare three good Hinglish speech-to-text models, with sources', 'en', 'vyom', 'vyom', 'worker', 'khoj'),
