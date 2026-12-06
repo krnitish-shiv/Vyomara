@@ -24,6 +24,8 @@ export interface DesktopChatTextChunk {
 export interface DesktopChatResponse {
   readonly response: string;
   readonly sessionId: string;
+  /** The twin who answered (called by name in the prompt, else the chosen twin); now the active twin. */
+  readonly answeredBy?: PersonaId;
   /** The reply was read aloud while it was written (voice requests); do not speak it again. */
   readonly spokenLive?: true;
 }

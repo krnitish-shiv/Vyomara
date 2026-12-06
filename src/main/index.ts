@@ -315,6 +315,7 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
         ...(request.images ? { images: request.images } : {}),
         persona: assistant.persona,
         ...(assistant.character === undefined ? {} : { character: assistant.character }),
+        characters: { ...assistant.characters },
         twinDataFolder: app.getPath('userData'),
         ...(speaking.runner.naturalVoiceReady ? { devanagariVoice: true } : {}),
         onText: text => {
@@ -358,6 +359,12 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
       },
     );
     changeJournal.setSession(request.requestId, result.sessionId);
+    // Spec §8 door: the twin called by name answered and is now the active twin.
+    if (result.answeredBy !== assistant.persona) {
+      assistant.persona = result.answeredBy;
+      pip.setTitle(personaFor(result.answeredBy).name);
+      void assistant.save().catch(() => console.error(JSON.stringify({ event: 'persona.save_failed' })));
+    }
     if (live && !replaced) speaking.finishLive(live);
     return { ...result, ...(live ? { spokenLive: true } : {}) };
   } catch (error) {

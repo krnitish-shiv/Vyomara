@@ -156,6 +156,11 @@ async function main(): Promise<void> {
         actions,
       });
       sessionId = result.sessionId;
+      // "Vyomara, …" (spec §8 door): the twin called by name answered and stays active.
+      if (result.answeredBy !== persona) {
+        persona = result.answeredBy;
+        console.error(dim(`${personaFor(persona).name} answered.`));
+      }
       console.log(`\n${result.response}\n`);
       console.error(dim(`Session ID: ${result.sessionId}`));
       return true;

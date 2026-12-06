@@ -546,6 +546,11 @@ export function App() {
         ...(sentImages.length > 0 ? { images: sentImages.map(image => image.base64) } : {}),
       });
       setSessionId(result.sessionId);
+      // "Vyomara, …": the twin called by name answered; show them, quietly (main already made them active).
+      if (result.answeredBy && result.answeredBy !== personaRef.current) {
+        personaRef.current = result.answeredBy;
+        setPersonaState(result.answeredBy);
+      }
       setMessages(current => current.some(message => message.id === requestId)
         ? current.map(message => message.id === requestId
           ? { ...message, content: result.response, ...(planOnly ? { plan: true } : {}) }

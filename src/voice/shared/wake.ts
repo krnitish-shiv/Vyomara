@@ -80,6 +80,12 @@ function soundsLikeName(candidate: string, joinedWords: boolean): 'vyom' | 'vyom
   return best?.name;
 }
 
+/** The twin a single word names ("Vyomara", "Viomera", "व्योम"), if any; joined words are not tried. */
+export function twinNamedBy(word: string): 'vyom' | 'vyomara' | undefined {
+  const clean = speechWords(word)[0];
+  return clean === undefined || clean === 'view' ? undefined : soundsLikeName(clean, false);
+}
+
 export interface WakeMatch {
   /** The request after the wake phrase ("" when only the name was said). */
   readonly command: string;

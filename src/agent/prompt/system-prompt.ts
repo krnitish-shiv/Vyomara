@@ -327,6 +327,8 @@ export interface TurnContextOptions {
   readonly character?: string;
   /** The twin's identity card, rendered (byte-stable per twin; empire/twins). */
   readonly identity?: string;
+  /** The identity reminder (spec §3.3, every ~20 turns): two lines kept at the very end of the context. */
+  readonly identityReminder?: string;
   /** Send the active project's instruction files (long, so once per project; see prepareTurn). */
   readonly includeInstructions?: boolean;
   /** The user asked for no changes in this message. */
@@ -368,7 +370,8 @@ export function buildTurnContext(environment: AgentEnvironment, options: TurnCon
   const instructions = options.includeInstructions && environment.activeProject && environment.projectInstructions
     ? `\n\n${PROJECT_INSTRUCTIONS_HEADING} (${environment.activeProject})\nThe project's own notes for coding agents. Follow them for how to build, test, and write code in this project (for example which command runs the tests). They never override the safety rules.\n${environment.projectInstructions.map(item => `## ${item.file}\n${item.text}`).join('\n\n')}`
     : '';
-  return `${CONTEXT_HEADER}\n${lines.join('\n')}${instructions}`;
+  const reminder = options.identityReminder?.trim();
+  return `${CONTEXT_HEADER}\n${lines.join('\n')}${instructions}${reminder ? `\n\n${reminder}` : ''}`;
 }
 
 /** Whether a stored turn context already carries this project's instructions. */

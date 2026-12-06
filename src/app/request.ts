@@ -10,7 +10,8 @@ import { outcomeFor } from '../empire/ledger/index.ts';
 import { Session } from '../session/session.ts';
 import { checkReply, findLeaks, leakDeflection } from '../empire/memory/leak-check.ts';
 import { openTwinMemory } from '../empire/memory/twin-memory.ts';
-import { loadIdentity, renderIdentity } from '../empire/twins/index.ts';
+import { identityReminderFor, loadIdentity, renderIdentity } from '../empire/twins/index.ts';
+import { ActiveTwins, decideTwin } from '../empire/door/index.ts';
 import type { TwinAskPort } from '../tools/agent/twin-ask.ts';
 import { askTwin } from './twin-ask.ts';
 import { DEFAULT_PERSONA } from '../core/persona.ts';
@@ -29,7 +30,12 @@ import { tryTalker } from './talker.ts';
 export interface RequestResult {
   readonly response: string;
   readonly sessionId: string;
+  /** The twin who answered: the one called by name in the prompt (spec §8 door), else `persona`. */
+  readonly answeredBy: PersonaId;
 }
+
+/** Callers that pass no persona get the conversation's last answering twin. */
+const activeTwins = new ActiveTwins();
 
 
 export interface RequestOptions {
@@ -55,6 +61,8 @@ export interface RequestOptions {
   readonly twinDataFolder?: string;
   /** User-written character for the persona, from the Character panel. */
   readonly character?: string;
+  /** Every twin's character, so the right one is used when the prompt calls the other twin by name. */
+  readonly characters?: Readonly<Partial<Record<PersonaId, string>>>;
   /** Spoken replies go to the natural voice, which reads Devanagari. */
   readonly devanagariVoice?: boolean;
   readonly includeFilesystemTools?: boolean;
@@ -103,10 +111,24 @@ export async function runRequest(
       ? store.createSession()
       : store.getSession(options.sessionId);
     const taskLogger = withPersistentAudit(logger, store);
+    // Spec §8 door: a twin called by name ("Vyomara, …") answers this request
+    // with their own memory view, identity and ledger row; a mention does not switch.
+    const door = decideTwin(prompt, options.persona ?? activeTwins.get(session.id, DEFAULT_PERSONA));
+    activeTwins.set(session.id, door.twin);
+    if (door.twin !== options.persona) {
+      const { character: _previous, ...rest } = options;
+      const character = door.switched ? options.characters?.[door.twin] : options.character;
+      options = { ...rest, persona: door.twin, ...(character === undefined ? {} : { character }) };
+    }
+    const twin = door.twin;
+    // Spec §3.3: every 20th user turn gets the two-line identity reminder near the end of its context.
+    const card = loadIdentity(twin, options.twinDataFolder);
+    const turn = session.messages().filter(message => message.role === 'user').length + 1;
+    const identityReminder = identityReminderFor(card, turn);
     // This twin's view of memory; what the owner says now decides secrecy and dates of anything remembered.
     const twinMemory = openTwinMemory(
       config.dataDirectory,
-      options.persona ?? DEFAULT_PERSONA,
+      twin,
       prompt,
       { readOnly: options.incognito === true },
     );
@@ -116,7 +138,7 @@ export async function runRequest(
     const explore: ExplorePort = {};
     const delegate: DelegatePort = {};
     const ledger = openLedger(config, {
-      twin: options.persona ?? 'vyom',
+      twin,
       text: prompt,
       sessionId: session.id,
     });
@@ -146,7 +168,7 @@ export async function runRequest(
     twinAsk.ask = (question, askSignal) => askTwin({
       provider,
       store: twinMemory.store,
-      asker: options.persona ?? DEFAULT_PERSONA,
+      asker: twin,
       question,
       signal: askSignal,
       ...(options.twinDataFolder ? { twinDataFolder: options.twinDataFolder } : {}),
@@ -203,7 +225,8 @@ export async function runRequest(
         ...(options.images && options.images.length > 0 ? { images: options.images } : {}),
         ...(options.persona ? { persona: options.persona } : {}),
         ...(options.character ? { character: options.character } : {}),
-        identity: renderIdentity(loadIdentity(options.persona ?? DEFAULT_PERSONA, options.twinDataFolder)),
+        identity: renderIdentity(card),
+        ...(identityReminder ? { identityReminder } : {}),
         team: deskRoster(config.cloudHelper !== undefined),
         ...(options.devanagariVoice ? { devanagariVoice: true } : {}),
         ...(options.incognito ? { incognito: true } : {}),
@@ -214,7 +237,6 @@ export async function runRequest(
     }
     // Spec §4.2 output leak check, after the reply is drafted and before it is returned.
     if (response !== undefined && requestError === undefined) try {
-      const twin = options.persona ?? DEFAULT_PERSONA;
       const check = await checkReply(twinMemory.store, twin, response);
       if (check.leaked) {
         response = leakDeflection(twin);
@@ -256,7 +278,7 @@ export async function runRequest(
     }
     // Spec §4.4, off the reply path: runs after this returns; off unless VYOM_MEMORY_AUTOWRITE is on.
     scheduleMemoryWrite(config, {
-      twin: options.persona ?? DEFAULT_PERSONA,
+      twin,
       utterance: prompt,
       reply: response,
       ...(ledger ? { taskId: ledger.taskId } : {}),
@@ -265,6 +287,7 @@ export async function runRequest(
     return {
       response,
       sessionId: session.id,
+      answeredBy: twin,
     };
   } finally {
     closeMemory();
