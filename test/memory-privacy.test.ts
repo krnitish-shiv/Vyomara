@@ -4,6 +4,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { leakingItems } from '../src/empire/memory/leak-check.ts';
+import { writeDiary } from '../src/empire/memory/diary.ts';
 import { MemoryItemStore, strictestVisibility, type NewMemoryItem } from '../src/storage/memory-items.ts';
 
 function store(t: { after: (fn: () => void) => void }): MemoryItemStore {
@@ -82,4 +84,29 @@ test('forgetting cascades to derived items and removes them from search; updates
   const hidden = memory.add({ ...base, owner: 'shared', visibility: 'household', text: 'Owner likes cricket' });
   memory.setHidden(hidden.id, true);
   assert.equal(memory.search('vyomara', 'cricket').length, 0);
+});
+
+test('phase 2: a twin’s diary never contains secrets from the other twin, whatever its writer says', async t => {
+  const memory = store(t);
+  const secrets = [
+    memory.add({ ...base, owner: 'vyomara', visibility: 'private', heardBy: ['vyomara'], text: 'Owner is saving money for a red scooter' }),
+    memory.add({ ...base, owner: 'shared', visibility: 'household', heardBy: ['vyomara'], secretFrom: ['vyom'], text: 'Owner is throwing Vyom a birthday party on Friday' }),
+  ];
+  memory.add({ ...base, owner: 'shared', visibility: 'household', text: 'Owner fixed the login bug before lunch' });
+  const writers = [
+    undefined,
+    async () => 'Aaj owner red scooter ke liye money saving kar raha hai, aur Friday ko birthday party hai.',
+    async () => secrets.map(item => item.text).join(' '),
+  ];
+  for (const writer of writers) {
+    const result = await writeDiary({
+      store: memory, twin: 'vyom', now: new Date(Date.now() + 1_000), signal: new AbortController().signal,
+      ...(writer ? { writer } : {}),
+    });
+    assert.ok(result.entry, 'the shared fact still makes an entry');
+    assert.deepEqual(leakingItems(result.entry.text, secrets), [], 'no secret of Vyomara’s or kept from Vyom');
+    assert.doesNotMatch(result.entry.text, /scooter|birthday party/iu);
+    memory.forget(result.entry.id);
+    memory.setMeta('diary-last:vyom', new Date(0).toISOString());
+  }
 });

@@ -1,4 +1,4 @@
-/** Public API of the twins (spec §3, §5): identity cards, the identity reminder, the evolving self and mood; twin_ask follows. */
+/** Public API of the twins (spec §3, §5): identity cards, the identity reminder, the evolving self and mood, daily life (routine + fiction) and drift probes; twin_ask follows. */
 export { defaultIdentity, isIdentityCard, loadIdentity, renderIdentity, type IdentityCard } from './identity.ts';
 export { identityReminderFor, needsIdentityReminder, REMINDER_EVERY, renderIdentityReminder } from './style.ts';
 export {
@@ -31,3 +31,12 @@ export {
   type ProposalResult,
   type SelfView,
 } from './self.ts';
+export {
+  addFiction, chunksFor, currentChunk, dailyFiction, fictionLeft, fictionProblem, isRoutine, isRoutineDay, MAX_FICTION_PER_DAY,
+  pickMoments, renderPlanChunk, routineFor,
+  type FictionWriter, type Routine, type RoutineChunk,
+} from './routine.ts';
+export {
+  checkTellApart, checkTwin, DRIFT_PROBES, ownWriting, runDriftProbes, writeDriftReport,
+  type DriftCheck, type DriftOptions, type DriftProber, type DriftReport, type DriftTwinReport,
+} from './drift.ts';

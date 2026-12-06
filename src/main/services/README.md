@@ -10,4 +10,5 @@ Main-process state and services with one owner each (Step R6 replaces module-lev
 - `work-mode.ts`: `WorkModeService`, the owner's work mode (`mode.json`, 600; normal by default, `VYOM_MODE` before the first switch) and the Models panel view (`DesktopWorkMode`). `desktopConfigFor` in `main/index.ts` sets `mode` on every request config.
 - `models.ts`: worker status and an Ollama client for it (`providerStatus`, `ollamaProvider`).
 - `speaking.ts`: `Speaking`, the voice engine, playback in the window, one speaker at a time, live replies, self-echo guard.
+- `scheduler.ts`: `BackgroundScheduler`, the background jobs of `app/background-jobs.ts` on `empire/scheduler` (`<data>/schedule.db`); busy hook (request, listening, dictation, live speech), idle time and battery from `powerMonitor`, a tick each minute and on wake; `interrupt()` when a request starts.
 - `hearing.ts`: `Hearing`, the whisper model and server, listening, dictation, the speech-model choice (`voice-preferences.json`).

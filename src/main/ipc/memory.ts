@@ -1,8 +1,8 @@
 /**
  * IPC for the Memories panel: the owner's view of everything both twins
  * remember (the owner may open both vaults), forget one item or everything
- * learned today (both cascade to what was derived from it), and export every
- * item to a new JSON file. Only the main window may ask.
+ * learned today (both cascade to what was derived from it), export every
+ * item to a new JSON file, and hide or show a diary entry. Only the main window may ask.
  */
 import { dialog, ipcMain, type SaveDialogOptions } from 'electron';
 import { exportToSelectedFile } from '../../desktop/session-export.ts';
@@ -51,6 +51,8 @@ export function registerMemoryIpc(context: MainContext): void {
     source: item.source,
     pinned: item.pinned,
     visibleTo: [...(byVyom.has(item.id) ? ['vyom' as const] : []), ...(byVyomara.has(item.id) ? ['vyomara' as const] : [])],
+    ...(item.kind === 'fact' ? {} : { kind: item.kind }),
+    ...(item.hidden ? { hidden: true as const } : {}),
     }));
   };
 
@@ -118,6 +120,17 @@ export function registerMemoryIpc(context: MainContext): void {
     if (typeof id !== 'string' || typeof pinned !== 'boolean') throw new Error('Choose a memory to pin.');
     return withStore(store => {
       store.setPinned(id, pinned);
+      return list(store);
+    });
+  });
+
+  // Diary: the owner may hide an entry (folded away, and no twin recalls it) or show it again.
+  ipcMain.handle('vyomara:memory-hide', (event, input: unknown) => {
+    if (event.sender !== context.mainWindow()?.webContents) throw new Error('Memory request is invalid.');
+    const { id, hidden } = (typeof input === 'object' && input !== null ? input : {}) as { id?: unknown; hidden?: unknown };
+    if (typeof id !== 'string' || typeof hidden !== 'boolean') throw new Error('Choose an entry to hide or show.');
+    return withStore(store => {
+      store.setHidden(id, hidden);
       return list(store);
     });
   });

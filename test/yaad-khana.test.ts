@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import type { DesktopMemory } from '../src/desktop/contracts.ts';
-import { groupsFor, provenance } from '../src/renderer/src/features/memory/yaad-khana.ts';
+import { diaryFor, groupsFor, provenance } from '../src/renderer/src/features/memory/yaad-khana.ts';
 import { MemoryItemStore } from '../src/storage/memory-items.ts';
 
 test('an owner edit replaces the wording, marks the source, and search finds only the new words', t => {
@@ -57,4 +57,16 @@ test('each twin tab shows only what that twin can read, vault first, pinned firs
 test('provenance says who heard it, when, how, and who it is kept from', () => {
   const line = provenance(memory({ id: 'c', text: 'x', keptFrom: ['vyomara'], source: 'user_edited' }), 'en-GB');
   assert.equal(line, 'heard by Vyom · 1 Dec 2026 · you edited · kept from Vyomara');
+});
+
+test('diary entries leave the memory groups and show in their twin’s Diary view, newest first, hidden ones too', () => {
+  const entries = [
+    memory({ id: 'd1', text: 'old entry', kind: 'diary', vault: 'vyom', subject: 'vyom', visibleTo: ['vyom'], createdAt: '2026-12-01T22:00:00.000Z' }),
+    memory({ id: 'd2', text: 'new entry', kind: 'diary', vault: 'vyom', subject: 'vyom', visibleTo: [], hidden: true, createdAt: '2026-12-02T22:00:00.000Z' }),
+    memory({ id: 'd3', text: 'her entry', kind: 'diary', vault: 'vyomara', subject: 'vyomara', visibleTo: ['vyomara'] }),
+    memory({ id: 'f1', text: 'a fact' }),
+  ];
+  assert.deepEqual(groupsFor('vyom', entries).flatMap(group => group.items.map(item => item.id)), ['f1']);
+  assert.deepEqual(diaryFor('vyom', entries).map(item => item.id), ['d2', 'd1']);
+  assert.deepEqual(diaryFor('vyomara', entries).map(item => item.id), ['d3']);
 });

@@ -17,8 +17,19 @@ const LEGACY_IMPORTED = 'legacy-memories-imported';
 /** What the model sees when it tries to remember in an incognito conversation. */
 export const INCOGNITO_REFUSAL = 'Incognito is on: nothing is remembered in this conversation.';
 
+/**
+ * Labels what the twin recalls when it is not a plain fact: invented daily life
+ * (spec §4.5: never stated as a fact about the owner's world) and its own diary.
+ */
+export function recalledText(item: Pick<MemoryItem, 'kind' | 'text' | 'owner'>): string {
+  const whose = item.owner === 'vyom' ? 'Vyom' : item.owner === 'vyomara' ? 'Vyomara' : 'a twin';
+  if (item.kind === 'fiction') return `Imagined daily life of ${whose} (made up, not a fact about the owner): ${item.text}`;
+  if (item.kind === 'diary') return `From ${whose}'s diary: ${item.text}`;
+  return item.text;
+}
+
 function toEntry(item: MemoryItem): MemoryEntry {
-  return { id: item.id, text: item.text, ...(item.project ? { project: item.project } : {}), createdAt: item.learnedAt };
+  return { id: item.id, text: recalledText(item), ...(item.project ? { project: item.project } : {}), createdAt: item.learnedAt };
 }
 
 /** Imports the old memories.json once as shared facts about the owner. The old file is left as it is. */

@@ -29,3 +29,4 @@ Callers use only `SqliteStore` from `sqlite-store.ts`; the other files are its p
 | `feedback.ts` | Reply feedback (`feedback.db`): 👍/👎 + note per reply; `candidates()` lists every 👎 for evals. Secret-looking text is never kept. |
 | `twin-state.ts` | Each twin's mood numbers and event log, and the evolving self with its changelog (`twin-state.db`). |
 | `traces.ts` | Request traces (`traces.db`, spec §13): `trace` + `span` tables; newest 200 traces, 14 days, 200 spans each, compacted past 8 MB. Stores what it is given; redaction is in `empire/tracing/redact.ts`. |
+| `schedule.ts` | The scheduler's jobs (`schedule.db`): next run, last outcome and code, a lease so a job never runs twice at once. |

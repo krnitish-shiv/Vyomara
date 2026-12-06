@@ -49,6 +49,12 @@ export interface AppConfig {
    * judgement. VYOM_MEMORY_AUTOWRITE=on|judge|off.
    */
   readonly memoryAutoWrite?: 'rules' | 'judge';
+  /**
+   * The model steps of the background jobs (nightly reflection, diary prose,
+   * invented daily events): absent = off (the default), so the jobs use their
+   * deterministic fallbacks and never load a model at night. VYOM_NIGHTLY_MODEL=on|off.
+   */
+  readonly nightlyModel?: true;
 }
 
 export interface CloudHelperConfig {
@@ -296,5 +302,6 @@ export function loadConfig(env: Environment): AppConfig {
     maxTreeDepth: boundedInteger(env, 'VYOM_MAX_TREE_DEPTH', 4, 1, 12),
     ...cloudHelperSetting(env),
     ...memoryAutoWriteSetting(env.VYOM_MEMORY_AUTOWRITE),
+    ...(booleanSetting(env, 'VYOM_NIGHTLY_MODEL', false) ? { nightlyModel: true as const } : {}),
   };
 }

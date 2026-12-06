@@ -394,6 +394,8 @@ export interface VyomaraDesktopApi {
   /** The owner rewrites a memory's wording (secrets refused, same size limit as remembering). */
   editMemory(id: string, text: string): Promise<readonly DesktopMemory[]>;
   pinMemory(id: string, pinned: boolean): Promise<readonly DesktopMemory[]>;
+  /** Hide or show an item (a diary entry): hidden items are never recalled by either twin. */
+  hideMemory(id: string, hidden: boolean): Promise<readonly DesktopMemory[]>;
   /** Forgets everything learned since local midnight (cascades like forget). */
   forgetMemoriesToday(): Promise<readonly DesktopMemory[]>;
   /** Saves every memory item of both twins to a new JSON file the owner chooses; never overwrites. */
@@ -540,4 +542,8 @@ export interface DesktopMemory {
   readonly pinned: boolean;
   /** The twins who can read it (by the SQL access rule). */
   readonly visibleTo: readonly ('vyom' | 'vyomara')[];
+  /** What kind of memory it is; absent means a plain fact. Diary entries are shown in the Diary view only. */
+  readonly kind?: 'fact' | 'episode' | 'diary' | 'reflection' | 'feeling' | 'promise' | 'plan' | 'fiction';
+  /** The owner hid it: no twin recalls it, and the viewer folds it away until shown again. */
+  readonly hidden?: true;
 }

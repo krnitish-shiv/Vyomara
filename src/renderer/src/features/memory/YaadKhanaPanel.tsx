@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, RefObject } from 'react';
 import type { DesktopMemory } from '../../../../desktop/contracts.ts';
-import { groupsFor, provenance, TWIN_NAME, type Twin } from './yaad-khana.ts';
+import { DiaryView } from './DiaryView.tsx';
+import { diaryFor, groupsFor, provenance, TWIN_NAME, type Twin } from './yaad-khana.ts';
 import './memory.css';
 
 const TWINS: readonly Twin[] = ['vyom', 'vyomara'];
@@ -9,7 +10,8 @@ const TWINS: readonly Twin[] = ['vyom', 'vyomara'];
 /**
  * Yaad-khana: everything the twins remember, one tab per twin (what that twin
  * can read), grouped into Niji (its private vault), About the twin, About
- * you, and projects. Each item shows who heard it, when, and how. The owner
+ * you, and projects, plus a Diary view (the twin's nightly entries, which the
+ * owner can read, hide or forget). Each item shows who heard it, when, and how. The owner
  * can edit, pin and forget items, forget everything learned today (two
  * clicks) and export everything. The owner may open both vaults; the twins
  * cannot read each other's.
@@ -25,6 +27,7 @@ export function YaadKhanaPanel({
 }) {
   const [memories, setMemories] = useState<readonly DesktopMemory[]>();
   const [twin, setTwin] = useState<Twin>(initialTwin);
+  const [view, setView] = useState<'memories' | 'diary'>('memories');
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [confirmToday, setConfirmToday] = useState(false);
@@ -99,7 +102,8 @@ export function YaadKhanaPanel({
   }
 
   const groups = memories ? groupsFor(twin, memories) : [];
-  const count = (option: Twin) => memories?.filter(memory => memory.visibleTo.includes(option)).length ?? 0;
+  const count = (option: Twin) => memories?.filter(memory => memory.visibleTo.includes(option) && memory.kind !== 'diary').length ?? 0;
+  const diaryCount = memories ? diaryFor(twin, memories).length : 0;
 
   const row = (memory: DesktopMemory) => {
     const isEditing = editing?.id === memory.id;
@@ -184,8 +188,24 @@ export function YaadKhanaPanel({
             </button>
           ))}
         </div>
+        <div className="model-segmented memory-views" role="group" aria-label="Show">
+          <button type="button" className={view === 'memories' ? 'model-segment-active' : ''} aria-pressed={view === 'memories'} onClick={() => setView('memories')}>
+            Yaadein
+          </button>
+          <button type="button" className={view === 'diary' ? 'model-segment-active' : ''} aria-pressed={view === 'diary'} onClick={() => setView('diary')}>
+            Diary{memories ? ` (${diaryCount})` : ''}
+          </button>
+        </div>
         <div id="memory-tabpanel" role="tabpanel" aria-labelledby={`memory-tab-${twin}`}>
-          {memories === undefined && !error ? (
+          {memories && view === 'diary' ? (
+            <DiaryView
+              twin={twin}
+              memories={memories}
+              busy={busy}
+              onHide={(id, hidden) => void run(() => window.vyomara.hideMemory(id, hidden), 'The diary entry could not be changed.')}
+              onForget={id => void run(() => window.vyomara.forgetMemory(id), 'The diary entry could not be removed.')}
+            />
+          ) : memories === undefined && !error ? (
             <p className="history-message" role="status">Loading…</p>
           ) : memories && groups.length === 0 ? (
             <p className="history-message">

@@ -32,7 +32,8 @@ function ordered(items: readonly DesktopMemory[]): DesktopMemory[] {
  * the other twin, the world, then one group per project. Empty groups are left out.
  */
 export function groupsFor(twin: Twin, memories: readonly DesktopMemory[]): MemoryGroup[] {
-  const mine = memories.filter(memory => memory.visibleTo.includes(twin));
+  // Diary entries have their own view (diaryFor).
+  const mine = memories.filter(memory => memory.visibleTo.includes(twin) && memory.kind !== 'diary');
   const niji = mine.filter(memory => memory.vault === twin);
   const rest = mine.filter(memory => memory.vault !== twin);
   const general = rest.filter(memory => memory.project === undefined);
@@ -61,7 +62,7 @@ const SOURCE_LABEL: Readonly<Record<string, string>> = {
   twin_observed: 'noticed',
   inferred: 'inferred',
   reflection: 'reflection',
-  fiction: 'story',
+  fiction: 'imagined (not a fact)',
 };
 
 /** "heard by Vyom · 3 Dec 2026 · you said · kept from Vyomara" */
@@ -71,4 +72,23 @@ export function provenance(memory: DesktopMemory, locale?: string): string {
   const when = Number.isNaN(date.getTime()) ? undefined : date.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
   const kept = memory.keptFrom && memory.keptFrom.length > 0 ? `kept from ${memory.keptFrom.map(twin => TWIN_NAME[twin]).join(' and ')}` : undefined;
   return [heard, when, SOURCE_LABEL[memory.source] ?? memory.source, kept].filter(Boolean).join(' · ');
+}
+
+/**
+ * One twin's diary (spec §4.5, §11 "read or hide the diary"): its own entries,
+ * newest first, hidden ones included (the owner may open them again). Entries
+ * live in the twin's vault, so `vault` names the twin who wrote them.
+ */
+export function diaryFor(twin: Twin, memories: readonly DesktopMemory[]): DesktopMemory[] {
+  return memories
+    .filter(memory => memory.kind === 'diary' && memory.vault === twin)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+/** The heading of a diary entry: its date, e.g. "Sat, 5 Dec 2026". */
+export function diaryDate(memory: DesktopMemory, locale?: string): string {
+  const date = new Date(memory.createdAt);
+  return Number.isNaN(date.getTime())
+    ? memory.createdAt
+    : date.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 }

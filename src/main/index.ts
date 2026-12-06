@@ -69,6 +69,7 @@ import { PermissionsService } from './services/permissions.ts';
 import { CloudHelperService } from './services/cloud-helper.ts';
 import { AssistantState } from './services/assistant-state.ts';
 import { IdentityStore } from './services/identity-store.ts';
+import { BackgroundScheduler } from './services/scheduler.ts';
 import type { MainContext } from './context.ts';
 import { publicErrorMessage } from './errors.ts';
 import { acknowledgementFor, progressLineFor, REQUEST_ACKNOWLEDGEMENT, requestAcknowledgement } from '../voice/shared/acknowledgement.ts';
@@ -266,6 +267,8 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
 
   const controller = new AbortController();
   activeRequest = controller;
+  // The owner comes first: a background job (diary, drift probes) stops and runs again later.
+  backgroundScheduler.interrupt();
   const desktopConfig = desktopConfigFor(config);
   const approvals = new FileOperationApprovalManager({
     config: desktopConfig,
@@ -432,6 +435,11 @@ registerAssistantIpc(mainContext, assistant, persona => {
 });
 registerIdentityIpc(mainContext, new IdentityStore(app.getPath('userData')));
 registerTwinStateIpc(mainContext);
+const backgroundScheduler = new BackgroundScheduler({
+  config: () => config,
+  twinDataFolder: app.getPath('userData'),
+  isBusy: () => activeRequest !== undefined || hearing.listening || hearing.dictating || speaking.live !== undefined,
+});
 
 app.whenReady().then(async () => {
   if (!hasSingleInstanceLock) return;
@@ -502,6 +510,7 @@ app.whenReady().then(async () => {
     }
     await cloudHelper.load(helper);
     await workMode.load(loaded.mode ?? 'normal');
+    backgroundScheduler.start(config.dataDirectory);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Configuration is invalid.';
     dialog.showErrorBox('Vyomara configuration error', message);
@@ -582,6 +591,7 @@ app.on('before-quit', () => {
   speaking.runner.stop();
   hearing.stop();
   usageSampler?.stop();
+  backgroundScheduler.stop();
   speaking.voice.stop();
   try { usageStore?.close(); } catch { /* already closed */ }
 });

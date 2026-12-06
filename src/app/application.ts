@@ -7,3 +7,4 @@ export { primeModel, type RequestOptions, type RequestResult, runRequest } from 
 export { deleteDesktopSession, exportDesktopSession, readDesktopSession, readDesktopSessions } from './sessions.ts';
 export { noteTraceLater, readTrace, recentTraces, startTrace } from './tracing.ts';
 export { isModeId, MODE_IDS, MODE_MEMORY_GB, modeLabel, modeProfile, modeSwitchError, switchMode, withMode, type ModeId, type ModeSwitchResult } from './modes.ts';
+export { backgroundJobs, type BackgroundJobOptions } from './background-jobs.ts';

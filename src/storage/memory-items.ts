@@ -189,14 +189,72 @@ export class MemoryItemStore {
   }
 
   /**
+   * What `me` may see that was learned in [since, until) (ISO times), oldest first.
+   * The nightly reflection and diary read only this, so they never see what `me` may not.
+   */
+  visibleBetween(me: TwinId, since: string, until: string, limit = 200): readonly MemoryItem[] {
+    return this.#db.prepare(`SELECT * FROM memory_item WHERE ${ACCESS_RULE}
+      AND learned_at >= :since AND learned_at < :until ORDER BY learned_at ASC LIMIT :limit`)
+      .all({ me, other: otherTwin(me), since, until, limit }).map(rowToItem);
+  }
+
+  /** Live items of one kind owned by `owner` learned at or after `since` (the fiction cap counts these). */
+  countOwnedSince(owner: MemoryOwner, kind: MemoryKind, since: string): number {
+    const row = this.#db.prepare(`SELECT COUNT(*) AS n FROM memory_item
+      WHERE deleted_at IS NULL AND owner = ? AND kind = ? AND learned_at >= ?`).get(owner, kind, since) as { n?: unknown } | undefined;
+    return Number(row?.n ?? 0);
+  }
+
+  /**
+   * Episodes the weekly archive may reduce to a summary (spec §4.5): learned before
+   * `before`, importance <= `maxImportance`, never recalled, and never one of the
+   * kinds or marks that are never auto-forgotten (pinned, promises, secrets, importance >= 8).
+   */
+  archiveCandidates(before: string, maxImportance = 3, limit = 500): readonly MemoryItem[] {
+    return this.#db.prepare(`SELECT * FROM memory_item
+      WHERE deleted_at IS NULL AND valid_to IS NULL AND kind = 'episode'
+        AND learned_at < ? AND importance <= ? AND importance < 8 AND access_count = 0
+        AND user_pinned = 0 AND (secret_from IS NULL OR secret_from = '[]')
+      ORDER BY learned_at ASC LIMIT ?`).all(before, Math.min(maxImportance, 7), limit).map(rowToItem);
+  }
+
+  /**
+   * Live facts that a near-duplicate merge may consider: never pinned, promises or secrets.
+   * Owned by `owner`, newest first.
+   */
+  mergeCandidates(owner: MemoryOwner, limit = 500): readonly MemoryItem[] {
+    return this.#db.prepare(`SELECT * FROM memory_item
+      WHERE deleted_at IS NULL AND valid_to IS NULL AND kind = 'fact' AND owner = ?
+        AND user_pinned = 0 AND importance < 8 AND (secret_from IS NULL OR secret_from = '[]')
+      ORDER BY learned_at DESC LIMIT ?`).all(owner, limit).map(rowToItem);
+  }
+
+  /**
+   * Retires items without the cascade of `forget`: used when the weekly jobs fold
+   * items into a summary or a newer duplicate, so what was derived from them stays.
+   */
+  retire(ids: readonly string[]): void {
+    const at = this.#now().toISOString();
+    const soft = this.#db.prepare('UPDATE memory_item SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL');
+    const fts = this.#db.prepare('DELETE FROM memory_fts WHERE id = ?');
+    for (const id of ids.slice(0, 1_000)) {
+      soft.run(at, id);
+      fts.run(id);
+    }
+  }
+
+  /**
    * What `addressed` must never say (spec §4.2 output leak check): live items kept
    * secret from it, and everything in the other twin's private vault. Its own items
    * not kept from it, and shared items not kept from it, are never returned.
    * Hidden items are included: the owner hid them from view, not made them sayable.
+   * Diary entries are left out: a diary is private because it is personal, it
+   * quotes shared facts the addressed twin may say, it never appears in a
+   * conversation, and whatever secret it holds is forbidden through its source item.
    */
   forbiddenFor(addressed: TwinId, limit = 500): readonly MemoryItem[] {
     return this.#db.prepare(`SELECT * FROM memory_item
-      WHERE deleted_at IS NULL AND valid_to IS NULL
+      WHERE deleted_at IS NULL AND valid_to IS NULL AND kind != 'diary'
         AND ((owner = :other AND visibility = 'private')
           OR (secret_from IS NOT NULL AND EXISTS (SELECT 1 FROM json_each(secret_from) WHERE value = :me)))
       ORDER BY learned_at DESC LIMIT :limit`).all({ me: addressed, other: otherTwin(addressed), limit }).map(rowToItem);

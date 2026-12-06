@@ -27,3 +27,16 @@ export {
   type NewMemoryItem,
   type TwinId,
 } from '../../storage/memory-items.ts';
+export {
+  clampWords, diaryPrompt, diarySources, diaryWindow, MAX_DIARY_WORDS, modelDiaryWriter, rulesEntry, usableModelEntry, writeDiary,
+  type DiaryOptions, type DiaryResult, type DiarySource, type DiaryWriter,
+} from './diary.ts';
+export {
+  checkInsights, lastReflection, MAX_INSIGHTS, modelReflector, parseInsights, REFLECT_PROMPT, reflect, reflectionSources,
+  REFLECTION_THRESHOLD, shouldReflect,
+  type Insight, type ReflectionSource, type ReflectOptions, type ReflectResult, type Reflector,
+} from './reflect.ts';
+export {
+  ARCHIVE_AFTER_DAYS, ARCHIVE_MAX_IMPORTANCE, archiveOldEpisodes, DUPLICATE_JACCARD, jaccard, mergeNearDuplicates, weeklyForget,
+  type ForgetResult,
+} from './forget.ts';

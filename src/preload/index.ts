@@ -244,6 +244,9 @@ const api: VyomaraDesktopApi = {
   pinMemory(id: string, pinned: boolean) {
     return ipcRenderer.invoke('vyomara:memory-pin', { id, pinned });
   },
+  hideMemory(id: string, hidden: boolean) {
+    return ipcRenderer.invoke('vyomara:memory-hide', { id, hidden });
+  },
   forgetMemoriesToday() {
     return ipcRenderer.invoke('vyomara:memories-forget-today');
   },

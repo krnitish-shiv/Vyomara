@@ -52,6 +52,9 @@ await new Promise((resolveClose, rejectClose) => {
     CREATE TABLE IF NOT EXISTS memory_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);`);
   memory.prepare(`INSERT INTO memory_item (id, kind, owner, subject, visibility, heard_by, source, secret_from, text, importance, learned_at)
     VALUES ('m1', 'fact', 'vyom', 'user', 'private', '["vyom"]', 'user_said', '["vyomara"]', 'The user is planning a surprise gift for Vyomara.', 7, '2026-11-01T00:00:00.000Z')`).run();
+  // Vyom's nightly diary entry (spec §4.5): private to him, shown only in Yaad-khana's Diary view.
+  memory.prepare(`INSERT INTO memory_item (id, kind, owner, subject, visibility, heard_by, source, text, importance, learned_at, derived_from_ids)
+    VALUES ('d1', 'diary', 'vyom', 'vyom', 'private', '["vyom"]', 'reflection', '2026-11-01. Aaj ka din: ek baat yaad rahi, jo main sambhal kar rakh raha hoon.', 4, '2026-11-01T22:00:00.000Z', '["m1"]')`).run();
   memory.close();
 }
 
@@ -902,6 +905,32 @@ try {
   await evaluate(`[...document.querySelectorAll('#memories-panel .memory-actions button')].find(button => button.textContent === 'Cancel').click()`);
   await waitFor(async () => (await evaluate(`[...document.querySelectorAll('#memories-panel .memory-actions button')].some(button => button.textContent === 'Export all')`)) || undefined, 'the memory actions after Cancel');
   assert(true, 'cancelling Forget today keeps every memory');
+  assert(!(await evaluate(`document.querySelector('#memory-tabpanel')?.textContent ?? ''`)).includes('sambhal kar'), 'diary entries are not listed among memories');
+  await evaluate(`[...document.querySelectorAll('#memories-panel .memory-views button')].find(button => button.textContent.startsWith('Diary')).click()`);
+  const diaryText = await waitFor(async () => {
+    const text = await evaluate(`document.querySelector('#memory-tabpanel')?.textContent ?? ''`);
+    return text.includes('sambhal kar rakh raha hoon') ? text : undefined;
+  }, 'Vyom’s diary');
+  await shot('yaad-khana-diary');
+  assert(diaryText.includes('Hide') && diaryText.includes('Forget'), 'the Diary view shows Vyom’s entry with Hide and Forget');
+  await evaluate(`document.querySelector('#memory-tab-vyomara').click()`);
+  const herDiary = await waitFor(async () => {
+    const state = await evaluate(`({ selected: document.querySelector('#memory-tab-vyomara')?.getAttribute('aria-selected'), text: document.querySelector('#memory-tabpanel')?.textContent ?? '' })`);
+    return state.selected === 'true' ? state.text : undefined;
+  }, 'Vyomara’s diary');
+  assert(!herDiary.includes('sambhal kar rakh raha') && herDiary.includes('no diary entries yet'), 'Vyomara’s diary does not show Vyom’s entry');
+  await evaluate(`document.querySelector('#memory-tab-vyom').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#memory-tabpanel')?.textContent ?? ''`)).includes('sambhal kar') || undefined, 'Vyom’s diary again');
+  await evaluate(`document.querySelector('#memories-panel button[aria-label^="Hide diary entry"]').click()`);
+  const hiddenDiary = await waitFor(async () => {
+    const text = await evaluate(`document.querySelector('#memory-tabpanel')?.textContent ?? ''`);
+    return text.includes('Hidden entry') ? text : undefined;
+  }, 'the hidden diary entry');
+  assert(!hiddenDiary.includes('sambhal kar') && hiddenDiary.includes('Show'), 'Hide folds the diary entry away and offers Show');
+  await evaluate(`document.querySelector('#memories-panel button[aria-label^="Show diary entry"]').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#memory-tabpanel')?.textContent ?? ''`)).includes('sambhal kar') || undefined, 'the shown diary entry');
+  assert(true, 'Show brings the diary entry back');
+  await evaluate(`[...document.querySelectorAll('#memories-panel .memory-views button')].find(button => button.textContent === 'Yaadein').click()`);
 
   // ⌘K (Meta = 4 in CDP modifiers) opens the palette; Escape closes it without closing the open panel.
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75, modifiers: 4 });
