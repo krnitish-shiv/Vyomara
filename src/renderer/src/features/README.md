@@ -14,6 +14,7 @@ One folder per screen feature (docs/code-organisation.md §3.3, §5.3). Each hol
 - `twin-stage/`: `TwinStage.tsx`, both twins with the answering one lit, state, AI badge, caption while speaking; `stage-state.ts` (`litTwin`: door feedback, the twin called by name lights before any reply).
 - `onboarding/`: `Onboarding.tsx` (first run, voiced by both twins: who they are, that they are AI, privacy, mic test), `steps.ts`, `MicTest.tsx` + `mic-level.ts`.
 - `saltanat/`: `SaltanatPanel.tsx` (engines: Ollama health, mode, memory bar, breakers; settings links; Mini window; privacy) and `saltanat.ts` (pure helpers).
+- `visual/`: the visual hub: `TableCard.tsx` + `tables.ts` (Markdown tables in replies drawn as tables, inline bars for a numeric column).
 - `palette/`: `CommandPalette.tsx` (⌘K: twins, actions, panels, conversations, memories) and `palette.ts` (pure ranking).
 - `identity/`: `IdentityPanel.tsx` + CSS, the Pehchaan-patra editor (twin switch, card fields, Save, Reset to default, preview of the rendered card); `SelfSection.tsx`, the evolving self below it (note, Save, changelog with Revert).
 - `mood/`: `MoodLine.tsx` + CSS, the mood line (words · cause) under the twin picker.

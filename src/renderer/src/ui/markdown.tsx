@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react';
+import { TableCard } from '../features/visual/TableCard.tsx';
+import { isTableStart, readTable, type TableData } from '../features/visual/tables.ts';
 
 /**
  * Small, safe Markdown renderer for assistant replies: fenced code blocks,
- * headings, bullet/numbered lists, horizontal rules, **bold**, `code`, and
+ * headings, bullet/numbered lists, horizontal rules, tables (drawn by
+ * features/visual, with bars for a numeric column), **bold**, `code`, and
  * links ([text](https://…) and bare URLs). It builds React elements only (no
  * HTML injection); links open in the user's browser, never inside the app.
  */
@@ -65,6 +68,7 @@ type Block =
   | { readonly type: 'heading'; readonly level: number; readonly text: string }
   | { readonly type: 'list'; readonly ordered: boolean; readonly items: string[] }
   | { readonly type: 'rule' }
+  | { readonly type: 'table'; readonly table: TableData }
   | { readonly type: 'paragraph'; readonly text: string };
 
 export function parseMarkdownBlocks(source: string): Block[] {
@@ -87,6 +91,13 @@ export function parseMarkdownBlocks(source: string): Block[] {
         index += 1;
       }
       blocks.push({ type: 'code', language: fence[1] ?? '', text: code.join('\n') });
+      continue;
+    }
+    if (isTableStart(lines, index)) {
+      flush();
+      const { table, next } = readTable(lines, index);
+      blocks.push({ type: 'table', table });
+      index = next - 1;
       continue;
     }
     const heading = /^(#{1,4})\s+(.*)$/u.exec(line);
@@ -140,6 +151,8 @@ export function MessageContent({ text }: { readonly text: string }) {
           }
           case 'rule':
             return <hr key={key} />;
+          case 'table':
+            return <TableCard key={key} table={block.table} render={(cell, cellKey) => inline(cell, `${key}-${cellKey}`)} />;
           default:
             return <p key={key} className="message-text">{inline(block.text, key)}</p>;
         }
