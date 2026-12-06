@@ -66,6 +66,7 @@ test('every desk tool exists in the default tool registry', () => {
     browser: { perform: async () => ({}) },
     system: {},
     planner: { perform: async () => ({ detail: '' }) },
+    mail: { perform: async () => ({ detail: '' }) },
     usage: { usage: () => [] },
   } as unknown as ActionToolPorts;
   const ids = new Set(createDefaultToolRegistry(config, {
@@ -92,7 +93,7 @@ test('the catalog is one stable line per desk', () => {
   assert.equal(catalog.length, DESKS.length);
   assert.deepEqual(deskCatalog(), catalog);
   assert.ok(catalog.every(line => !line.includes('\n')));
-  assert.equal(catalog[0], `Vishwa (vishwa, Engineering): ${deskFor('vishwa')?.when}. Skills: coder, debugger, tester.`);
+  assert.equal(catalog[0], `Vishwa (vishwa, Engineering): ${deskFor('vishwa')?.when}. Skills: coder, debugger, tester, reviewer, devops, architect.`);
 });
 
 test('skills load on demand, and every listed skill has a SKILL.md', () => {

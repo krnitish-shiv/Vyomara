@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { ChromeBrowser } from '../connectors/chrome.ts';
 import { MacSystemControl } from '../connectors/mac/system-control.ts';
+import { MacMail } from '../connectors/mac/mail.ts';
 import { MacPlanner } from '../connectors/mac/planner.ts';
 import { ExclusiveImageJobs, MfluxImageEngine } from '../engines/image.ts';
 import { canShowDiff, VSCodeDiffPreview } from '../connectors/vscode/diff.ts';
@@ -109,6 +110,7 @@ const speaking = new Speaking({
 const chromeBrowser = existsSync('/Applications/Google Chrome.app') ? new ChromeBrowser() : undefined;
 const macSystemControl = process.platform === 'darwin' ? new MacSystemControl() : undefined;
 const macPlanner = process.platform === 'darwin' ? new MacPlanner() : undefined;
+const macMail = process.platform === 'darwin' ? new MacMail() : undefined;
 
 /** Spec §9.2 "Image job": one picture at a time; the talker leaves memory first and is warmed again after. */
 let imageQueue: ExclusiveImageJobs | undefined;
@@ -235,6 +237,7 @@ function desktopToolOptions(
       ...(chromeBrowser ? { browser: chromeBrowser } : {}),
       ...(macSystemControl ? { system: macSystemControl } : {}),
       ...(macPlanner ? { planner: macPlanner } : {}),
+      ...(macMail ? { mail: macMail } : {}),
       ...(desktopConfig.imageEngine ? { image: imageJobs(desktopConfig) } : {}),
       ...(usageStore ? { usage: { usageSince: (day: string) => usageStore!.appUsageSince(day) } } : {}),
       mcp: mcpManager,

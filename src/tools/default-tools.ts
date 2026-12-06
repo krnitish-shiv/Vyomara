@@ -15,6 +15,7 @@ import { registerDelegateTool, type DelegatePort } from './agent/delegate.ts';
 import { registerTwinAskTool, type TwinAskPort } from './agent/twin-ask.ts';
 import { registerMcpTools } from './mcp/index.ts';
 import { registerSystemTool } from './system/index.ts';
+import { registerMailTool } from './mail/index.ts';
 import { registerPlannerTool } from './planner/index.ts';
 import { registerImageTool } from './image/index.ts';
 import { registerVscodeTool } from './vscode/index.ts';
@@ -57,6 +58,7 @@ export function createDefaultToolRegistry(
     if (includeFilesystemTools) registerVscodeTool(registry, config, options.actions);
     if (options.actions.system) registerSystemTool(registry, options.actions.system, options.actions.approval);
     if (options.actions.planner) registerPlannerTool(registry, options.actions.planner, options.actions.approval);
+    if (options.actions.mail) registerMailTool(registry, options.actions.mail, options.actions.approval);
     if (options.actions.image) registerImageTool(registry, options.actions.image, options.actions.approval);
   }
   if (options.delegate) registerDelegateTool(registry, options.delegate);

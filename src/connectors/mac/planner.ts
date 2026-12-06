@@ -11,7 +11,7 @@ import type { CalendarEvent, PlannerAction, PlannerPort, PlannerResult, Reminder
 /** Runs osascript with a JavaScript program and arguments; resolves with stdout. */
 export type RunJxa = (script: string, args: readonly string[], signal: AbortSignal) => Promise<string>;
 
-const runJxa: RunJxa = (script, args, signal) => new Promise((resolve, reject) => {
+export const runJxa: RunJxa = (script, args, signal) => new Promise((resolve, reject) => {
   const child = execFile('/usr/bin/osascript', ['-l', 'JavaScript', '-e', script, ...args], { timeout: 30_000, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
     if (error) reject(new Error(String(stderr || error.message)));
     else resolve(stdout);
