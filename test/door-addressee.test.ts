@@ -25,6 +25,12 @@ const CALLS: readonly (readonly [string, 'vyom' | 'vyomara'])[] = [
   ['Vyomara, Vyom ko mat batana', 'vyomara'],
   ['Vyom ko mat batana, Vyomara', 'vyomara'],
   ['Vyom, Vyomara kaisi hai?', 'vyom'],
+  // asking for a twin, wherever the name sits
+  ['mujhe Vyomara se baat karni hai', 'vyomara'],
+  ['Vyomara se baat karo na', 'vyomara'],
+  ['Vyom ko bulao', 'vyom'],
+  ['can I talk to Vyomara?', 'vyomara'],
+  ['Vyom, Vyomara ko bolo', 'vyom'],
 ];
 
 const NOT_CALLS: readonly string[] = [
@@ -36,6 +42,8 @@ const NOT_CALLS: readonly string[] = [
   'Vyom bhai ko batao',
   'Vyom aur Vyomara dono aao',
   'Vyom se poochna',
+  'Vyomara se poocho',
+  'Vyom se baat ho gayi kal',
   'Vyomara ne kya kaha',
   "Vyom's code dekho",
   'Vyom is my brother',

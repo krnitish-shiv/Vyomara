@@ -73,11 +73,33 @@ function addressedAtEnd(text: string): TwinId | undefined {
   return twin !== undefined && (rest === '' || HONORIFICS.has(rest)) ? twin : undefined;
 }
 
+/** After a name, asking to talk to that twin ("Vyomara se baat karni hai", "Vyom ko bulao"). */
+const ASK_FOR_AFTER = /^(?:se (?:baat|bat) (?:karni|karna|karo|karao|karwao|karvao|karunga|karungi|kara|karwa|karva)\b|ko (?:bulao|bulana|bula do|bulado|bulaiye)\b)/u;
+
+/** Before a name, asking to talk to that twin ("talk to Vyomara", "let me speak with Vyom"). */
+const ASK_FOR_BEFORE = /\b(?:talk|speak|chat) (?:to|with)$/u;
+
+/**
+ * "mujhe Vyomara se baat karni hai", "Vyom ko bulao", "talk to Vyomara": the
+ * owner asks for that twin, so that twin answers, wherever the name sits.
+ */
+function askedFor(text: string): TwinId | undefined {
+  const words = text.trim().split(/\s+/u);
+  for (const [index, word] of words.entries()) {
+    const name = speechWords(word)[0];
+    const twin = name === undefined ? undefined : twinNamedBy(name);
+    if (twin === undefined) continue;
+    if (ASK_FOR_AFTER.test(romanWords(words.slice(index + 1, index + 4).join(' ')))) return twin;
+    if (ASK_FOR_BEFORE.test(romanWords(words.slice(Math.max(0, index - 2), index).join(' ')))) return twin;
+  }
+  return undefined;
+}
+
 /**
  * The twin this message is addressed to, or undefined when no twin is called
  * by name (a mention like "Vyom ko mat batana" is not a call). Pure.
  */
 export function addressee(text: string): TwinId | undefined {
   if (text.trim() === '') return undefined;
-  return addressedAtStart(text) ?? addressedAtEnd(text);
+  return addressedAtStart(text) ?? addressedAtEnd(text) ?? askedFor(text);
 }
