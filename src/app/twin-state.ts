@@ -5,6 +5,7 @@
  * event. A state file that cannot be opened never blocks a request.
  */
 import type { TwinId } from '../storage/memory-items.ts';
+import { moodSignals } from '../empire/twins/mood-signals.ts';
 import { TwinStateStore } from '../storage/twin-state.ts';
 import {
   EvolvingSelf,
@@ -73,8 +74,10 @@ export function addMoodEvent(dataDirectory: string, twin: TwinId, events: MoodEv
 }
 
 /** What the finished request says about the twin's mood: a failure, or work done with tools. Cancels say nothing. */
-export function requestMoodEvents(outcome: { readonly failed: boolean; readonly canceled: boolean; readonly toolsSucceeded: number }): readonly MoodEvent[] {
+export function requestMoodEvents(outcome: { readonly failed: boolean; readonly canceled: boolean; readonly toolsSucceeded: number; readonly utterance?: string }): readonly MoodEvent[] {
   if (outcome.canceled) return [];
-  if (outcome.failed) return ['task_failed'];
-  return outcome.toolsSucceeded > 0 ? ['task_succeeded'] : [];
+  // The owner's own words first (thanks, praise, sadness, …), then what the task did; at most two.
+  const said = outcome.utterance ? moodSignals(outcome.utterance) : [];
+  const done: MoodEvent[] = outcome.failed ? ['task_failed'] : outcome.toolsSucceeded > 0 ? ['task_succeeded'] : [];
+  return [...said, ...done].slice(0, 2);
 }

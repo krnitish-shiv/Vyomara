@@ -379,7 +379,7 @@ export async function runRequest(
     });
     // Spec §5: what the app saw this turn moves the twin's mood (incognito writes nothing).
     if (!options.incognito) {
-      addMoodEvent(config.dataDirectory, twin, requestMoodEvents({ failed: outcome.kind === 'failed', canceled: outcome.kind === 'canceled', toolsSucceeded }));
+      addMoodEvent(config.dataDirectory, twin, requestMoodEvents({ failed: outcome.kind === 'failed', canceled: outcome.kind === 'canceled', toolsSucceeded, utterance: prompt }));
     }
     trace.finish(outcome);
 
