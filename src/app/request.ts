@@ -14,7 +14,7 @@ import { withMode } from '../engines/modes.ts';
 import { Session } from '../session/session.ts';
 import { checkReply, findLeaks, leakDeflection, leakingItems } from '../empire/memory/leak-check.ts';
 import { openTwinMemory } from '../empire/memory/twin-memory.ts';
-import { queryVector } from './knowledge.ts';
+import { queryVector, semanticLeaks } from './knowledge.ts';
 import { CRISIS_REPLY, isCrisis } from '../empire/governance/crisis.ts';
 import { wellbeingFor } from './wellbeing.ts';
 import { identityReminderFor, loadIdentity, renderIdentity } from '../empire/twins/index.ts';
@@ -338,7 +338,10 @@ export async function runRequest(
     }
     // Spec §4.2 backstop, on the finished reply: a leak only the whole reply shows, or a secret added mid-request.
     if (response !== undefined && requestError === undefined) try {
-      const check = await checkReply(twinMemory.store, twin, response);
+      const stringCheck = await checkReply(twinMemory.store, twin, response);
+      // Spec §4.2: embedding similarity as well, when the knowledge index is on (paraphrased secrets).
+      const semantic = stringCheck.leaked ? [] : await semanticLeaks(config, twinMemory.store, twin, response, signal);
+      const check = semantic.length > 0 ? { leaked: true, itemIds: semantic } : stringCheck;
       trace.event('privacy', 'leak.check', { leaked: check.leaked, refusals }, check.leaked ? 'error' : 'ok');
       // The worker's draft and its one regeneration were both refused: the agent ended with the deflection.
       const deflected = refusals - talkerRefusals >= 2;

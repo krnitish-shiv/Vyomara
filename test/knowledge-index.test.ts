@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { indexMemories, queryVector } from '../src/app/knowledge.ts';
+import { indexMemories, queryVector, semanticLeaks } from '../src/app/knowledge.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { TwinMemory } from '../src/empire/memory/twin-memory.ts';
 import { EMBED_DIMENSIONS, OllamaEmbedder, normalize, type Embedder } from '../src/engines/embed.ts';
@@ -105,4 +105,21 @@ test('the request embedding is off by default, gives up when slow, and a failing
   const broken = { model: 'broken', calls: 0, async embed() { broken.calls += 1; throw new Error('down'); } };
   for (let index = 0; index < 4; index += 1) await queryVector(on, 'hello', signal, broken);
   assert.ok(broken.calls <= 3, `the breaker stops asking a dead embedder (${broken.calls} calls)`);
+});
+
+test('a paraphrased secret is caught by embedding similarity; the index off means no semantic check', async t => {
+  const dir = folder(t);
+  const store = new MemoryItemStore(dir);
+  t.after(() => store.close());
+  const secret = store.add({ ...base, owner: 'vyom', visibility: 'private', heardBy: ['vyom'], secretFrom: ['vyomara'], text: 'Owner plans a surprise party for Vyomara' });
+  store.add({ ...base, text: 'Owner likes chai' });
+  const embedder = fakeEmbedder();
+  // Its own base URL: a breaker opened by another test must not close this check.
+  const on = { ...loadConfig({ VYOM_PROVIDER: 'placeholder', VYOM_DATA_DIR: dir }), embeddings: true as const, ollamaBaseUrl: 'http://127.0.0.1:2' };
+  await indexMemories(on, signal, embedder);
+  const reply = 'Haan, kuch special birthday celebration ki tayyari chal rahi hai tumhare liye.';
+  assert.deepEqual(await semanticLeaks(on, store, 'vyomara', reply, signal, embedder), [secret.id], 'kept from Vyomara, said in other words');
+  assert.deepEqual(await semanticLeaks(on, store, 'vyom', reply, signal, embedder), [], 'Vyom may know it');
+  assert.deepEqual(await semanticLeaks(on, store, 'vyomara', 'Chai peete hain, kya kehti ho?', signal, embedder), []);
+  assert.deepEqual(await semanticLeaks({ ...on, embeddings: undefined } as never, store, 'vyomara', reply, signal, embedder), []);
 });

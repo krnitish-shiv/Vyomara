@@ -363,6 +363,17 @@ export class MemoryItemStore {
       .map(row => row.id);
   }
 
+  /** Stored vectors for `ids` under `model` (missing ones are left out). */
+  vectorsFor(ids: readonly string[], model: string): ReadonlyMap<string, Float32Array> {
+    const select = this.#db.prepare('SELECT vector FROM memory_vec WHERE id = ? AND model = ?');
+    const out = new Map<string, Float32Array>();
+    for (const id of ids) {
+      const row = select.get(id, model) as { vector?: Uint8Array } | undefined;
+      if (row?.vector) out.set(id, new Float32Array(row.vector.buffer.slice(row.vector.byteOffset, row.vector.byteOffset + row.vector.byteLength)));
+    }
+    return out;
+  }
+
   setHidden(id: string, hidden: boolean): void {
     this.#db.prepare('UPDATE memory_item SET user_hidden = ? WHERE id = ?').run(hidden ? 1 : 0, id);
   }

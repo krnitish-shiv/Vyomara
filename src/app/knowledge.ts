@@ -7,8 +7,8 @@
  */
 import type { AppConfig } from '../config/config.ts';
 import { CircuitBreaker, breakerFor } from '../engines/breaker.ts';
-import { MAX_EMBED_BATCH, OllamaEmbedder, type Embedder } from '../engines/embed.ts';
-import { MemoryItemStore } from '../storage/memory-items.ts';
+import { cosine, MAX_EMBED_BATCH, OllamaEmbedder, type Embedder } from '../engines/embed.ts';
+import { MemoryItemStore, type TwinId } from '../storage/memory-items.ts';
 
 /** How long a request waits for its embedding before going FTS-only (a cold load takes longer; the next turn is warm). */
 export const QUERY_EMBED_TIMEOUT_MS = 800;
@@ -62,5 +62,47 @@ export async function indexMemories(config: AppConfig, signal: AbortSignal, embe
     return items.length;
   } finally {
     store.close();
+  }
+}
+
+/** Cosine at which a reply sentence counts as saying a forbidden item (spec §4.2 "embedding similarity"). */
+export const SEMANTIC_LEAK_THRESHOLD = 0.86;
+
+/**
+ * The backstop after the string check: ids of items kept from `twin` that a
+ * sentence of `reply` says in other words. Needs the index on and the items
+ * embedded; any embedder trouble means "no semantic hits" (the string check
+ * already ran). Up to 8 sentences, one embedder call.
+ */
+export async function semanticLeaks(
+  config: AppConfig,
+  store: Pick<MemoryItemStore, 'forbiddenFor' | 'vectorsFor'>,
+  twin: TwinId,
+  reply: string,
+  signal: AbortSignal,
+  embedder: Embedder = embedderFor(config),
+): Promise<readonly string[]> {
+  if (!config.embeddings || reply.trim() === '') return [];
+  const forbidden = store.forbiddenFor(twin);
+  if (forbidden.length === 0) return [];
+  const vectors = store.vectorsFor(forbidden.map(item => item.id), embedder.model);
+  if (vectors.size === 0) return [];
+  const sentences = reply.split(/(?<=[.!?।])\s+|\n+/u).map(part => part.trim()).filter(part => part.split(/\s+/u).length >= 3).slice(0, 8);
+  if (sentences.length === 0) return [];
+  const guard = breaker(config);
+  if (!guard.allow()) return [];
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), QUERY_EMBED_TIMEOUT_MS * 2);
+  try {
+    const embedded = await embedder.embed(sentences, AbortSignal.any([signal, timeout.signal]));
+    guard.success();
+    return [...vectors.entries()]
+      .filter(([, secret]) => embedded.some(sentence => cosine(sentence, secret) >= SEMANTIC_LEAK_THRESHOLD))
+      .map(([id]) => id);
+  } catch {
+    if (!signal.aborted && !timeout.signal.aborted) guard.failure();
+    return [];
+  } finally {
+    clearTimeout(timer);
   }
 }
