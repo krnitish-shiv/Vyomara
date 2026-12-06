@@ -367,6 +367,8 @@ export interface VyomaraDesktopApi {
   onSpeechRecognition(listener: (event: DesktopSpeechRecognitionEvent) => void): () => void;
   /** Says a line in the active twin's voice, or in `twin`'s voice (onboarding introduces both). */
   speakText(text: string, twin?: PersonaId): Promise<DesktopSpeechResult>;
+  /** Engines for the Saltanat page: Ollama up or down, what is loaded against this Mac's memory, breakers. */
+  getEngineStatus(): Promise<DesktopEngineStatus>;
   /** 👍/👎 on a reply, with an optional note; every 👎 becomes an eval candidate. */
   sendFeedback(feedback: DesktopFeedback): Promise<void>;
   /** Whether the first-run introduction was finished (or skipped). */
@@ -476,6 +478,14 @@ export interface DesktopIdentityView {
 export interface DesktopIdentityPreview {
   readonly preview?: string;
   readonly problem?: string;
+}
+
+export interface DesktopEngineStatus {
+  readonly ollama: 'up' | 'down';
+  readonly loaded: readonly { readonly name: string; readonly gb: number; readonly contextTokens?: number }[];
+  readonly totalGb: number;
+  readonly usedGb: number;
+  readonly breakers: readonly { readonly label: string; readonly state: 'closed' | 'open' | 'half-open' }[];
 }
 
 export interface DesktopFeedback {

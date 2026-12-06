@@ -27,6 +27,7 @@ import { YaadKhanaPanel } from '../features/memory/YaadKhanaPanel.tsx';
 import { TwinStage } from '../features/twin-stage/TwinStage.tsx';
 import { CommandPalette } from '../features/palette/CommandPalette.tsx';
 import { Onboarding } from '../features/onboarding/Onboarding.tsx';
+import { SaltanatPanel } from '../features/saltanat/SaltanatPanel.tsx';
 import type { PaletteCommand } from '../features/palette/palette.ts';
 import { activityOf, litTwin } from '../features/twin-stage/stage-state.ts';
 import { IdentityPanel } from '../features/identity/IdentityPanel.tsx';
@@ -76,6 +77,7 @@ export function App() {
   const [permissionsOpen, setPermissionsOpen] = useState(false);
   const [memoriesOpen, setMemoriesOpen] = useState(false);
   const [identityOpen, setIdentityOpen] = useState(false);
+  const [saltanatOpen, setSaltanatOpen] = useState(false);
   /** Whether the mini window (PiP) may appear over other apps. */
   const [pipEnabled, setPipEnabledState] = useState(false);
   const [fileOperationConfirmations, setFileOperationConfirmations] = useState<Record<string, string>>({});
@@ -206,6 +208,8 @@ export function App() {
   const memoriesTrigger = useRef<HTMLButtonElement>(null);
   const memoriesHeading = useRef<HTMLHeadingElement>(null);
   const identityTrigger = useRef<HTMLButtonElement>(null);
+  const saltanatTrigger = useRef<HTMLButtonElement>(null);
+  const saltanatHeading = useRef<HTMLHeadingElement>(null);
   const identityHeading = useRef<HTMLHeadingElement>(null);
   const permissionsHeading = useRef<HTMLHeadingElement>(null);
 
@@ -512,7 +516,7 @@ export function App() {
 
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
-  }, [historyOpen, modelsOpen, permissionsOpen, memoriesOpen, identityOpen]);
+  }, [historyOpen, modelsOpen, permissionsOpen, memoriesOpen, identityOpen, saltanatOpen]);
 
   async function addAttachments(files: readonly File[]): Promise<void> {
     const room = MAX_ATTACHMENTS - attachments.length;
@@ -1138,6 +1142,7 @@ export function App() {
     setPermissionsOpen(false);
     setMemoriesOpen(false);
     setIdentityOpen(false);
+    setSaltanatOpen(false);
     setModelsOpen(true);
   }
 
@@ -1150,6 +1155,7 @@ export function App() {
     setModelsOpen(false);
     setMemoriesOpen(false);
     setIdentityOpen(false);
+    setSaltanatOpen(false);
     setPermissionsOpen(true);
   }
 
@@ -1162,6 +1168,7 @@ export function App() {
     setModelsOpen(false);
     setPermissionsOpen(false);
     setIdentityOpen(false);
+    setSaltanatOpen(false);
     setMemoriesOpen(true);
   }
 
@@ -1174,7 +1181,21 @@ export function App() {
     setModelsOpen(false);
     setPermissionsOpen(false);
     setMemoriesOpen(false);
+    setSaltanatOpen(false);
     setIdentityOpen(true);
+  }
+
+  function toggleSaltanat(): void {
+    if (saltanatOpen) {
+      setSaltanatOpen(false);
+      return;
+    }
+    setHistoryOpen(false);
+    setModelsOpen(false);
+    setPermissionsOpen(false);
+    setMemoriesOpen(false);
+    setIdentityOpen(false);
+    setSaltanatOpen(true);
   }
 
   async function toggleHistory(): Promise<void> {
@@ -1187,6 +1208,7 @@ export function App() {
     setPermissionsOpen(false);
     setMemoriesOpen(false);
     setIdentityOpen(false);
+    setSaltanatOpen(false);
     setHistoryOpen(true);
     setHistoryLoading(true);
     setHistoryError(undefined);
@@ -1285,6 +1307,7 @@ export function App() {
     { id: 'new-chat', group: 'Actions', label: 'New conversation', keywords: 'naya chat start', run: startNewChat },
     { id: 'incognito', group: 'Actions', label: incognito ? 'Turn Incognito off' : 'Turn Incognito on', keywords: 'private no memory', hint: 'this conversation writes no memory', run: () => setIncognito(on => !on) },
     { id: 'voice', group: 'Actions', label: voiceListening ? 'Stop listening' : 'Start listening', keywords: 'voice mic microphone bolo', hint: '⌥Space', run: () => void voiceOrbAction() },
+    { id: 'open-saltanat', group: 'Open', label: 'Saltanat', keywords: 'engines settings privacy ollama memory breakers mode', run: () => { if (!saltanatOpen) toggleSaltanat(); } },
     { id: 'open-memory', group: 'Open', label: 'Yaad-khana', keywords: 'memories memory yaad remember', run: () => { if (!memoriesOpen) toggleMemories(); } },
     { id: 'open-identity', group: 'Open', label: 'Pehchaan', keywords: 'identity cards character', run: () => { if (!identityOpen) toggleIdentity(); } },
     { id: 'open-history', group: 'Open', label: 'History', keywords: 'itihaas conversations sessions', run: () => { if (!historyOpen) void toggleHistory(); } },
@@ -1506,6 +1529,9 @@ export function App() {
               : actionReview.current;
             review?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }}
+          saltanatOpen={saltanatOpen}
+          saltanatTriggerRef={saltanatTrigger}
+          onToggleSaltanat={toggleSaltanat}
           modelsOpen={modelsOpen}
           onToggleModels={() => void toggleModels()}
           permissionsOpen={permissionsOpen}
@@ -1692,7 +1718,21 @@ export function App() {
           </p>
         </section>
 
-        {identityOpen ? (
+        {saltanatOpen ? (
+          <SaltanatPanel
+            headingRef={saltanatHeading}
+            onClose={() => { setSaltanatOpen(false); saltanatTrigger.current?.focus(); }}
+            pipEnabled={pipEnabled}
+            onPipEnabled={enabled => void changePipEnabled(enabled)}
+            onOpen={target => {
+              if (target === 'models') void toggleModels();
+              else if (target === 'permissions') togglePermissions();
+              else if (target === 'identity') toggleIdentity();
+              else if (target === 'memories') toggleMemories();
+              else setOnboardingOpen(true);
+            }}
+          />
+        ) : identityOpen ? (
           <IdentityPanel
             initialTwin={persona}
             headingRef={identityHeading}

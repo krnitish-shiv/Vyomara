@@ -178,6 +178,9 @@ const api: VyomaraDesktopApi = {
     ipcRenderer.on('vyomara:speech-recognition-event', handler);
     return () => ipcRenderer.removeListener('vyomara:speech-recognition-event', handler);
   },
+  getEngineStatus() {
+    return ipcRenderer.invoke('vyomara:engines-status');
+  },
   sendFeedback(feedback: DesktopFeedback) {
     return ipcRenderer.invoke('vyomara:feedback', feedback);
   },

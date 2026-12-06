@@ -53,6 +53,7 @@ import { registerPermissionIpc } from './ipc/permissions.ts';
 import { registerCloudHelperIpc } from './ipc/cloud-helper.ts';
 import { registerOnboardingIpc } from './ipc/onboarding.ts';
 import { registerFeedbackIpc } from './ipc/feedback.ts';
+import { registerEnginesIpc } from './ipc/engines.ts';
 import { OnboardingStore } from './services/onboarding.ts';
 import { registerWorkModeIpc } from './ipc/work-mode.ts';
 import { WorkModeService } from './services/work-mode.ts';
@@ -423,6 +424,7 @@ registerModelIpc(mainContext, warmUpModel);
 registerPipIpc(mainContext, pip, showMainWindow);
 registerSpeakingIpc(mainContext, speaking);
 registerFeedbackIpc(mainContext);
+registerEnginesIpc(mainContext);
 registerOnboardingIpc(mainContext, new OnboardingStore(join(app.getPath('userData'), 'onboarding.json')));
 registerHearingIpc(mainContext, hearing, speaking);
 registerApprovalIpc(mainContext, {

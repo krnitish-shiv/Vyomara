@@ -860,6 +860,21 @@ try {
   await waitFor(async () => (await evaluate(`document.querySelector('.unfinished-task') === null`)) || undefined, 'the banner to close');
   assert(true, 'dismissing the unfinished task removes the banner');
 
+  // Saltanat: engines (health, memory bar, breakers), settings links, privacy.
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Saltanat')).click()`);
+  const saltanat = await waitFor(async () => {
+    const text = await evaluate(`document.querySelector('#saltanat-panel')?.textContent ?? ''`);
+    return text.includes('Ollama') ? text : undefined;
+  }, 'the Saltanat page');
+  assert(
+    saltanat.includes('Engines') && saltanat.includes('held by models') && saltanat.includes('Mode:') && saltanat.includes('Cloud helper is off') &&
+      await evaluate(`document.activeElement?.textContent === 'Saltanat'`),
+    'Saltanat shows Ollama health, the mode, the memory bar, settings and privacy, focus on its heading',
+  );
+  await shot('saltanat');
+  await evaluate(`[...document.querySelectorAll('#saltanat-panel .saltanat-link')].find(button => button.textContent.startsWith('Pehchaan')).click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#identity-panel') !== null && document.querySelector('#saltanat-panel') === null`)) || undefined, 'Pehchaan from Saltanat');
+  assert(true, 'a Saltanat link opens that setting in place of the page');
   await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Yaad-khana')).click()`);
   const memoriesText = await waitFor(async () => {
     const text = await evaluate(`document.querySelector('#memories-panel')?.textContent ?? ''`);

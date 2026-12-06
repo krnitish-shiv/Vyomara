@@ -65,6 +65,11 @@ export function breakerFor(engine: string, options?: BreakerOptions): CircuitBre
   return breaker;
 }
 
+/** Every breaker made so far and its state, for the Saltanat page (spec §10.4 "breaker status per engine"). */
+export function breakerStates(): readonly { readonly engine: string; readonly state: BreakerState }[] {
+  return [...breakers.entries()].map(([engine, breaker]) => ({ engine, state: breaker.state }));
+}
+
 function isDown(error: unknown): boolean {
   return error instanceof ProviderError && error.code === 'unavailable';
 }

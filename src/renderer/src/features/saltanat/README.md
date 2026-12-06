@@ -1,7 +1,13 @@
 # saltanat
 
-Saltanat page: engines and modes, 24 GB bar, breakers, models, voices, permissions, privacy, Mini, proactivity caps. Padaav 0. Code-organisation §5.3.
+Saltanat page (code-organisation §5.3, padaav 0, grows each padaav): one place for how the empire runs. Opened from the side nav ("Saltanat") or the palette.
 
-Placeholder (empire scaffold).
+- `SaltanatPanel.tsx` + `saltanat.css`:
+  - **Engines** (live, refreshed every 10 s): Ollama health, the work mode (Change opens Models), the memory bar (what Ollama holds against this Mac's RAM), loaded models, and each engine's circuit breaker.
+  - **Settings**: links to Models, Permissions (cloud helper), Pehchaan, Yaad-khana, Introduction; the Mini window switch.
+  - **Privacy**: what stays on the Mac, Incognito, cloud helper state.
+- `saltanat.ts`: pure helpers (`ollamaHealth`, `memoryBar`: amber above 70%, red above 85%; `breakerText`).
 
-Cloud helper switch: built (2026-12-06) in `features/panels/PermissionsPanel.tsx` (the `.cloud-helper-row`: on/off, key present, "Today left: $X"; IPC `getCloudHelper`/`setCloudHelper`). It moves here with the permissions when this page lands. Still to add here: the chosen model and the warning that the service keeps every prompt.
+Main side: `main/services/engine-status.ts` (`engineStatus`, `breakerLabel`: breaker ids become plain labels, no URLs) via `main/ipc/engines.ts` (`vyomara:engines-status`); breakers listed by `engines/breaker.ts` `breakerStates()`.
+
+Later: voices, proactivity caps (padaav 3), and the Models and Permissions panels folded in as sections.

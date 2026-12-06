@@ -20,6 +20,9 @@ export function SideNav(props: {
   readonly onToggleActivity: () => void;
   readonly pendingApprovals: number;
   readonly onReviewApprovals: () => void;
+  readonly saltanatOpen: boolean;
+  readonly saltanatTriggerRef: RefObject<HTMLButtonElement | null>;
+  readonly onToggleSaltanat: () => void;
   readonly modelsOpen: boolean;
   readonly onToggleModels: () => void;
   readonly permissionsOpen: boolean;
@@ -116,6 +119,17 @@ export function SideNav(props: {
       </div>
       <div className="side-nav-group">
         <p className="side-nav-label">YOUR DATA</p>
+        <button
+          ref={props.saltanatTriggerRef}
+          className="side-nav-item"
+          type="button"
+          onClick={props.onToggleSaltanat}
+          aria-expanded={props.saltanatOpen}
+          aria-controls={props.saltanatOpen ? 'saltanat-panel' : undefined}
+          title="Saltanat: engines, settings and privacy in one place"
+        >
+          <span aria-hidden="true">♛</span> <span className="side-nav-text">Saltanat</span>
+        </button>
         <button
           className="side-nav-item"
           type="button"
