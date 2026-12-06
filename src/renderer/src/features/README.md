@@ -10,6 +10,7 @@ One folder per screen feature (docs/code-organisation.md §3.3, §5.3). Each hol
 - `chat/`: `ChatMessage.tsx`, one conversation message (reply, pictures, Go ahead, Undo) and the `ChatMessage` type.
 - `approvals/`: `ApprovalCards.tsx`, file-change and action approval cards.
 - `panels/`: `ModelsPanel`, `PermissionsPanel` (grants, full control, the Cloud helper switch of ADR-0035), (become the Saltanat page).
+- `twin-stage/`: `TwinStage.tsx`, both twins with the answering one lit, state, AI badge, caption while speaking; `stage-state.ts` (`litTwin`: door feedback, the twin called by name lights before any reply).
 - `memory/`: `YaadKhanaPanel.tsx` + `memory.css`, Yaad-khana: one tab per twin (what that twin can read, by the SQL access rule), groups Niji / About the twin / About you / About the other twin / the world / projects, a provenance line per item (heard by, when, how, kept from), Pin, Edit, Forget, Export all, two-click Forget today. `yaad-khana.ts` holds the pure grouping and provenance helpers.
 - `identity/`: `IdentityPanel.tsx` + CSS, the Pehchaan-patra editor (twin switch, card fields, Save, Reset to default, preview of the rendered card).
 - `pip/`: `PipView.tsx`, the Mini window.

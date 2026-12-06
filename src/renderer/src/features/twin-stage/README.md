@@ -1,5 +1,8 @@
 # twin-stage
 
-Twin stage: both twins, the addressed one lit, state, AI badge, live caption; later the mood line. Padaav 1. Code-organisation §5.3.
+Twin stage (code-organisation §5.3, padaav 1): both twins side by side, Vyom blue and Vyomara violet, each with an AI badge and its state (Ready, Listening, Thinking, Speaking). The answering twin is lit, the other dimmed; while the lit twin speaks its caption shows under the stage. Clicking a twin makes it active.
 
-Placeholder (empire scaffold).
+- `TwinStage.tsx` + `twin-stage.css`: the component (placed by `ui/App.tsx` at the top of the conversation).
+- `stage-state.ts`: pure helpers. `litTwin` is the door feedback: the twin called by name in the sent request, the live voice turn or the draft being typed lights at once, before any reply (uses `voice/shared/addressee.ts`, the same rule `empire/door` uses). `activityOf` maps app state to the lit twin's state; the other twin is always idle (it never speaks unprompted, spec §8).
+
+Later: the mood line under the active twin (padaav 2), the hologram (roadmap milestone 6).

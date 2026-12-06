@@ -24,6 +24,8 @@ import { activityLabel } from '../features/activity/activity.ts';
 import { ActionApprovalCard, FileOperationCard } from '../features/approvals/ApprovalCards.tsx';
 import { BrandMark, ThinkingMark, VoiceOrb } from './brand.tsx';
 import { YaadKhanaPanel } from '../features/memory/YaadKhanaPanel.tsx';
+import { TwinStage } from '../features/twin-stage/TwinStage.tsx';
+import { activityOf, litTwin } from '../features/twin-stage/stage-state.ts';
 import { IdentityPanel } from '../features/identity/IdentityPanel.tsx';
 import { ModelsPanel } from '../features/panels/ModelsPanel.tsx';
 import { PermissionsPanel } from '../features/panels/PermissionsPanel.tsx';
@@ -86,6 +88,8 @@ export function App() {
   const [prompt, setPrompt] = useState('');
   const [composerFocusRequest, setComposerFocusRequest] = useState(0);
   const [requestPending, setRequestPending] = useState(false);
+  /** The text of the request in flight: the twin it calls by name stays lit until the reply (door feedback). */
+  const [sentPrompt, setSentPrompt] = useState<string>();
   const [requestError, setRequestError] = useState<string>();
   const [speechSetup, setSpeechSetup] = useState<DesktopSpeechSetupStatus>();
   const [voiceListening, setVoiceListening] = useState(false);
@@ -530,6 +534,7 @@ export function App() {
     }
 
     setRequestPending(true);
+    setSentPrompt(trimmed);
     currentVoiceRequest.current = speakResponse;
     setToolActivities([]);
     setPlan([]);
@@ -585,6 +590,7 @@ export function App() {
       setActionProposals([]);
       setActionPendingId(undefined);
       setRequestPending(false);
+      setSentPrompt(undefined);
       void refreshUndoStatus();
     }
 
@@ -1456,6 +1462,13 @@ export function App() {
         />
 
         <section className="conversation" aria-label="Conversation" ref={conversation}>
+          <TwinStage
+            lit={litTwin(persona, { ...(sentPrompt ? { sent: sentPrompt } : {}), ...(liveTurn ? { heard: liveTurn } : {}), ...(prompt ? { draft: prompt } : {}) })}
+            activity={activityOf({ speaking: vyomSpeaking, thinking: requestPending, listening: voiceListening })}
+            {...(vyomSpeaking && lastReply ? { caption: speechText(lastReply, 160) } : {})}
+            disabled={requestPending || personaSaving}
+            onChoose={id => void choosePersona(id)}
+          />
           <UnfinishedTasks busy={requestPending} onContinue={continueTask} />
           <div
             className="message-list"

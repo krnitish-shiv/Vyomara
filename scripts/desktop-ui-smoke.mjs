@@ -683,6 +683,25 @@ try {
       document.body.scrollHeight <= document.body.clientHeight`),
     'longer conversations do not create an outer page scrollbar',
   );
+  const stage = await evaluate(`[...document.querySelectorAll('.twin-stage .twin-card')].map(card => ({ label: card.getAttribute('aria-label'), lit: card.getAttribute('aria-pressed') }))`);
+  assert(
+    stage.length === 2 && stage[0].label.startsWith('Vyom, AI twin') && stage[0].lit === 'true' && stage[1].lit === 'false',
+    'the twin stage shows both twins with an AI label, the active twin (Vyom) lit and Vyomara dimmed',
+  );
+  const typeDraft = text => evaluate(`(() => {
+    const textarea = document.querySelector('.composer textarea');
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(textarea, ${JSON.stringify(text)});
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  await typeDraft('Vyomara, kaise ho?');
+  const litStarted = Date.now();
+  await waitFor(async () => (await evaluate(`document.querySelector('.twin-card-vyomara')?.getAttribute('aria-pressed') === 'true'`)) || undefined, 'Vyomara lit by name');
+  const litMs = Date.now() - litStarted;
+  await typeDraft('Vyomara ko mat batana');
+  await waitFor(async () => (await evaluate(`document.querySelector('.twin-card-vyom')?.getAttribute('aria-pressed') === 'true'`)) || undefined, 'Vyom lit again');
+  await typeDraft('');
+  await shot('twin-stage');
+  assert(litMs < 200, `door feedback: calling Vyomara by name lights her before sending (${litMs} ms); a mention does not`);
   await pressKey('Tab', 'Tab', 9);
   const initialFocus = await evaluate(`({
     outline: getComputedStyle(document.activeElement).outlineStyle,
