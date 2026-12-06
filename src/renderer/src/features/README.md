@@ -2,7 +2,7 @@
 
 One folder per screen feature (docs/code-organisation.md §3.3, §5.3). Each holds its component(s) and its own CSS. `ui/App.tsx` only places them; Step R7 moves the rest of `ui/` here.
 
-- `ledger/`: `UnfinishedTasks.tsx`, the "continue unfinished work" banner (padaav 0). Grows into the Bahi-khata drawer.
+- `ledger/`: `UnfinishedTasks.tsx`, the "continue unfinished work" banner (padaav 0); `FarmaanCard.tsx` + `bahi-khata.ts`, the top of the Bahi-khata drawer: the current farmaan, budget used (tool calls and minutes against the task budget), desks at work, help requests between desks, verifier and cloud checks.
 - `history/`: `HistoryPanel.tsx` (saved conversations: groups, search, two-click delete) and `sessions.ts` (pure helpers).
 - `activity/`: `ActivityPanel.tsx`, the task activity drawer (plan, tool steps, current task, traces, voice status). Grows into Bahi-khata.
 - `trace/`: `TraceViewer.tsx` + `trace.css`, the trace viewer inside the activity drawer (spec §13): recent requests and the chosen one's span tree with timings; `trace-view.ts` holds the pure helpers.

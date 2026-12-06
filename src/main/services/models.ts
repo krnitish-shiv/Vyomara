@@ -7,6 +7,8 @@ export function providerStatus(current: AppConfig) {
     provider: current.provider,
     model: current.ollamaModel,
     contextTokens: current.ollamaNumCtx,
+    // The task budget (spec §7.3), shown in the Bahi-khata drawer.
+    budget: { toolCalls: current.maxToolCalls, wallSeconds: current.taskWallSeconds },
   };
 }
 

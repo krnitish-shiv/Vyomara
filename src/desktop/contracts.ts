@@ -167,6 +167,8 @@ export interface DesktopProviderStatus {
   readonly provider: 'ollama' | 'placeholder';
   readonly model: string;
   readonly contextTokens: number;
+  /** A task's budget (spec §7.3): tool calls and wall-clock seconds. */
+  readonly budget?: { readonly toolCalls: number; readonly wallSeconds: number };
 }
 
 /** A task from an earlier run that never finished (crash, quit, model gone): offered for "continue". */

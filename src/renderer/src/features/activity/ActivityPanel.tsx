@@ -1,12 +1,15 @@
 /**
- * The task activity drawer: the agent's plan, each tool step as it runs, the
- * current task with Stop, and local-first and voice status. Grows into the
- * Bahi-khata drawer (docs/code-organisation.md §5.3).
+ * The Bahi-khata drawer (docs/code-organisation.md §5.3; was "Tasks &
+ * Activity"): the current farmaan with its budget, desks and help requests,
+ * the agent's plan, each tool step as it runs, the current task with Stop,
+ * traces, and local-first and voice status.
  */
 import type { RefObject } from 'react';
 import type { DesktopPlan, DesktopSpeechSetupStatus, DesktopToolActivity } from '../../../../desktop/contracts.ts';
 import { activityIcon } from './activity.ts';
 import { TraceViewer } from '../trace/TraceViewer.tsx';
+import { FarmaanCard, type Farmaan } from '../ledger/FarmaanCard.tsx';
+import '../ledger/unfinished-tasks.css';
 
 export function ActivityPanel(props: {
   readonly headingRef: RefObject<HTMLHeadingElement | null>;
@@ -21,6 +24,10 @@ export function ActivityPanel(props: {
   readonly taskDetail: string;
   readonly requestPending: boolean;
   readonly onCancel: () => void;
+  /** The request in flight or the last one, for the farmaan card. */
+  readonly farmaan?: Farmaan;
+  /** The task budget (spec §7.3). */
+  readonly budget?: { readonly toolCalls: number; readonly wallSeconds: number };
   /** The model runs on this Mac (Ollama), not a placeholder. */
   readonly localModel: boolean;
   readonly voice: {
@@ -33,18 +40,19 @@ export function ActivityPanel(props: {
   const { plan, activity, toolActivities, voice } = props;
   return (
     <>
-      <button className="activity-backdrop" type="button" aria-label="Close task activity" tabIndex={-1} onClick={props.onClose} />
-      <aside className="activity-panel" aria-label="Task activity" onKeyDown={event => { if (event.key === 'Escape') props.onClose(); }}>
+      <button className="activity-backdrop" type="button" aria-label="Close Bahi-khata" tabIndex={-1} onClick={props.onClose} />
+      <aside className="activity-panel" aria-label="Bahi-khata" onKeyDown={event => { if (event.key === 'Escape') props.onClose(); }}>
         <div className="panel-heading">
           <div>
-            <p className="eyebrow">TASK STATUS</p>
-            <h2 ref={props.headingRef} tabIndex={-1}>Recent Activity</h2>
+            <p className="eyebrow">FARMAAN AUR HISAAB</p>
+            <h2 ref={props.headingRef} tabIndex={-1}>Bahi-khata</h2>
           </div>
           <span className={`activity-state${props.running ? ' activity-running' : ''}`}>
             {props.running ? 'Working' : 'Ready'}
           </span>
-          <button className="activity-drawer-close" type="button" aria-label="Close task activity" onClick={props.onClose}>×</button>
+          <button className="activity-drawer-close" type="button" aria-label="Close Bahi-khata" onClick={props.onClose}>×</button>
         </div>
+        {props.farmaan && <FarmaanCard farmaan={props.farmaan} activities={toolActivities} {...(props.budget ? { budget: props.budget } : {})} />}
         {plan.length > 0 && (
           <section className="plan-card" aria-label={`${props.assistantName}’s plan`}>
             <h3>Plan · {plan.filter(step => step.status === 'done').length}/{plan.length}</h3>

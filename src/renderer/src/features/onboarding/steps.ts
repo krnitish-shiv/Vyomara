@@ -37,7 +37,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
       { twin: 'vyom', text: 'Files badalne ya koi action chalane se pehle hum aapse poochenge.' },
     ],
     points: [
-      'Har kaam ka hisaab Tasks & Activity mein dikhta hai.',
+      'Har kaam ka hisaab Bahi-khata mein dikhta hai.',
       'Aap kabhi bhi “stop” bol kar ya Cancel daba kar rok sakte hain.',
     ],
   },

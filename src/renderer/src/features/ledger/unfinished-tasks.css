@@ -6,3 +6,18 @@
 .unfinished-continue:disabled { opacity: 0.5; cursor: default; }
 .unfinished-dismiss { border: 0; background: transparent; color: inherit; opacity: 0.6; cursor: pointer; font: inherit; padding: 4px 6px; }
 .unfinished-dismiss:hover, .unfinished-dismiss:focus-visible { opacity: 1; }
+
+/* Bahi-khata: the current farmaan card. */
+.farmaan-card { display: grid; gap: 7px; margin: 0 0 10px; padding: 10px 12px; border: 1px solid rgba(176, 124, 255, 0.3); border-radius: 10px; background: rgba(40, 24, 80, 0.25); }
+.farmaan-kicker { margin: 0; color: #b9a3ff; font-size: 9px; font-weight: 700; letter-spacing: 0.12em; }
+.farmaan-text { margin: 0; color: #eef0f6; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.farmaan-budget { display: grid; gap: 3px; }
+.farmaan-budget small { color: var(--text-muted); font-size: 10px; }
+.farmaan-meter { height: 6px; overflow: hidden; border-radius: 999px; background: rgba(90, 116, 190, 0.2); }
+.farmaan-meter span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #5b8cff, #b07cff); transition: width 300ms linear; }
+.farmaan-meter .farmaan-meter-high { background: #f2c14e; }
+.farmaan-group { display: grid; gap: 3px; }
+.farmaan-group-title { margin: 0; color: var(--text-dim); font-size: 9px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.farmaan-group ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: 11px; }
+.farmaan-group li { display: flex; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .farmaan-meter span { transition: none; } }

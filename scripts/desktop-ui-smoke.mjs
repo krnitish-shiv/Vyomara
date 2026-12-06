@@ -245,7 +245,7 @@ try {
   assert(await evaluate('window.vyomara.getOnboardingDone()'), 'finishing the introduction is remembered, so it shows only once');
   assert(
     await evaluate(`Boolean(document.querySelector('nav[aria-label="Main navigation"]') &&
-      document.querySelector('aside[aria-label="Task activity"]') &&
+      document.querySelector('aside[aria-label="Bahi-khata"]') &&
       document.querySelector('.welcome-card'))`),
     'assistant opens with navigation, chat-first welcome, and task activity',
   );
@@ -737,6 +737,11 @@ try {
   );
   assert(await evaluate(`document.activeElement?.getAttribute('aria-label') === 'Bad reply'`), 'sending the note puts focus back on the 👎 button');
   await evaluate(`document.getElementById('prompt').focus()`);
+  const farmaanCard = await evaluate(`document.querySelector('aside[aria-label="Bahi-khata"] .farmaan-card')?.textContent ?? ''`);
+  assert(
+    farmaanCard.includes('FARMAAN') && farmaanCard.includes('Tell me one more thing.') && /of \d+ tool calls/u.test(farmaanCard),
+    'the Bahi-khata shows the last farmaan with its budget used',
+  );
   const stage = await evaluate(`[...document.querySelectorAll('.twin-stage .twin-card')].map(card => ({ label: card.getAttribute('aria-label'), lit: card.getAttribute('aria-pressed') }))`);
   assert(
     stage.length === 2 && stage[0].label.startsWith('Vyom, AI twin') && stage[0].lit === 'true' && stage[1].lit === 'false',
@@ -826,7 +831,7 @@ try {
   // Spec §13: the chats above were traced; the activity drawer lists them and opens one span tree.
   const traceCount = await waitFor(async () => {
     const count = await evaluate(`(() => {
-      const card = document.querySelector('aside[aria-label="Task activity"] section[aria-label="Traces"]');
+      const card = document.querySelector('aside[aria-label="Bahi-khata"] section[aria-label="Traces"]');
       if (!card) return 0;
       card.querySelector('.trace-refresh').click();
       return card.querySelectorAll('.trace-row').length;

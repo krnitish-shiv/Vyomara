@@ -96,6 +96,8 @@ export function App() {
   const [requestPending, setRequestPending] = useState(false);
   /** The text of the request in flight: the twin it calls by name stays lit until the reply (door feedback). */
   const [sentPrompt, setSentPrompt] = useState<string>();
+  /** The request in flight or the last one, for the Bahi-khata's farmaan card. */
+  const [farmaan, setFarmaan] = useState<{ readonly text: string; readonly startedAt: number; readonly endedAt?: number }>();
   const [requestError, setRequestError] = useState<string>();
   const [speechSetup, setSpeechSetup] = useState<DesktopSpeechSetupStatus>();
   const [voiceListening, setVoiceListening] = useState(false);
@@ -561,6 +563,7 @@ export function App() {
 
     setRequestPending(true);
     setSentPrompt(trimmed);
+    setFarmaan({ text: trimmed, startedAt: Date.now() });
     currentVoiceRequest.current = speakResponse;
     setToolActivities([]);
     setPlan([]);
@@ -617,6 +620,7 @@ export function App() {
       setActionPendingId(undefined);
       setRequestPending(false);
       setSentPrompt(undefined);
+      setFarmaan(current => (current ? { ...current, endedAt: Date.now() } : current));
       void refreshUndoStatus();
     }
 
@@ -1311,7 +1315,7 @@ export function App() {
     { id: 'open-memory', group: 'Open', label: 'Yaad-khana', keywords: 'memories memory yaad remember', run: () => { if (!memoriesOpen) toggleMemories(); } },
     { id: 'open-identity', group: 'Open', label: 'Pehchaan', keywords: 'identity cards character', run: () => { if (!identityOpen) toggleIdentity(); } },
     { id: 'open-history', group: 'Open', label: 'History', keywords: 'itihaas conversations sessions', run: () => { if (!historyOpen) void toggleHistory(); } },
-    { id: 'open-activity', group: 'Open', label: 'Tasks & Activity', keywords: 'bahi-khata ledger tasks', run: () => setActivityOpen(true) },
+    { id: 'open-activity', group: 'Open', label: 'Bahi-khata', keywords: 'tasks activity ledger budget desks farmaan', run: () => setActivityOpen(true) },
     { id: 'open-models', group: 'Open', label: 'Models', keywords: 'ollama model engine', run: () => { if (!modelsOpen) void toggleModels(); } },
     { id: 'introduction', group: 'Open', label: 'Introduction', keywords: 'onboarding first run welcome mic test parichay', run: () => setOnboardingOpen(true) },
     { id: 'open-permissions', group: 'Open', label: 'Permissions', keywords: 'full control cloud helper badal access', run: () => { if (!permissionsOpen) togglePermissions(); } },
@@ -1778,6 +1782,8 @@ export function App() {
           onClose={() => setActivityOpen(false)}
           running={taskIsRunning}
           assistantName={assistantName}
+          {...(farmaan ? { farmaan } : {})}
+          {...(provider?.budget ? { budget: provider.budget } : {})}
           plan={plan}
           activity={activity}
           toolActivities={toolActivities}

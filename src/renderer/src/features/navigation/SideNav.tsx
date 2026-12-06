@@ -1,5 +1,5 @@
 /**
- * The left navigation: the twin picker, Tasks & Activity, Approvals, the
+ * The left navigation: the twin picker, Bahi-khata, Approvals, the
  * panels (Models, Permissions, Memories, Pehchaan, History), the Mini toggle and New
  * conversation. The redesign replaces it with the rail (code-organisation §5.4).
  */
@@ -98,9 +98,9 @@ export function SideNav(props: {
           type="button"
           aria-expanded={props.activityOpen}
           onClick={props.onToggleActivity}
-          title="Tasks & Activity"
+          title="Bahi-khata: the current task, desks, budget and every step"
         >
-          <span aria-hidden="true">▤</span> <span className="side-nav-text">Tasks &amp; Activity</span>
+          <span aria-hidden="true">▤</span> <span className="side-nav-text">Bahi-khata</span>
           {requestPending && <span className="nav-indicator" aria-label="Task running">●</span>}
         </button>
         <button
