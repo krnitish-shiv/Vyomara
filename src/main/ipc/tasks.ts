@@ -3,7 +3,7 @@
  * unfinished, and close one once the owner continued or dismissed it.
  */
 import { ipcMain } from 'electron';
-import { closeTask, unfinishedTasks } from '../../app/application.ts';
+import { closeTask, continueRequest, unfinishedTasks } from '../../app/application.ts';
 import type { DesktopUnfinishedTask } from '../../desktop/contracts.ts';
 import { parseDesktopSessionId } from '../../desktop/validation.ts';
 import { requireConfig, type MainContext } from '../context.ts';
@@ -27,6 +27,7 @@ export function registerTaskIpc(context: MainContext): void {
           twin: task.twin,
           createdAt: task.createdAt,
           ...(task.sessionId ? { sessionId: task.sessionId } : {}),
+          continueText: continueRequest(config(), task.id, task.request.slice(0, 300)),
         }));
     } catch (error) {
       throw new Error(publicErrorMessage(error));

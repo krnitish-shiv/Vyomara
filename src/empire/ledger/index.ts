@@ -13,6 +13,7 @@ import {
   type LedgerTask,
   type LedgerTaskState,
 } from '../../storage/ledger.ts';
+import { idempotencyKey, SIDE_EFFECT_TOOLS } from './resume.ts';
 
 export { FINAL_TASK_STATES, LedgerStore, type LedgerEvent, type LedgerTask, type LedgerTaskState };
 export * from './budget.ts';
@@ -91,7 +92,11 @@ export class TaskLedger {
         stepId: activity.id,
         at: this.#now().toISOString(),
         kind: `tool.${activity.status}`,
-        payload: { toolId: activity.toolId, label: activity.label, ...(activity.detail ? { detail: activity.detail } : {}) },
+        payload: {
+          toolId: activity.toolId, label: activity.label, ...(activity.detail ? { detail: activity.detail } : {}),
+          // Spec §7.4: a side-effecting step records its idempotency key before it runs.
+          ...(activity.status === 'running' && SIDE_EFFECT_TOOLS.has(activity.toolId) ? { key: idempotencyKey(this.taskId, activity.toolId, activity.label) } : {}),
+        },
       });
     });
   }

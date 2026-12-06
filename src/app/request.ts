@@ -4,7 +4,7 @@ import type { AppConfig } from '../config/config.ts';
 import type { PersonaId } from '../core/persona.ts';
 import type { FileOperationApprovalPort } from '../desktop/contracts.ts';
 import { withPersistentAudit } from '../diagnostics/persistent-logger.ts';
-import { deskFor, deskRoster, runCloudDesk, runDesk, runDeskWork, runWithHelp } from '../empire/desks/index.ts';
+import { deskRoster, runCloudDesk, runDesk, runDeskWork, runWithHelp } from '../empire/desks/index.ts';
 import { forbiddenForBoth, ownerNamesFrom } from '../empire/governance/privacy.ts';
 import { escalationFor, escalationLine } from '../empire/governance/escalation.ts';
 import { fallbackOutcome } from '../empire/governance/fallback.ts';
@@ -16,6 +16,8 @@ import { checkReply, findLeaks, leakDeflection, leakingItems } from '../empire/m
 import { openTwinMemory } from '../empire/memory/twin-memory.ts';
 import { queryVector, semanticLeaks } from './knowledge.ts';
 import { CRISIS_REPLY, isCrisis } from '../empire/governance/crisis.ts';
+import { chooseDesk } from '../empire/desks/router.ts';
+import { twinTurnOptions } from '../empire/twins/runtime.ts';
 import { wellbeingFor } from './wellbeing.ts';
 import { identityReminderFor, loadIdentity, renderIdentity } from '../empire/twins/index.ts';
 import { ActiveTwins, decideTwin } from '../empire/door/index.ts';
@@ -235,7 +237,10 @@ export async function runRequest(
     // Vishwa's code changes get the clean-context verifier (spec §10.3): no memory, read-only tools.
     const cloudEngines = createCloudEngines(config);
     delegate.run = async (deskId, task, delegateSignal) => {
-      const desk = deskFor(deskId);
+      // Spec §6: the model chose the desk; a choice that names no desk goes back to the twin as doubt.
+      const choice = chooseDesk(deskId);
+      if (choice.kind === 'doubt') return choice.report;
+      const desk = choice.desk;
       // Badal (ADR-0035): only the twin's task text, behind the privacy wall; the local worker is the fallback.
       if (desk?.engine === 'cloud') {
         const store = twinMemory.store;
@@ -316,10 +321,13 @@ export async function runRequest(
         ...(options.images && options.images.length > 0 ? { images: options.images } : {}),
         ...(options.persona ? { persona: options.persona } : {}),
         ...(options.character ? { character: options.character } : {}),
-        identity: renderIdentity(card),
-        ...(identityReminder ? { identityReminder } : {}),
-        ...(twinState ? { twinSelf: twinState.self, mood: twinState.mood } : {}),
-        ...(wellbeing ? { wellbeing } : {}),
+        // Spec §3.3: the twin's per-turn parts, assembled in one place.
+        ...twinTurnOptions({
+          identity: renderIdentity(card),
+          ...(identityReminder ? { identityReminder } : {}),
+          ...(twinState ? { self: twinState.self, mood: twinState.mood } : {}),
+          ...(wellbeing ? { wellbeing } : {}),
+        }),
         team: deskRoster(config.cloudHelper !== undefined),
         ...(options.devanagariVoice ? { devanagariVoice: true } : {}),
         ...(options.incognito ? { incognito: true } : {}),

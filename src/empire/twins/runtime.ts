@@ -1,6 +1,32 @@
 /**
- * One twin's turn: identity card + self + mood + memories into the per-turn context.
- *
- * Placeholder (empire scaffold): spec §3.3, built in padaav 1. See docs/empire-spec.md and docs/code-organisation.md.
+ * One twin's turn (spec §3.3): what goes into the per-turn context, in order:
+ * identity card, the identity reminder (every 20th turn), the evolving self,
+ * the mood line, and a wellbeing hint. Memories are added by the agent from the
+ * twin's memory view. The system prompt never carries any of this, so it stays
+ * byte-identical (the prefix cache). Pure; `app/request.ts` gathers the parts.
  */
-export {};
+
+export interface TwinTurnParts {
+  readonly identity: string;
+  readonly identityReminder?: string;
+  readonly self?: string;
+  readonly mood?: string;
+  readonly wellbeing?: string;
+}
+
+/** The agent options for this twin's turn (only the parts that are present). */
+export function twinTurnOptions(parts: TwinTurnParts): {
+  readonly identity: string;
+  readonly identityReminder?: string;
+  readonly twinSelf?: string;
+  readonly mood?: string;
+  readonly wellbeing?: string;
+} {
+  return {
+    identity: parts.identity,
+    ...(parts.identityReminder ? { identityReminder: parts.identityReminder } : {}),
+    ...(parts.self ? { twinSelf: parts.self } : {}),
+    ...(parts.mood ? { mood: parts.mood } : {}),
+    ...(parts.wellbeing ? { wellbeing: parts.wellbeing } : {}),
+  };
+}

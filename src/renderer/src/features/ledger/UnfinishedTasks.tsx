@@ -60,5 +60,6 @@ export function UnfinishedTasks(props: {
 
 /** The request sent when the owner continues an unfinished task. */
 export function continuePrompt(task: DesktopUnfinishedTask): string {
+  if (task.continueText) return task.continueText;
   return `Pichhla kaam beech mein ruk gaya tha. Jo ho chuka hai use dobara mat karo, wahi se aage badho: ${task.request}`;
 }

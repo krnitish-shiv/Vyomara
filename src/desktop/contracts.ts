@@ -178,6 +178,8 @@ export interface DesktopUnfinishedTask {
   readonly twin: string;
   readonly createdAt: string;
   readonly sessionId?: string;
+  /** The continue request built in main (spec §7.4): the task and the steps that already ran, not to redo. */
+  readonly continueText?: string;
 }
 
 /** One request's trace in the list (spec §13): ids, timings and a safe preview, never the prompt. */
