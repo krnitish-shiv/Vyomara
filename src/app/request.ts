@@ -16,6 +16,7 @@ import { checkReply, findLeaks, leakDeflection, leakingItems } from '../empire/m
 import { openTwinMemory } from '../empire/memory/twin-memory.ts';
 import { queryVector } from './knowledge.ts';
 import { CRISIS_REPLY, isCrisis } from '../empire/governance/crisis.ts';
+import { wellbeingFor } from './wellbeing.ts';
 import { identityReminderFor, loadIdentity, renderIdentity } from '../empire/twins/index.ts';
 import { ActiveTwins, decideTwin } from '../empire/door/index.ts';
 import type { TwinAskPort } from '../tools/agent/twin-ask.ts';
@@ -168,6 +169,8 @@ export async function runRequest(
       { readOnly: options.incognito === true, ...(embedded ? { queryVector: embedded } : {}) },
     );
     closeMemory = twinMemory.close;
+    // Spec §11 wellbeing: long screen time or late night gives at most one gentle hint a day.
+    const wellbeing = wellbeingFor(twinMemory.store, options.actions?.usage, { incognito: options.incognito === true });
     const memory = traceMemory(twinMemory.memory, trace);
     const twinAsk: TwinAskPort = {};
     const explore: ExplorePort = {};
@@ -314,6 +317,7 @@ export async function runRequest(
         identity: renderIdentity(card),
         ...(identityReminder ? { identityReminder } : {}),
         ...(twinState ? { twinSelf: twinState.self, mood: twinState.mood } : {}),
+        ...(wellbeing ? { wellbeing } : {}),
         team: deskRoster(config.cloudHelper !== undefined),
         ...(options.devanagariVoice ? { devanagariVoice: true } : {}),
         ...(options.incognito ? { incognito: true } : {}),

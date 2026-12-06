@@ -106,6 +106,8 @@ export interface AgentOptions {
   readonly twinSelf?: string;
   /** The twin's one mood sentence (spec §5), rendered by empire/twins; per-turn context only, never the system prompt. */
   readonly mood?: string;
+  /** A wellbeing hint for this turn (spec §11: long screen time, late night), from empire/governance; per-turn context only. */
+  readonly wellbeing?: string;
   /** User-written character for that assistant, woven into the system prompt. */
   readonly character?: string;
   /** The spoken reply is read by a voice that handles Devanagari (the natural voice). */
