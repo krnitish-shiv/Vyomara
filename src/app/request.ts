@@ -290,7 +290,9 @@ export async function runRequest(
     const talkerTried = talkerEligible(prompt, config, options);
     try {
       response = await tryTalker(prompt, signal, config, session, { ...options, ...(onText ? { onText } : {}) }, vetText,
-        talker => traceProvider(talker, trace, { role: 'talker', model: config.talkerModel ?? 'talker' }));
+        talker => traceProvider(talker, trace, { role: 'talker', model: config.talkerModel ?? 'talker' }),
+        // Small talk carries the twin's mood and self too (per-turn context; the talker's system prompt never changes).
+        twinState ? [twinState.self, twinState.mood].filter(Boolean).join('\n') || undefined : undefined);
       talkerRefusals = refusals;
       if (response !== undefined) ledger?.note('route.talker', { model: config.talkerModel });
     } catch (error) {

@@ -330,7 +330,8 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload);
   };
   // Voice requests are read aloud clause by clause while the reply is written.
-  const live = request.voice ? speaking.startLive(request.requestId) : undefined;
+  // Deep work speaks nothing (spec §9.2): the reply comes as text only.
+  const live = request.voice && workMode.mode !== 'deep' ? speaking.startLive(request.requestId) : undefined;
   // Speak first, then work: a task hears "Haan, ek second." at once, not after the model's first step.
   const opening = live ? requestAcknowledgement(isSmallTalk(request.prompt)) : undefined;
   if (live && opening) {
@@ -441,7 +442,7 @@ registerCloudHelperIpc(mainContext, cloudHelper, () => warmUpModel(config));
 registerWorkModeIpc(mainContext, workMode, () => assistant.persona, () => warmUpModel(config));
 registerModelIpc(mainContext, warmUpModel);
 registerPipIpc(mainContext, pip, showMainWindow);
-registerSpeakingIpc(mainContext, speaking);
+registerSpeakingIpc(mainContext, speaking, () => workMode.mode === 'deep');
 registerFeedbackIpc(mainContext);
 registerEnginesIpc(mainContext);
 registerOnboardingIpc(mainContext, new OnboardingStore(join(app.getPath('userData'), 'onboarding.json')));

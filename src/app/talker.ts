@@ -36,6 +36,8 @@ export async function tryTalker(
   vetText?: TextVetter,
   /** Wraps the talker engine (the request's trace times its call, spec §13). */
   wrap: (talker: ModelProvider) => ModelProvider = talker => talker,
+  /** The twin's mood line and evolving self for this turn (per-turn context only). */
+  context?: string,
 ): Promise<string | undefined> {
   if (!talkerEligible(prompt, config, options) || config.talkerModel === undefined) return undefined;
   const talker = wrap(withBreaker(createTalkerProvider(config, config.talkerModel), breakerFor(`ollama-talker:${config.ollamaBaseUrl}`)));
@@ -43,7 +45,7 @@ export async function tryTalker(
   const vetted = vetText && callerOnText ? new VettedStream(callerOnText, vetText) : undefined;
   let text: string | undefined;
   try {
-    text = await runTalker(talker, options.persona, session.messages(), prompt, signal, vetted ? chunk => vetted.push(chunk) : callerOnText);
+    text = await runTalker(talker, options.persona, session.messages(), prompt, signal, vetted ? chunk => vetted.push(chunk) : callerOnText, context);
   } catch (error) {
     if (signal.aborted) throw error;
     return undefined;

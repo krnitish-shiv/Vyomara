@@ -5,7 +5,10 @@ import type { MainContext } from '../context.ts';
 import { publicErrorMessage } from '../errors.ts';
 import type { Speaking } from '../services/speaking.ts';
 
-export function registerSpeakingIpc(context: MainContext, speaking: Speaking): void {
+/**
+ * `textOnly`: true in Deep work (spec §9.2: no TTS, replies in text), so lines are not spoken and the big model keeps the memory.
+ */
+export function registerSpeakingIpc(context: MainContext, speaking: Speaking, textOnly: () => boolean = () => false): void {
   ipcMain.on('vyomara:audio-done', (event, input: unknown) => {
     if (event.sender !== context.mainWindow()?.webContents) return;
     if (typeof input !== 'object' || input === null) return;
@@ -16,6 +19,7 @@ export function registerSpeakingIpc(context: MainContext, speaking: Speaking): v
 
   ipcMain.handle('vyomara:speech-speak', async (_event, input: unknown, twin: unknown) => {
     // The renderer stops recording while the twin speaks, so the reply is not heard as a command.
+    if (textOnly()) return { status: 'completed' };
     try {
       return await speaking.say(input, twin === 'vyom' || twin === 'vyomara' ? PERSONAS[twin].gender : undefined);
     } catch (error) {

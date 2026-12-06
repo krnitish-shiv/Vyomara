@@ -70,8 +70,10 @@ export async function runTalker(
   prompt: string,
   signal: AbortSignal,
   onText?: (text: string) => void,
+  /** Per-turn facts (the twin's mood and evolving self, spec §3.2/§5) sent with this message only; the system prompt never changes. */
+  context?: string,
 ): Promise<string | undefined> {
-  const messages: SessionMessage[] = [...talkerHistory(history), { role: 'user', content: prompt }];
+  const messages: SessionMessage[] = [...talkerHistory(history), { role: 'user', content: prompt, ...(context ? { context } : {}) }];
   const stream = onText ? (chunk: string) => {
     const clean = chunk.replace(EMOJI, '');
     if (clean !== '') onText(clean);
