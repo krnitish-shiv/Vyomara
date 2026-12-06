@@ -45,7 +45,7 @@ test('VYOM_NIGHTLY_MODEL is off by default; the night is deterministic and never
   const provider = scripted('never used');
   const jobs = backgroundJobs({ config: () => config, provider: () => provider });
   assert.deepEqual(jobs.map(entry => entry.id), ['nightly-life', 'reflection-threshold', 'weekly-forget', 'weekly-drift']);
-  const now = new Date();
+  const now = new Date(Date.now() + 1_000);
   assert.equal(await job(jobs, 'nightly-life').run(signal, { now, dueAt: now }), 'done');
   assert.equal(await job(jobs, 'reflection-threshold').run(signal, { now, dueAt: now }), 'skipped');
   assert.equal(provider.calls, 0);
@@ -70,7 +70,8 @@ test('with VYOM_NIGHTLY_MODEL=on the scripted model writes the diary prose', asy
   seed(dir);
   const provider = scripted('Aaj ka din shaant tha. Tax ka kaam khatam hua, achha laga.');
   const jobs = backgroundJobs({ config: () => config, provider: () => provider });
-  const now = new Date();
+  // A second later: the day's window ends before `now`, and the seed must not land in the same millisecond.
+  const now = new Date(Date.now() + 1_000);
   await job(jobs, 'nightly-life').run(signal, { now, dueAt: now });
   assert.ok(provider.calls >= 2);
   const store = new MemoryItemStore(dir);
