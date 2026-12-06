@@ -197,7 +197,8 @@ export function VoiceOrb({
     : personaFor(twin).gender === 'female' ? 'vyomara' : 'vyom';
   return (
     <div className={`voice-orbit${listening ? ' voice-orbit-listening' : ''}${compact ? ' voice-orbit-compact' : ''}${mini ? ' voice-orbit-mini' : ''}`} aria-label="Offline voice input">
-      <VoiceWave side="left" />
+      {/* Spec §5.2: in the header the twin stage reacts to voice, so the compact orb has no waveform bars. */}
+      {!compact && <VoiceWave side="left" />}
       <button
         className="voice-orb-button"
         type="button"
@@ -218,7 +219,7 @@ export function VoiceOrb({
         <span className="voice-orb-halo voice-orb-halo--two" aria-hidden="true" />
         <OrbScene twin={twinPlanet} />
       </button>
-      <VoiceWave side="right" />
+      {!compact && <VoiceWave side="right" />}
     </div>
   );
 }
