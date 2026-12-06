@@ -419,3 +419,4 @@ h1 { color: #f0edf5; font-size: clamp(24px, 3vw, 32px); line-height: 1.2; }
 @keyframes orb-breathe { 0%, 100% { box-shadow: 0 0 0 5px rgba(42, 91, 245, .16), 0 0 28px rgba(56, 83, 255, .4), inset 0 0 18px rgba(148, 127, 255, .62); } 50% { box-shadow: 0 0 0 9px rgba(42, 91, 245, .2), 0 0 42px rgba(91, 83, 255, .65), inset 0 0 24px rgba(169, 148, 255, .72); } }
 .conversation .composer { border-color: rgba(71, 105, 194, .38); border-radius: 20px; background: rgba(7, 18, 45, .94); box-shadow: 0 0 20px rgba(19, 61, 171, .12); }
 .conversation .composer:focus-within { border-color: rgba(107, 143, 235, .7); box-shadow: 0 0 0 2px rgba(51, 101, 240, .1); }
+.nav-badge { margin-left: auto; min-width: 16px; padding: 0 5px; border-radius: 999px; background: #f2c14e; color: #1a1300; font-size: 9px; font-weight: 800; line-height: 16px; text-align: center; }

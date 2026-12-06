@@ -199,7 +199,7 @@ try {
   });
 
   await waitFor(
-    async () => (await evaluate('document.body?.innerText ?? ""')).includes('Deterministic placeholder'),
+    async () => (await evaluate('document.body?.innerText ?? ""')).includes('Placeholder · no model'),
     'waiting for the desktop shell',
   );
   const voiceCapabilities = await evaluate(`(async () => ({
@@ -768,11 +768,16 @@ try {
   })`);
   assert(initialFocus.outline === 'solid' && initialFocus.width === '2px', 'keyboard focus has a visible outline');
 
-  const removedSections = await evaluate(`['Memory', 'Project workspace', 'Settings']
+  const removedSections = await evaluate(`['Memory', 'Project workspace', 'Settings', 'Models', 'Permissions', 'Approvals']
     .every(label => ![...document.querySelectorAll('.side-nav button')]
       .some(button => button.innerText.trim() === label))`);
-  assert(removedSections, 'removed configuration and project sections are absent from navigation');
-  await clickButton('History');
+  assert(removedSections, 'settings live in Saltanat, not in the rail (no Models, Permissions or Approvals items)');
+  const railLabels = await evaluate(`[...document.querySelectorAll('.side-nav .side-nav-text')].map(label => label.textContent)`);
+  assert(
+    ['Baat', 'Bahi-khata', 'Yaad-khana', 'Pehchaan', 'Itihaas', 'Saltanat'].every(label => railLabels.includes(label)),
+    `the rail uses the empire words with tooltips (${railLabels.join(', ')})`,
+  );
+  await clickButton('Itihaas');
   await waitFor(() => evaluate('document.getElementById("history-panel") !== null'), 'opening History');
   assert(
     await evaluate('document.activeElement?.textContent.trim() === "History"'),
@@ -780,7 +785,7 @@ try {
   );
   assert(
     await evaluate(`(() => {
-      const trigger = [...document.querySelectorAll('button')].find(button => button.innerText.trim().endsWith('History'));
+      const trigger = [...document.querySelectorAll('button')].find(button => button.innerText.trim().endsWith('Itihaas'));
       return trigger?.getAttribute('aria-expanded') === 'true' &&
         trigger.getAttribute('aria-controls') === 'history-panel';
     })()`),
@@ -797,7 +802,7 @@ try {
     expanded: document.activeElement?.getAttribute('aria-expanded'),
   })`);
   assert(
-    historyRestoredFocus.text?.trim().endsWith('History') === true,
+    historyRestoredFocus.text?.trim().endsWith('Itihaas') === true,
     `History Escape restores focus to its toolbar trigger: ${JSON.stringify(historyRestoredFocus)}`,
   );
 
@@ -997,7 +1002,9 @@ try {
   await waitFor(async () => (await evaluate(`document.querySelector('.composer .composer-incognito')?.getAttribute('aria-pressed') === 'false'`)) || undefined, 'incognito to switch off');
   assert(true, 'the Incognito switch turns off again');
 
-  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Permissions')).click()`);
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Saltanat')).click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#saltanat-panel .saltanat-link') !== null`)) || undefined, 'Saltanat for Permissions');
+  await evaluate(`[...document.querySelectorAll('#saltanat-panel .saltanat-link')].find(button => button.textContent.startsWith('Permissions')).click()`);
   const cloudSwitch = await waitFor(async () => {
     const state = await evaluate(`(() => {
       const row = document.querySelector('#permissions-panel .cloud-helper-row');
@@ -1014,7 +1021,9 @@ try {
     'Permissions has a Cloud helper switch, off by default, that says what stays on the Mac and that the key is missing',
   );
 
-  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Models')).click()`);
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Saltanat')).click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#saltanat-panel .saltanat-link') !== null`)) || undefined, 'Saltanat for Models');
+  await evaluate(`[...document.querySelectorAll('#saltanat-panel .saltanat-link')].find(button => button.textContent.startsWith('Models')).click()`);
   const workMode = await waitFor(async () => {
     const state = await evaluate(`(() => {
       const section = document.querySelector('#models-panel #work-mode');

@@ -78,6 +78,8 @@ export function App() {
   const [memoriesOpen, setMemoriesOpen] = useState(false);
   const [identityOpen, setIdentityOpen] = useState(false);
   const [saltanatOpen, setSaltanatOpen] = useState(false);
+  /** The work mode's label for the header ("Voice + work" / "Deep work"); refreshed when Saltanat or Models closes. */
+  const [workModeLabel, setWorkModeLabel] = useState<string>();
   /** Whether the mini window (PiP) may appear over other apps. */
   const [pipEnabled, setPipEnabledState] = useState(false);
   const [fileOperationConfirmations, setFileOperationConfirmations] = useState<Record<string, string>>({});
@@ -194,6 +196,11 @@ export function App() {
   useEffect(() => window.vyomara.onProactive(message => {
     setMessages(current => [...current, { id: `proactive-${Date.now()}`, role: 'assistant', content: `**${message.title}**\n\n${message.text}`, proactive: true }]);
   }), []);
+
+  useEffect(() => {
+    if (saltanatOpen || modelsOpen) return;
+    window.vyomara.getWorkMode().then(mode => setWorkModeLabel(mode.label)).catch(() => undefined);
+  }, [saltanatOpen, modelsOpen]);
 
   // ⌘K / Ctrl+K opens the command palette from anywhere in the window.
   useEffect(() => {
@@ -1291,6 +1298,12 @@ export function App() {
       ? `Local Ollama · ${provider.model}`
       : 'Deterministic placeholder'
     : 'Loading provider…';
+  // Spec §5.2: the header shows a health dot and the mode; model details are in the tooltip and Saltanat.
+  const headerStatus = providerError
+    ? 'Engine problem'
+    : provider?.provider === 'placeholder'
+      ? 'Placeholder · no model'
+      : workModeLabel ?? 'Voice + work';
   const taskIsRunning = requestPending;
   const runningActivity = [...toolActivities].reverse().find(item => item.status === 'running');
   const currentTaskState = requestPending
@@ -1502,29 +1515,30 @@ export function App() {
           ref={modelsTrigger}
           className="provider-status provider-status-button"
           type="button"
-          title="Choose the local model"
-          onClick={() => void toggleModels()}
-          disabled={requestPending}
-          aria-expanded={modelsOpen}
-          aria-controls={modelsOpen ? 'models-panel' : undefined}
+          title={`${providerError ?? providerTitle} · open Saltanat for engines and models`}
+          onClick={toggleSaltanat}
+          aria-expanded={saltanatOpen}
+          aria-controls={saltanatOpen ? 'saltanat-panel' : undefined}
         >
           <span className={`status-dot ${providerError ? 'status-dot-error' : ''}`} />
-          <span>{providerError ?? providerTitle}</span>
+          <span>{headerStatus}</span>
           <span aria-hidden="true">▾</span>
         </button>
       </header>
 
       <div className={`workspace${activityOpen ? ' activity-drawer-open' : ''}`}>
         <SideNav
-          persona={persona}
-          assistantName={assistantName}
-          personaMenuOpen={personaMenuOpen}
-          setPersonaMenuOpen={setPersonaMenuOpen}
-          personaSaving={personaSaving}
-          personaPickerRef={personaPicker}
-          personaTriggerRef={personaTrigger}
-          onChoosePersona={id => void choosePersona(id)}
           requestPending={requestPending}
+          chatActive={!saltanatOpen && !identityOpen && !memoriesOpen && !permissionsOpen && !modelsOpen && !historyOpen}
+          onShowChat={() => {
+            setHistoryOpen(false);
+            setModelsOpen(false);
+            setPermissionsOpen(false);
+            setMemoriesOpen(false);
+            setIdentityOpen(false);
+            setSaltanatOpen(false);
+            requestAnimationFrame(() => promptInput.current?.focus());
+          }}
           activityOpen={activityOpen}
           onToggleActivity={() => {
             // On narrow windows the activity panel is a drawer: this opens and closes it.
@@ -1541,11 +1555,6 @@ export function App() {
           saltanatOpen={saltanatOpen}
           saltanatTriggerRef={saltanatTrigger}
           onToggleSaltanat={toggleSaltanat}
-          modelsOpen={modelsOpen}
-          onToggleModels={() => void toggleModels()}
-          permissionsOpen={permissionsOpen}
-          permissionsTriggerRef={permissionsTrigger}
-          onTogglePermissions={togglePermissions}
           memoriesOpen={memoriesOpen}
           memoriesTriggerRef={memoriesTrigger}
           onToggleMemories={toggleMemories}
@@ -1555,8 +1564,6 @@ export function App() {
           historyOpen={historyOpen}
           historyTriggerRef={historyTrigger}
           onToggleHistory={() => void toggleHistory()}
-          pipEnabled={pipEnabled}
-          onPipEnabled={enabled => void changePipEnabled(enabled)}
           onNewChat={startNewChat}
         />
 

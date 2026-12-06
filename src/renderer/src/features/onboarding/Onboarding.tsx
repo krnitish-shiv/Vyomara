@@ -4,6 +4,9 @@ import { ONBOARDING_STEPS } from './steps.ts';
 import { MicTest } from './MicTest.tsx';
 import './onboarding.css';
 
+/** Pause before a step is spoken. */
+const SPEAK_AFTER_MS = 800;
+
 /**
  * The first run (code-organisation §5.3): both twins introduce themselves in
  * their own voices, say plainly that they are AI, explain where data stays,
@@ -21,14 +24,18 @@ export function Onboarding({ onFinish }: { readonly onFinish: () => void }) {
     heading.current?.focus();
     if (muted) return;
     let cancelled = false;
-    void (async () => {
-      for (const line of current.lines) {
-        if (cancelled) return;
-        await window.vyomara.speakText(line.spoken ?? line.text, line.twin).catch(() => undefined);
-      }
-    })();
+    // A short pause first: the owner can read the step (or turn the voice off) before it is spoken.
+    const timer = setTimeout(() => {
+      void (async () => {
+        for (const line of current.lines) {
+          if (cancelled) return;
+          await window.vyomara.speakText(line.spoken ?? line.text, line.twin).catch(() => undefined);
+        }
+      })();
+    }, SPEAK_AFTER_MS);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
       void window.vyomara.stopSpeaking().catch(() => undefined);
     };
   }, [step, muted]);
