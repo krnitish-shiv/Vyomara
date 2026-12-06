@@ -25,6 +25,8 @@ import { ActionApprovalCard, FileOperationCard } from '../features/approvals/App
 import { BrandMark, ThinkingMark, VoiceOrb } from './brand.tsx';
 import { YaadKhanaPanel } from '../features/memory/YaadKhanaPanel.tsx';
 import { TwinStage } from '../features/twin-stage/TwinStage.tsx';
+import { CommandPalette } from '../features/palette/CommandPalette.tsx';
+import type { PaletteCommand } from '../features/palette/palette.ts';
 import { activityOf, litTwin } from '../features/twin-stage/stage-state.ts';
 import { IdentityPanel } from '../features/identity/IdentityPanel.tsx';
 import { ModelsPanel } from '../features/panels/ModelsPanel.tsx';
@@ -175,6 +177,19 @@ export function App() {
   const activityHeading = useRef<HTMLHeadingElement>(null);
   /** Narrow windows show the activity panel as a drawer. */
   const [activityOpen, setActivityOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  // ⌘K / Ctrl+K opens the command palette from anywhere in the window.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen(open => !open);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const historyHeading = useRef<HTMLHeadingElement>(null);
   const fileOperationReview = useRef<HTMLElement>(null);
   const actionReview = useRef<HTMLElement>(null);
@@ -1250,6 +1265,44 @@ export function App() {
   const pendingApprovals = fileOperationProposals.length + actionProposals.length;
   const voiceOrbAction = speechSetup?.modelReady ? toggleVoiceListening : downloadVoiceModel;
 
+  /** What the command palette offers right now; conversations and memories load when it opens. */
+  const paletteCommands: PaletteCommand[] = [
+    ...(['vyom', 'vyomara'] as const).map(id => ({
+      id: `twin-${id}`, group: 'Twins' as const, label: `Talk to ${PERSONAS[id].name}`,
+      ...(id === persona ? { hint: 'active' } : {}), keywords: 'twin switch baat',
+      run: () => void choosePersona(id),
+    })),
+    { id: 'new-chat', group: 'Actions', label: 'New conversation', keywords: 'naya chat start', run: startNewChat },
+    { id: 'incognito', group: 'Actions', label: incognito ? 'Turn Incognito off' : 'Turn Incognito on', keywords: 'private no memory', hint: 'this conversation writes no memory', run: () => setIncognito(on => !on) },
+    { id: 'voice', group: 'Actions', label: voiceListening ? 'Stop listening' : 'Start listening', keywords: 'voice mic microphone bolo', hint: '⌥Space', run: () => void voiceOrbAction() },
+    { id: 'open-memory', group: 'Open', label: 'Yaad-khana', keywords: 'memories memory yaad remember', run: () => { if (!memoriesOpen) toggleMemories(); } },
+    { id: 'open-identity', group: 'Open', label: 'Pehchaan', keywords: 'identity cards character', run: () => { if (!identityOpen) toggleIdentity(); } },
+    { id: 'open-history', group: 'Open', label: 'History', keywords: 'itihaas conversations sessions', run: () => { if (!historyOpen) void toggleHistory(); } },
+    { id: 'open-activity', group: 'Open', label: 'Tasks & Activity', keywords: 'bahi-khata ledger tasks', run: () => setActivityOpen(true) },
+    { id: 'open-models', group: 'Open', label: 'Models', keywords: 'ollama model engine', run: () => { if (!modelsOpen) void toggleModels(); } },
+    { id: 'open-permissions', group: 'Open', label: 'Permissions', keywords: 'full control cloud helper badal access', run: () => { if (!permissionsOpen) togglePermissions(); } },
+  ];
+
+  async function loadPaletteItems(): Promise<PaletteCommand[]> {
+    const [saved, memories] = await Promise.all([
+      window.vyomara.listSessions().catch(() => []),
+      window.vyomara.listMemories().catch(() => []),
+    ]);
+    const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    return [
+      ...saved.map(session => ({
+        id: `session-${session.id}`, group: 'Conversations' as const, label: session.title ?? 'Untitled conversation',
+        hint: day(session.updatedAt), ...(session.preview ? { keywords: session.preview } : {}),
+        run: () => { if (!requestPending) void openSession(session.id); },
+      })),
+      ...memories.map(memory => ({
+        id: `memory-${memory.id}`, group: 'Memories' as const, label: memory.text,
+        hint: memory.vault ? `${PERSONAS[memory.vault].name}’s vault` : 'shared',
+        run: () => { if (!memoriesOpen) toggleMemories(); },
+      })),
+    ];
+  }
+
   // Commands from the mini window (PiP) act exactly like the main window's buttons.
   handlePipCommand.current = command => {
     switch (command.type) {
@@ -1673,6 +1726,7 @@ export function App() {
         </>
         )}
       </div>
+      {paletteOpen && <CommandPalette commands={paletteCommands} load={loadPaletteItems} onClose={() => setPaletteOpen(false)} />}
     </main>
   );
 }

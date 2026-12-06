@@ -824,6 +824,34 @@ try {
   await waitFor(async () => (await evaluate(`[...document.querySelectorAll('#memories-panel .memory-actions button')].some(button => button.textContent === 'Export all')`)) || undefined, 'the memory actions after Cancel');
   assert(true, 'cancelling Forget today keeps every memory');
 
+  // ⌘K (Meta = 4 in CDP modifiers) opens the palette; Escape closes it without closing the open panel.
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75, modifiers: 4 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75, modifiers: 4 });
+  await waitFor(async () => (await evaluate(`document.activeElement?.classList.contains('palette-input') === true`)) || undefined, 'the command palette');
+  await evaluate(`(() => {
+    const input = document.querySelector('.palette-input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'pehch');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  const paletteTop = await waitFor(async () => (await evaluate(`document.querySelector('.palette-option-active .palette-label')?.textContent ?? ''`)) || undefined, 'palette results');
+  assert(paletteTop === 'Pehchaan', `⌘K opens the command palette and typing finds Pehchaan first (${paletteTop})`);
+  await pressKey('Escape', 'Escape', 27);
+  await waitFor(async () => (await evaluate(`document.querySelector('.palette') === null`)) || undefined, 'the palette to close');
+  assert(await evaluate(`document.querySelector('#memories-panel') !== null`), 'Escape closes the palette and leaves the open panel alone');
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75, modifiers: 4 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75, modifiers: 4 });
+  await waitFor(async () => (await evaluate(`document.activeElement?.classList.contains('palette-input') === true`)) || undefined, 'the command palette again');
+  await evaluate(`(() => {
+    const input = document.querySelector('.palette-input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'surprise');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  const memoryHit = await waitFor(async () => (await evaluate(`document.querySelector('.palette-option-active')?.textContent ?? ''`)).includes('surprise gift') || undefined, 'a memory in the palette');
+  await shot('palette');
+  await pressKey('Enter', 'Enter', 13);
+  await waitFor(async () => (await evaluate(`document.querySelector('.palette') === null && document.querySelector('#memories-panel') !== null`)) || undefined, 'Yaad-khana from the palette');
+  assert(memoryHit, 'the palette finds memories and Enter opens Yaad-khana');
+
   const incognitoOff = await evaluate(`document.querySelector('.composer .composer-incognito')?.getAttribute('aria-pressed')`);
   await evaluate(`document.querySelector('.composer .composer-incognito').click()`);
   const incognitoNote = await waitFor(async () => {
