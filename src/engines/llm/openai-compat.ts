@@ -20,6 +20,7 @@ import type { SessionMessage } from '../../session/session.ts';
 import {
   ProviderError,
   type FetchImplementation,
+  type ProviderErrorCode,
   type ModelProvider,
   type ProviderResponse,
 } from './provider.ts';
@@ -52,6 +53,16 @@ export interface CloudLimits {
   readonly leftUsdToday?: number;
   readonly requestsPerMinute?: number;
   readonly concurrency?: number;
+}
+
+/** Cloud failures say "cloud model", never "Ollama". */
+function cloudError(code: ProviderErrorCode): ProviderError {
+  return new ProviderError(code, 'cloud');
+}
+
+/** Errors from shared helpers (bounded reads, tool wire) carry the Ollama label; relabel them. */
+function asCloudError(error: ProviderError): ProviderError {
+  return error.engine === 'cloud' ? error : cloudError(error.code);
 }
 
 const fallbackSystemPrompt = 'You are a careful expert helper. Answer the task you are given.';
@@ -105,7 +116,7 @@ export class OpenAICompatibleProvider implements ModelProvider {
     onText?: (text: string) => void,
     system?: string,
   ): Promise<ProviderResponse> {
-    if (signal.aborted) throw new ProviderError('cancelled');
+    if (signal.aborted) throw cloudError('cancelled');
     let body: string;
     try {
       body = JSON.stringify({
@@ -115,10 +126,10 @@ export class OpenAICompatibleProvider implements ModelProvider {
         ...(tools.length > 0 ? { tools: ollamaTools(tools) } : {}),
       });
     } catch (error) {
-      if (error instanceof ProviderError) throw error;
-      throw new ProviderError('request-too-large');
+      if (error instanceof ProviderError) throw asCloudError(error);
+      throw cloudError('request-too-large');
     }
-    if (Buffer.byteLength(body, 'utf8') > this.#maxRequestBytes) throw new ProviderError('request-too-large');
+    if (Buffer.byteLength(body, 'utf8') > this.#maxRequestBytes) throw cloudError('request-too-large');
 
     const text = await this.#request('POST', '/chat/completions', body, signal);
     const result = parseChatCompletion(text, this.#maxResponseChars);
@@ -133,7 +144,7 @@ export class OpenAICompatibleProvider implements ModelProvider {
     try {
       payload = JSON.parse(text);
     } catch {
-      throw new ProviderError('malformed-response');
+      throw cloudError('malformed-response');
     }
     const data = isRecord(payload) && isRecord(payload.data) ? payload.data : {};
     const today = isRecord(data.today) ? data.today : {};
@@ -165,18 +176,18 @@ export class OpenAICompatibleProvider implements ModelProvider {
         ...(body === undefined ? {} : { body }),
       });
     } catch {
-      if (callerSignal.aborted) throw new ProviderError('cancelled');
-      throw new ProviderError('unavailable');
+      if (callerSignal.aborted) throw cloudError('cancelled');
+      throw cloudError('unavailable');
     }
     let text: string;
     try {
       text = await readBoundedBody(response, this.#maxResponseBytes, signal);
     } catch (error) {
-      if (callerSignal.aborted) throw new ProviderError('cancelled');
-      if (error instanceof ProviderError && error.code === 'response-too-large') throw error;
-      throw new ProviderError('unavailable');
+      if (callerSignal.aborted) throw cloudError('cancelled');
+      if (error instanceof ProviderError && error.code === 'response-too-large') throw asCloudError(error);
+      throw cloudError('unavailable');
     }
-    if (!response.ok) throw new ProviderError(errorCodeFor(response.status, text));
+    if (!response.ok) throw cloudError(errorCodeFor(response.status, text));
     return text;
   }
 }
@@ -218,35 +229,35 @@ export function parseChatCompletion(text: string, maxChars: number): ProviderRes
   try {
     payload = JSON.parse(text);
   } catch {
-    throw new ProviderError('malformed-response');
+    throw cloudError('malformed-response');
   }
   const choice = isRecord(payload) && Array.isArray(payload.choices) ? payload.choices[0] : undefined;
   const message = isRecord(choice) && isRecord(choice.message) ? choice.message : undefined;
-  if (!message || (message.role !== undefined && message.role !== 'assistant')) throw new ProviderError('malformed-response');
+  if (!message || (message.role !== undefined && message.role !== 'assistant')) throw cloudError('malformed-response');
   const raw = message.content ?? '';
-  if (typeof raw !== 'string') throw new ProviderError('malformed-response');
-  if (raw.length > maxChars) throw new ProviderError('response-too-large');
+  if (typeof raw !== 'string') throw cloudError('malformed-response');
+  if (raw.length > maxChars) throw cloudError('response-too-large');
   const content = stripThinking(raw);
   const toolCalls = message.tool_calls;
   if (Array.isArray(toolCalls) && toolCalls.length > 0) {
-    if (toolCalls.length > 10) throw new ProviderError('malformed-response');
+    if (toolCalls.length > 10) throw cloudError('malformed-response');
     const calls = toolCalls.map(call => {
       const fn = isRecord(call) && isRecord(call.function) ? call.function : undefined;
-      if (!fn || typeof fn.name !== 'string' || !TOOL_NAME.test(fn.name)) throw new ProviderError('malformed-response');
+      if (!fn || typeof fn.name !== 'string' || !TOOL_NAME.test(fn.name)) throw cloudError('malformed-response');
       let args: unknown = fn.arguments ?? {};
       if (typeof args === 'string') {
-        if (args.length > maxChars) throw new ProviderError('response-too-large');
+        if (args.length > maxChars) throw cloudError('response-too-large');
         try {
           args = args.trim() === '' ? {} : JSON.parse(args);
         } catch {
-          throw new ProviderError('malformed-response');
+          throw cloudError('malformed-response');
         }
       }
-      if (!isToolArguments(args)) throw new ProviderError('malformed-response');
+      if (!isToolArguments(args)) throw cloudError('malformed-response');
       return { toolId: fn.name, arguments: args };
     });
     return { kind: 'tool-calls', content, calls };
   }
-  if (content.trim() === '') throw new ProviderError('malformed-response');
+  if (content.trim() === '') throw cloudError('malformed-response');
   return { kind: 'final', text: content };
 }

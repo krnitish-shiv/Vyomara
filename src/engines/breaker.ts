@@ -7,7 +7,7 @@
  * Only `unavailable` counts as a failure: a cancelled request, a bad model
  * name or a malformed reply says nothing about whether the engine is up.
  */
-import { ProviderError, type ModelProvider } from './llm/index.ts';
+import { ProviderError, type ModelProvider, type ProviderEngine } from './llm/index.ts';
 
 export type BreakerState = 'closed' | 'open' | 'half-open';
 
@@ -69,10 +69,13 @@ function isDown(error: unknown): boolean {
   return error instanceof ProviderError && error.code === 'unavailable';
 }
 
-/** Wraps a provider so its calls go through `breaker`. Optional methods are kept as they are. */
-export function withBreaker(provider: ModelProvider, breaker: CircuitBreaker): ModelProvider {
+/**
+ * Wraps a provider so its calls go through `breaker`. Optional methods are kept as they are.
+ * `engine` only picks the open-breaker message (a cloud model must not say "Ollama").
+ */
+export function withBreaker(provider: ModelProvider, breaker: CircuitBreaker, engine: ProviderEngine = 'ollama'): ModelProvider {
   const guard = async <T>(call: () => Promise<T>): Promise<T> => {
-    if (!breaker.allow()) throw new ProviderError('unavailable');
+    if (!breaker.allow()) throw new ProviderError('unavailable', engine);
     try {
       const result = await call();
       breaker.success();

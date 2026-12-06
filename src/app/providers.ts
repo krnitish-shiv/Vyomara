@@ -13,7 +13,7 @@ export function createCloudEngines(config: AppConfig): readonly CloudEngine[] {
       model,
       apiKey: cloud.apiKey,
       maxResponseChars: 16_000,
-    }), breakerFor(`cloud:${cloud.baseUrl}:${model}`)),
+    }), breakerFor(`cloud:${cloud.baseUrl}:${model}`), 'cloud'),
   }));
 }
 

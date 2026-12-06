@@ -1,5 +1,14 @@
 import { ToolFailure, type Tool, type ToolRegistry } from '../contracts.ts';
 
+/**
+ * Goes with every report, in the tool RESULT (not the description or the
+ * system prompt, which must stay byte-identical for the prompt cache): desks,
+ * and Badal on the cloud especially, report in English; the twin must not paste
+ * that, but say it in its own voice and the owner's language.
+ */
+export const DELEGATE_HANDBACK_NOTE =
+  'This report is for you, not for the user. Retell it in your own voice and in the language the user is using (Roman Hinglish when they speak Hinglish, never Devanagari on screen), even when the report is in English. Keep names, numbers, dates and paths exact; do not paste the report as it is.';
+
 /** One desk the twin may hand work to (the app fills these from data/desks). */
 export interface DeskRosterEntry {
   readonly id: string;
@@ -87,6 +96,7 @@ export function registerDelegateTool(registry: ToolRegistry, port: DelegatePort)
         ...(report.open_questions && report.open_questions.length > 0 ? { open_questions: report.open_questions } : {}),
         ...(report.owner_decisions && report.owner_decisions.length > 0 ? { owner_decisions: report.owner_decisions } : {}),
         ...(report.verification ? { verification: report.verification } : {}),
+        note: DELEGATE_HANDBACK_NOTE,
       };
     },
   };

@@ -69,13 +69,30 @@ const providerErrorMessages: Record<ProviderErrorCode, string> = {
   cancelled: 'Ollama request was cancelled.',
 };
 
+/** The same codes for the opt-in cloud helper (ADR-0035): never blame Ollama for a cloud failure. */
+const cloudErrorMessages: Record<ProviderErrorCode, string> = {
+  unavailable: 'The cloud model is unavailable right now.',
+  'model-not-found': 'The cloud model was not found.',
+  'http-error': 'The cloud model returned an HTTP error.',
+  'malformed-response': 'The cloud model returned an invalid response.',
+  'response-too-large': 'The cloud model response exceeded the configured safety limit.',
+  'request-too-large': 'The cloud model request exceeded the configured safety limit.',
+  quota: 'The cloud model refused the request: its free quota or rate limit is used up for now.',
+  cancelled: 'The cloud model request was cancelled.',
+};
+
+/** Which engine failed; it only picks the message. Ollama is the default and its messages are fixed. */
+export type ProviderEngine = 'ollama' | 'cloud';
+
 export class ProviderError extends Error {
   readonly code: ProviderErrorCode;
+  readonly engine: ProviderEngine;
 
-  constructor(code: ProviderErrorCode) {
-    super(providerErrorMessages[code]);
+  constructor(code: ProviderErrorCode, engine: ProviderEngine = 'ollama') {
+    super(engine === 'cloud' ? cloudErrorMessages[code] : providerErrorMessages[code]);
     this.name = 'ProviderError';
     this.code = code;
+    this.engine = engine;
   }
 }
 

@@ -7,7 +7,7 @@ import { createLogger } from '../src/diagnostics/logger.ts';
 import type { ModelProvider } from '../src/engines/llm/index.ts';
 import { Session, type SessionMessage } from '../src/session/session.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
-import { registerDelegateTool, type DelegatePort } from '../src/tools/agent/delegate.ts';
+import { DELEGATE_HANDBACK_NOTE, registerDelegateTool, type DelegatePort } from '../src/tools/agent/delegate.ts';
 import { ToolExecutor } from '../src/tools/executor.ts';
 import { PolicyGateway } from '../src/tools/policy.ts';
 
@@ -125,7 +125,12 @@ test('delegate refuses unknown members and short tasks, and labels the hand-off'
   });
   assert.deepEqual(await withRun.get('delegate')?.run({ member: 'yatra', task: 'Find Delhi to Goa flights for 12 Dec.' }, AbortSignal.timeout(1_000)), {
     member: 'Yatra', status: 'needs_owner', summary: 'Two fares fit.', owner_decisions: [{ question: 'Morning or night flight?', options: ['morning', 'night'] }],
-  }, 'the twin gets the report fields; empty lists are left out');
+    note: DELEGATE_HANDBACK_NOTE,
+  }, 'the twin gets the report fields and the hand-back note; empty lists are left out');
+  assert.match(DELEGATE_HANDBACK_NOTE, /own voice/u);
+  assert.match(DELEGATE_HANDBACK_NOTE, /Roman Hinglish/u);
+  assert.match(DELEGATE_HANDBACK_NOTE, /even when the report is in English/u);
+  assert.ok(!tool.description.includes(DELEGATE_HANDBACK_NOTE), 'the note travels in the result, not the cached tool text');
   assert.equal(tool.validateInput({ member: 'vishwa', task: 'Refactor the cart module across its files.' }), true, 'Vishwa takes larger coding jobs');
   assert.match(tool.description, /vishwa \(a larger coding job in a project/u);
   assert.equal(describeToolCall('delegate', { member: 'Lipi', task: 'Draft a leave email to my manager' }, DESK_ROSTER), 'Handing to Sandesh: Draft a leave email to my manager');

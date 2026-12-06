@@ -110,6 +110,6 @@ async function runLocally(desk: DeskCard, task: string, signal: AbortSignal, dep
 function replyText(reply: unknown): string {
   const value = reply as { kind?: string; text?: unknown; content?: unknown };
   const text = value.kind === 'final' ? value.text : value.content;
-  if (typeof text !== 'string' || text.trim() === '') throw new ProviderError('malformed-response');
+  if (typeof text !== 'string' || text.trim() === '') throw new ProviderError('malformed-response', 'cloud');
   return text;
 }

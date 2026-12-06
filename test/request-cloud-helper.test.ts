@@ -116,6 +116,7 @@ test('the twin hands a hard task to Badal; the cloud sees only the task text', a
   const { root, config, cloud } = await setup(t, task, () => ({ status: 200, body: completion('The proof: assume sqrt 2 = p/q in lowest terms; then both are even. Contradiction.') }));
   const { result, activity, events } = await run(config, root);
   assert.match(result.response, /Contradiction/u);
+  assert.match(result.response, /Retell it in your own voice/u, 'Badal\'s English report comes back with the hand-back note');
   assert.equal(cloud?.calls.length, 1);
   const call = cloud!.calls[0]!;
   assert.equal(call.model, 'ergo-1-0');
