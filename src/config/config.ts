@@ -64,6 +64,8 @@ export interface AppConfig {
   readonly embeddings?: true;
   /** The embedder model tag (VYOM_EMBED_MODEL). */
   readonly embedModel: string;
+  /** The local image engine (spec §9.1, phase 3): `mflux` (VYOM_IMAGE_ENGINE=mflux, model VYOM_IMAGE_MODEL); absent = no make_image tool. */
+  readonly imageEngine?: { readonly kind: 'mflux'; readonly model: string };
 }
 
 export interface CloudHelperConfig {
@@ -316,5 +318,6 @@ export function loadConfig(env: Environment): AppConfig {
     ...(booleanSetting(env, 'VYOM_NIGHTLY_MODEL', false) ? { nightlyModel: true as const } : {}),
     ...(booleanSetting(env, 'VYOM_EMBEDDINGS', false) ? { embeddings: true as const } : {}),
     embedModel: validateOllamaModel(env.VYOM_EMBED_MODEL?.trim() || DEFAULT_EMBED_MODEL),
+    ...(env.VYOM_IMAGE_ENGINE?.trim() === 'mflux' ? { imageEngine: { kind: 'mflux' as const, model: /^[a-z0-9-]{1,30}$/u.test(env.VYOM_IMAGE_MODEL?.trim() ?? '') ? env.VYOM_IMAGE_MODEL!.trim() : 'schnell' } } : {}),
   };
 }

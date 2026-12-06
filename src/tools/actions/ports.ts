@@ -2,6 +2,7 @@
 import type { McpPort } from '../../connectors/mcp/client.ts';
 import type { SystemControlPort } from '../system/index.ts';
 import type { PlannerPort } from '../../core/planner.ts';
+import type { ImageEnginePort } from '../../core/image.ts';
 import { type ActionApprovalPort, ApprovalMemory } from './approvals-memory.ts';
 import type { WebClientPort } from '../web/index.ts';
 
@@ -74,6 +75,8 @@ export interface ActionToolPorts {
   readonly system?: SystemControlPort;
   /** Enables planner: the owner's Calendar and Reminders (reads free, additions approved). */
   readonly planner?: PlannerPort;
+  /** Enables make_image: the local image engine as an exclusive job (each picture approved). */
+  readonly image?: ImageEnginePort;
   /** Enables screen_time: per-app active time the desktop app records locally. */
   readonly usage?: UsagePort;
   /** Tools from the user's MCP servers (mcp.json); each call is approved. */

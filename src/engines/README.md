@@ -8,6 +8,7 @@ The models Vyomara runs on.
 
 May import layers 0–1. `llm` still imports the `ModelToolDefinition` type from `tools` (allow-listed until that type moves to `core`).
 - `breaker.ts`: circuit breakers per engine (`withBreaker`, `breakerFor`, `breakerStates` for the Saltanat page).
+- `image.ts`: the image engine (spec §9.2 "Image job"): `MfluxImageEngine` and `ExclusiveImageJobs` (one at a time, memory freed before, restored after). Off unless `VYOM_IMAGE_ENGINE=mflux`.
 - `embed.ts`: the embedder (spec §9.1): `OllamaEmbedder` (`/api/embed`, `keep_alive` 2m, cut to 512 dimensions and L2-normalised), `normalize`, `cosine`. Model `config.embedModel` (default `qwen3-embedding:0.6b`).
 - `talker.ts`: the fast talker (ADR-0034).
 - `modes.ts`: work modes (spec §9.2): `normal` (Voice + work, today's worker and context, plus the talker) and `deep` (Deep work: `config.deepModel`, default `vyom-deep`, pinned `DEEP_NUM_CTX` 16384, no talker). `withMode(config)` is the one place a config becomes the mode's config (requests, priming, warm-up, quit). `switchModels` unloads what the new mode does not use and loads exactly one worker; a missing model refuses the switch.

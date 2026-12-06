@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { ChromeBrowser } from '../connectors/chrome.ts';
 import { MacSystemControl } from '../connectors/mac/system-control.ts';
 import { MacPlanner } from '../connectors/mac/planner.ts';
+import { ExclusiveImageJobs, MfluxImageEngine } from '../engines/image.ts';
 import { canShowDiff, VSCodeDiffPreview } from '../connectors/vscode/diff.ts';
 import { ChangeJournal } from '../desktop/change-journal.ts';
 import { personaFor } from '../core/persona.ts';
@@ -108,6 +109,20 @@ const speaking = new Speaking({
 const chromeBrowser = existsSync('/Applications/Google Chrome.app') ? new ChromeBrowser() : undefined;
 const macSystemControl = process.platform === 'darwin' ? new MacSystemControl() : undefined;
 const macPlanner = process.platform === 'darwin' ? new MacPlanner() : undefined;
+
+/** Spec §9.2 "Image job": one picture at a time; the talker leaves memory first and is warmed again after. */
+let imageQueue: ExclusiveImageJobs | undefined;
+function imageJobs(current: AppConfig): ExclusiveImageJobs {
+  imageQueue ??= new ExclusiveImageJobs(new MfluxImageEngine({ model: current.imageEngine?.model ?? 'schnell' }), {
+    before: async () => {
+      if (current.talkerModel !== undefined) await createTalkerProvider(current, current.talkerModel).unload(AbortSignal.timeout(5_000));
+    },
+    after: async () => {
+      if (current.talkerModel !== undefined) await createTalkerProvider(current, current.talkerModel).warmUp(AbortSignal.timeout(60_000));
+    },
+  });
+  return imageQueue;
+}
 /** Records per-app screen time locally while the app runs (screen_time tool, break nudges). */
 let usageStore: SqliteStore | undefined;
 let usageSampler: UsageSampler | undefined;
@@ -220,6 +235,7 @@ function desktopToolOptions(
       ...(chromeBrowser ? { browser: chromeBrowser } : {}),
       ...(macSystemControl ? { system: macSystemControl } : {}),
       ...(macPlanner ? { planner: macPlanner } : {}),
+      ...(desktopConfig.imageEngine ? { image: imageJobs(desktopConfig) } : {}),
       ...(usageStore ? { usage: { usageSince: (day: string) => usageStore!.appUsageSince(day) } } : {}),
       mcp: mcpManager,
       mcpAllowed,

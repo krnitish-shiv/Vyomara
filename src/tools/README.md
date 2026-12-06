@@ -7,6 +7,7 @@ Tool contracts (`contracts.ts`), the registry, the executor, the effect policy a
 - `web/` (fetch_url, web_search, news)
 - `utility/` (clock, calculator, units, dates, this Mac, weather, rates, versions)
 - `git/`, `mcp/`, `system/`, `problems/`, `vscode/`
+- `image/`: `make_image` (approved; only registered when an image engine is configured).
 - `planner/`: `planner`, the owner's Mac Calendar and Reminders (events, reminders read freely; add_event, add_reminder approved). Port types in `core/planner.ts`; the Mac side is `connectors/mac/planner.ts`.
 - `agent/` (plan, memory, explore, delegate: tools the agent uses on itself)
 
