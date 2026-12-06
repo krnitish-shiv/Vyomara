@@ -194,9 +194,9 @@ in the same format as Claude Desktop:
 ### Which connectors help which desk
 
 Built in (no MCP needed): Calendar and Reminders (`planner`, desks Samay,
-Griha, Kosh, Guru), the text on screen (`mac_control` → `read_screen`), Mac
+Griha, Kosh, Guru), Mac Mail inbox and drafts (`mail`, Sandesh; never sends), the text on screen (`mac_control` → `read_screen`), Mac
 controls and screen time (Kavach), the web, weather and currency (Khoj, Yatra,
-Kosh). With every built-in tool on, about 41 of the 64 tool slots are used, so
+Kosh). With every built-in tool on, about 42 of the 64 tool slots are used, so
 roughly 20 MCP tools fit; prefer small servers and turn off (`"enabled": false`)
 what you do not use.
 

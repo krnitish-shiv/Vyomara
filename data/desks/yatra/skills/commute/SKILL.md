@@ -1,3 +1,7 @@
-# commute — planned skill of the yatra desk (spec §6.2)
+# commute — the best way between two places today: time, cost and options
 
-Placeholder (empire scaffold): not in desk.json `skills` yet. Write the steps, checks and report format here, then add it to the desk's skills list.
+1. Get from, to, when (now, a date, office hours) and how (metro, cab, bus, drive) from the task; get the time with `current_time`.
+2. Search current routes, fares and timings with `web_search` and `fetch_url` (metro maps, transport sites); check `news_headlines` for strikes, closures or traffic.
+3. Check `weather` when rain or heat changes the choice.
+4. Compare two or three ways with door-to-door time and cost; use `calculate` for totals and monthly passes.
+5. Report the best way first with leave-by time, then the alternatives and sources.
