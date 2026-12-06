@@ -22,6 +22,7 @@ import type { JobResult, ScheduledJob } from '../empire/scheduler/index.ts';
 import { dailyFiction, runDriftProbes, writeDriftReport } from '../empire/twins/index.ts';
 import type { ModelProvider } from '../engines/llm/index.ts';
 import { createProvider } from './providers.ts';
+import { addMoodEvent } from './twin-state.ts';
 
 const TWINS: readonly TwinId[] = ['vyom', 'vyomara'];
 /** Ten quiet minutes before a nightly job may start. */
@@ -52,9 +53,15 @@ function withStore<T>(config: AppConfig, use: (store: MemoryItemStore) => Promis
   return use(store).finally(() => store.close());
 }
 
+/** A reflection that wrote insights is something learned (spec §5 event table): it moves that twin's mood. */
+function noteLearned(config: AppConfig, twin: TwinId, written: number): void {
+  if (written > 0) addMoodEvent(config.dataDirectory, twin, 'learned_something');
+}
+
 /** One twin's night: reflection (model only), then the diary, then today's fiction. True when anything was written. */
-async function nightFor(store: MemoryItemStore, twin: TwinId, now: Date, steps: ModelSteps, signal: AbortSignal): Promise<boolean> {
+async function nightFor(config: AppConfig, store: MemoryItemStore, twin: TwinId, now: Date, steps: ModelSteps, signal: AbortSignal): Promise<boolean> {
   const reflection = await reflect({ store, twin, now, signal, ...(steps.reflector ? { reflector: steps.reflector } : {}) });
+  noteLearned(config, twin, reflection.written.length);
   const diary = await writeDiary({ store, twin, now, signal, ...(steps.writer ? { writer: steps.writer } : {}) });
   const fiction = await dailyFiction({ store, twin, now, signal });
   return reflection.written.length > 0 || diary.entry !== undefined || fiction.length > 0;
@@ -78,7 +85,7 @@ export function backgroundJobs(options: BackgroundJobOptions): readonly Schedule
         const steps = modelSteps(config, options);
         return withStore<JobResult>(config, async store => {
           let wrote = false;
-          for (const twin of TWINS) wrote = (await nightFor(store, twin, now, steps, signal)) || wrote;
+          for (const twin of TWINS) wrote = (await nightFor(config, store, twin, now, steps, signal)) || wrote;
           return wrote ? 'done' : 'skipped';
         });
       },
@@ -97,6 +104,7 @@ export function backgroundJobs(options: BackgroundJobOptions): readonly Schedule
           for (const twin of TWINS) {
             if (!shouldReflect(store, twin, now)) continue;
             const result = await reflect({ store, twin, now, signal, ...(reflector ? { reflector } : {}) });
+            noteLearned(config, twin, result.written.length);
             wrote = result.written.length > 0 || wrote;
           }
           return wrote ? 'done' : 'skipped';

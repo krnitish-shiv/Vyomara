@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { backgroundJobs } from '../src/app/background-jobs.ts';
+import { withTwinState } from '../src/app/twin-state.ts';
 import { loadConfig, type AppConfig } from '../src/config/config.ts';
 import type { ModelProvider } from '../src/engines/llm/index.ts';
 import { diaryFor } from '../src/renderer/src/features/memory/yaad-khana.ts';
@@ -88,4 +89,24 @@ test('the weekly drift job writes a report; weekly forget has nothing to do on a
   assert.ok(existsSync(join(dir, 'drift')) && readdirSync(join(dir, 'drift')).length === 1);
   assert.equal(await job(jobs, 'weekly-forget').run(signal, { now, dueAt: now }), 'skipped');
   await assert.rejects(backgroundJobs({ config: () => undefined })[0]!.run(signal, { now, dueAt: now }), /configuration/u);
+});
+
+test('a night that learns something moves that twin’s mood (learned_something)', async t => {
+  const { config, dir } = setup(t, { VYOM_NIGHTLY_MODEL: 'on' });
+  seed(dir);
+  // Reflection gets JSON insights citing the first memory it is shown; the diary gets prose.
+  const provider = {
+    id: 'scripted',
+    async complete(messages: readonly { content: string }[]) {
+      const id = /\[([0-9a-f-]{36})\]/u.exec(messages[0]?.content ?? '')?.[1];
+      return id && (messages[0]?.content ?? '').startsWith('Memories (data):')
+        ? { kind: 'final', text: JSON.stringify({ insights: [{ text: 'The owner gets tax work done early', evidence: [id], importance: 5 }] }) }
+        : { kind: 'final', text: 'Aaj ka din shaant tha.' };
+    },
+  } as unknown as ModelProvider;
+  const jobs = backgroundJobs({ config: () => config, provider: () => provider });
+  const now = new Date(Date.now() + 1_000);
+  await job(jobs, 'nightly-life').run(signal, { now, dueAt: now });
+  const recent = withTwinState(dir, ({ mood }) => mood.view('vyom').recent);
+  assert.ok(recent.some(entry => entry.event === 'learned_something'), JSON.stringify(recent));
 });
