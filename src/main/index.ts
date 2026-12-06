@@ -54,6 +54,9 @@ import { registerCloudHelperIpc } from './ipc/cloud-helper.ts';
 import { registerOnboardingIpc } from './ipc/onboarding.ts';
 import { registerFeedbackIpc } from './ipc/feedback.ts';
 import { registerEnginesIpc } from './ipc/engines.ts';
+import { registerProactiveIpc } from './ipc/proactive.ts';
+import { ProactiveService } from './services/proactive.ts';
+import { breakCandidate } from '../empire/governance/proactive.ts';
 import { OnboardingStore } from './services/onboarding.ts';
 import { registerWorkModeIpc } from './ipc/work-mode.ts';
 import { WorkModeService } from './services/work-mode.ts';
@@ -446,6 +449,20 @@ const backgroundScheduler = new BackgroundScheduler({
   isBusy: () => activeRequest !== undefined || hearing.listening || hearing.dictating || speaking.live !== undefined,
 });
 
+// Spec §11: the only way a twin speaks first (capped, quiet hours, off switch, no pressure).
+const proactive = new ProactiveService({
+  path: join(app.getPath('userData'), 'proactive.json'),
+  isBusy: () => activeRequest !== undefined || hearing.dictating || speaking.live !== undefined,
+  twinName: () => personaFor(assistant.persona).name,
+  ...(macPlanner ? { planner: macPlanner } : {}),
+  deliver: candidate => {
+    new Notification({ title: candidate.title, body: candidate.text }).show();
+    const window = mainWindow;
+    if (window && !window.isDestroyed()) window.webContents.send('vyomara:proactive', { title: candidate.title, text: candidate.text, twin: assistant.persona });
+  },
+});
+registerProactiveIpc(mainContext, proactive);
+
 app.whenReady().then(async () => {
   if (!hasSingleInstanceLock) return;
   diffPreview = new VSCodeDiffPreview({ previewRoot: join(app.getPath('userData'), 'diff-previews') });
@@ -493,13 +510,8 @@ app.whenReady().then(async () => {
       usageStore = store;
       usageSampler = new UsageSampler({
         record: sample => store.addAppUsage(sample.day, sample.app, sample.seconds),
-        nudge: seconds => {
-          const hours = (seconds / 3600).toFixed(1).replace(/\.0$/, '');
-          new Notification({
-            title: 'Thoda break ho jaye?',
-            body: `Aap ${hours} ghante se lagatar screen par hain. Paanch minute ki break le lijiye.`,
-          }).show();
-        },
+        // A long sitting goes through the proactive gate (cap, quiet hours, off switch).
+        nudge: seconds => void proactive.offer(breakCandidate(personaFor(assistant.persona).name, seconds, new Date())),
       });
       usageSampler.start();
     } catch {
@@ -516,6 +528,8 @@ app.whenReady().then(async () => {
     await cloudHelper.load(helper);
     await workMode.load(loaded.mode ?? 'normal');
     backgroundScheduler.start(config.dataDirectory);
+    await proactive.load();
+    proactive.start();
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Configuration is invalid.';
     dialog.showErrorBox('Vyomara configuration error', message);
@@ -597,6 +611,7 @@ app.on('before-quit', () => {
   hearing.stop();
   usageSampler?.stop();
   backgroundScheduler.stop();
+  proactive.stop();
   speaking.voice.stop();
   try { usageStore?.close(); } catch { /* already closed */ }
 });

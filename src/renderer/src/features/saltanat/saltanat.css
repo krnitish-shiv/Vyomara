@@ -27,3 +27,4 @@
 .saltanat-switch { display: flex; align-items: center; gap: 8px; color: #d5dae4; font-size: 11px; }
 .saltanat-privacy li { padding-left: 10px; text-indent: -10px; color: #c4cbd5; }
 .saltanat-privacy li::before { content: '· '; }
+.saltanat-note { color: var(--text-muted); font-size: 10px; }

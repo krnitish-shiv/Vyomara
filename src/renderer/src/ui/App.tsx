@@ -190,6 +190,11 @@ export function App() {
     window.vyomara.getOnboardingDone().then(done => setOnboardingOpen(!done)).catch(() => undefined);
   }, []);
 
+  // Spec §11: a twin spoke first (already through the capped proactive gate in main).
+  useEffect(() => window.vyomara.onProactive(message => {
+    setMessages(current => [...current, { id: `proactive-${Date.now()}`, role: 'assistant', content: `**${message.title}**\n\n${message.text}`, proactive: true }]);
+  }), []);
+
   // ⌘K / Ctrl+K opens the command palette from anywhere in the window.
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {

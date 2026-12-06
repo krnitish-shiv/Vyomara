@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { RefObject } from 'react';
-import type { DesktopCloudHelper, DesktopEngineStatus, DesktopWorkMode } from '../../../../desktop/contracts.ts';
+import type { DesktopCloudHelper, DesktopEngineStatus, DesktopProactive, DesktopWorkMode } from '../../../../desktop/contracts.ts';
 import { breakerText, memoryBar, ollamaHealth } from './saltanat.ts';
 import './saltanat.css';
 
@@ -28,15 +28,18 @@ export function SaltanatPanel({
   const [engines, setEngines] = useState<DesktopEngineStatus>();
   const [mode, setMode] = useState<DesktopWorkMode>();
   const [cloud, setCloud] = useState<DesktopCloudHelper>();
+  const [proactive, setProactive] = useState<DesktopProactive>();
   const [error, setError] = useState<string>();
 
   async function refresh(): Promise<void> {
     setError(undefined);
-    const [status, work, helper] = await Promise.all([
+    const [status, work, helper, reach] = await Promise.all([
       window.vyomara.getEngineStatus().catch(() => undefined),
       window.vyomara.getWorkMode().catch(() => undefined),
       window.vyomara.getCloudHelper().catch(() => undefined),
+      window.vyomara.getProactive().catch(() => undefined),
     ]);
+    setProactive(reach);
     if (!status) setError('Engine status could not be read.');
     setEngines(status);
     setMode(work);
@@ -134,6 +137,30 @@ export function SaltanatPanel({
             <span>Mini window over other apps</span>
           </label>
         </section>
+
+        {proactive && (
+          <section className="saltanat-section" aria-labelledby="saltanat-proactive">
+            <p id="saltanat-proactive" className="history-review-title">Proactive messages</p>
+            <label className="saltanat-switch">
+              <input
+                type="checkbox"
+                checked={proactive.enabled}
+                onChange={event => void window.vyomara.setProactive({ enabled: event.target.checked }).then(setProactive).catch(() => undefined)}
+              />
+              <span>Twins may speak first (at most {proactive.cap} a day, never 22:00–08:00 or during a task)</span>
+            </label>
+            <label className="saltanat-switch">
+              <input
+                type="checkbox"
+                checked={proactive.calendar}
+                disabled={!proactive.enabled}
+                onChange={event => void window.vyomara.setProactive({ calendar: event.target.checked }).then(setProactive).catch(() => undefined)}
+              />
+              <span>Calendar heads-up 5–30 minutes before an event (reads your Calendar)</span>
+            </label>
+            <small className="saltanat-note">Today: {proactive.sentToday} of {proactive.cap}</small>
+          </section>
+        )}
 
         <section className="saltanat-section" aria-labelledby="saltanat-privacy">
           <p id="saltanat-privacy" className="history-review-title">Privacy</p>

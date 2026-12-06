@@ -369,6 +369,11 @@ export interface VyomaraDesktopApi {
   onSpeechRecognition(listener: (event: DesktopSpeechRecognitionEvent) => void): () => void;
   /** Says a line in the active twin's voice, or in `twin`'s voice (onboarding introduces both). */
   speakText(text: string, twin?: PersonaId): Promise<DesktopSpeechResult>;
+  /** Proactive messages (spec §11): on/off, the daily cap, calendar heads-up, and how many went today. */
+  getProactive(): Promise<DesktopProactive>;
+  setProactive(change: Partial<Pick<DesktopProactive, 'enabled' | 'cap' | 'calendar'>>): Promise<DesktopProactive>;
+  /** A twin spoke first (after the proactive gate); also shown as a notification. */
+  onProactive(listener: (message: DesktopProactiveMessage) => void): () => void;
   /** Engines for the Saltanat page: Ollama up or down, what is loaded against this Mac's memory, breakers. */
   getEngineStatus(): Promise<DesktopEngineStatus>;
   /** 👍/👎 on a reply, with an optional note; every 👎 becomes an eval candidate. */
@@ -480,6 +485,19 @@ export interface DesktopIdentityView {
 export interface DesktopIdentityPreview {
   readonly preview?: string;
   readonly problem?: string;
+}
+
+export interface DesktopProactive {
+  readonly enabled: boolean;
+  readonly cap: number;
+  readonly calendar: boolean;
+  readonly sentToday: number;
+}
+
+export interface DesktopProactiveMessage {
+  readonly title: string;
+  readonly text: string;
+  readonly twin: PersonaId;
 }
 
 export interface DesktopEngineStatus {

@@ -10,3 +10,4 @@
 .reply-feedback-note input { flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid #303846; border-radius: 7px; outline: 0; background: #10161e; color: #e7eaf0; font: inherit; font-size: 11px; }
 .reply-feedback-note input:focus-visible { outline: 2px solid #c8a9ff; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .reply-feedback-buttons button { transition: none; } }
+.message-proactive-tag { margin: 0 0 4px; color: #b9a3ff; font-size: 9px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }

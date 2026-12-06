@@ -4,6 +4,8 @@ import type {
   DesktopActionProposal,
   DesktopChatRequest,
   DesktopFeedback,
+  DesktopProactive,
+  DesktopProactiveMessage,
   DesktopFileOperationProposal,
   DesktopIdentityCard,
   DesktopModelPullProgress,
@@ -177,6 +179,21 @@ const api: VyomaraDesktopApi = {
     };
     ipcRenderer.on('vyomara:speech-recognition-event', handler);
     return () => ipcRenderer.removeListener('vyomara:speech-recognition-event', handler);
+  },
+  getProactive() {
+    return ipcRenderer.invoke('vyomara:proactive-get');
+  },
+  setProactive(change: Partial<Pick<DesktopProactive, 'enabled' | 'cap' | 'calendar'>>) {
+    return ipcRenderer.invoke('vyomara:proactive-set', change);
+  },
+  onProactive(listener: (message: DesktopProactiveMessage) => void) {
+    const handler = (_event: Electron.IpcRendererEvent, message: DesktopProactiveMessage): void => {
+      listener(message);
+    };
+    ipcRenderer.on('vyomara:proactive', handler);
+    return () => {
+      ipcRenderer.removeListener('vyomara:proactive', handler);
+    };
   },
   getEngineStatus() {
     return ipcRenderer.invoke('vyomara:engines-status');

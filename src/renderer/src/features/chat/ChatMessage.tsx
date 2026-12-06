@@ -12,6 +12,8 @@ export interface ChatMessage {
   readonly images?: readonly string[];
   /** A reply written in plan mode: offers "Go ahead". */
   readonly plan?: boolean;
+  /** The twin spoke first (spec §11 proactive message, through the capped gate). */
+  readonly proactive?: boolean;
 }
 
 export function ChatMessageView(props: {
@@ -39,6 +41,7 @@ export function ChatMessageView(props: {
               {message.images.map((image, index) => <img key={index} src={image} alt={`Attached picture ${index + 1}`} />)}
             </div>
           )}
+          {message.proactive && <p className="message-proactive-tag">Khud se · proactive</p>}
           {message.role === 'assistant' && !message.failed
             ? <MessageContent text={message.content} />
             : <p className="message-text">{message.content}</p>}
