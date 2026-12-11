@@ -26,6 +26,7 @@ import { announcesNextStep, isUnfinishedPlan, PLAN_MODE_BLOCKED, PLAN_MODE_NOTE,
 import { isSmallTalk, missingLookup, SMALL_TALK_REFUSAL } from '../nudges/small-talk.ts';
 import { asksToRemember, REMEMBER_NUDGE } from '../nudges/memory.ts';
 import { DEFAULT_VET_FALLBACK, LEAK_REGENERATE_NUDGE } from '../nudges/privacy.ts';
+import { EMPTY_REPLY_NUDGE } from '../nudges/empty-reply.ts';
 
 export async function runAgent(
   prompt: string,
@@ -217,6 +218,8 @@ async function runAgentTask(
         throw new AgentError('The model took too long to respond. Try again, or choose a smaller/faster model.', 'timeout');
       } else if (error instanceof ProviderError && error.code === 'malformed-response' && malformedRetries < 2) {
         malformedRetries += 1;
+        // The same request tends to give the same unreadable reply; the retry carries a one-call nudge.
+        pendingNudge = EMPTY_REPLY_NUDGE;
         continue;
       } else {
         throw error;
@@ -230,6 +233,7 @@ async function runAgentTask(
     } catch (error) {
       if (malformedRetries < 2) {
         malformedRetries += 1;
+        pendingNudge = EMPTY_REPLY_NUDGE;
         continue;
       }
       throw error;

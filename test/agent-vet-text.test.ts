@@ -147,3 +147,26 @@ test('without vetText the stream is untouched: every chunk is forwarded as it ar
   assert.equal(streamed.join(''), LEAK);
   assert.equal(calls.length, 1);
 });
+
+test('an empty or unreadable model reply is retried with a one-call nudge (same system prompt and tools), not sent identically', async t => {
+  const { ProviderError } = await import('../src/engines/llm/index.ts');
+  const { EMPTY_REPLY_NUDGE } = await import('../src/agent/nudges/empty-reply.ts');
+  const calls: Call[] = [];
+  let index = 0;
+  const provider: ModelProvider = {
+    id: 'empty-then-ok',
+    async complete(messages, signal, tools = [], _onText, system = '') {
+      calls.push({ messages: [...messages], system, tools: JSON.stringify(tools), aborted: () => signal.aborted });
+      index += 1;
+      if (index === 1) throw new ProviderError('malformed-response');
+      return { kind: 'final', text: 'Haan ji, ho gaya.' };
+    },
+  };
+  const opts = await options(t, provider);
+  assert.equal(await runAgent('Screen time kitni hui?', AbortSignal.timeout(5_000), opts), 'Haan ji, ho gaya.');
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1]?.system, calls[0]?.system);
+  assert.equal(calls[1]?.tools, calls[0]?.tools);
+  assert.deepEqual(calls[1]?.messages.at(-1), { role: 'user', content: EMPTY_REPLY_NUDGE });
+  assert.ok(!opts.session.messages().some(message => message.content === EMPTY_REPLY_NUDGE), 'the nudge is never stored');
+});
