@@ -133,6 +133,7 @@ listed in Verified actions, marked "(always-allowed)". See
 | `github` | Writes: exact command, every time | Uses your `gh` login. Read: `repo_view`, `pr_list`, `pr_view`, `pr_checks`, `pr_diff`, `issue_list`, `issue_view`, `run_list`, `run_log` (failed steps), `release_list`. Write: `repo_create`, `repo_clone`, `pr_create`, `pr_comment`, `pr_review`, `pr_merge`, `pr_close`, `pr_checkout`, `issue_create`, `issue_comment`, `issue_close`, `run_rerun`, `release_create`. |
 | `vscode` | Open/diff/add folder: the "Open Visual Studio Code" card (one "Always allow" covers it); `install_extension`: exact command | `open` (path, line), `diff` (two files side by side), `add_folder`, `install_extension`, `list_extensions` (no approval). Runs the `code` command from the app bundle. |
 | `mac_control` | Every action, every time (no "always") | `volume`, `mute`, `unmute`, `dark_mode`, `lock_screen`, `sleep`, `screenshot` (to the Desktop), `clipboard_get` (its text goes to the local model), `clipboard_set`, `notify`, `type_text` and `press_key` (into the front app; need Accessibility), `open_settings` (a System Settings pane), `wifi` on/off, `running_apps` (no approval). Uses `osascript`, `pbcopy`/`pbpaste`, `networksetup`, `screencapture`; arguments are passed, never spliced into scripts. |
+| `mac_apps` | `notes_create` and every playback change, every time (no "always") | The owner's Notes, Contacts, Music and Photos in one tool (one tool slot, not four). Read freely: `notes_search` (≤ 20, id/title/folder/modified/200-char snippet), `notes_read` (≤ 8,000 chars, `truncated`), `contacts_search` (≤ 10 people: phones, emails ≤ 5 each, birthday), `music_now_playing`, `photos_albums` (≤ 50, name + count), `photos_recent` (≤ 25 newest: name, file name, date, favourite, size; no location). Approved: `notes_create` (title, body, folder), `music_play` (library match by `song`/`artist`/`album`/`playlist`, or resume), `music_pause`, `music_next`, `music_previous`. Nothing edits or deletes a note, changes a contact, or exports or deletes a photo. Password-looking note lines are hidden; note and contact text goes only to the local model and is never logged. JXA with the request as one JSON argument, never spliced into scripts. Desks: Sandesh, Samay (notes, contacts), Kala (music, photos). |
 | `check_problems` | Exact command | Runs the project's own typecheck/lint script, or `tsc`, `cargo check`, `go vet`, `ruff`, `swift build`, and returns problems as `file:line:column` with a message. |
 | `run_command` with `background: true` | Exact command | Starts a server or watcher that keeps running after the request; returns an id and its first output. |
 | `command_output` | None | `read` new output of a background command, `stop` it, or `list` them. All stop when Vyomara quits. |
@@ -194,10 +195,10 @@ in the same format as Claude Desktop:
 ### Which connectors help which desk
 
 Built in (no MCP needed): Calendar and Reminders (`planner`, desks Samay,
-Griha, Kosh, Guru), Mac Mail inbox and drafts (`mail`, Sandesh; never sends), the text on screen (`mac_control` → `read_screen`), Mac
+Griha, Kosh, Guru), Mac Mail inbox and drafts (`mail`, Sandesh; never sends), Notes, Contacts, Music and Photos (`mac_apps`, Sandesh, Samay, Kala), the text on screen (`mac_control` → `read_screen`), Mac
 controls and screen time (Kavach), the web, weather and currency (Khoj, Yatra,
-Kosh). With every built-in tool on, about 42 of the 64 tool slots are used, so
-roughly 20 MCP tools fit; prefer small servers and turn off (`"enabled": false`)
+Kosh). With every built-in tool on, about 43 of the 64 tool slots are used, so
+roughly 20 MCP tools fit (new Mac app connectors share one tool, `mac_apps`, to keep it that way); prefer small servers and turn off (`"enabled": false`)
 what you do not use.
 
 | Desk | Useful MCP servers (check the current package name before adding) |
