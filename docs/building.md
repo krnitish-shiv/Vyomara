@@ -8,7 +8,12 @@ Mac app, and publish a release.
 - A Mac with Apple Silicon running macOS
 - Node.js `>= 22.22.1` and pnpm `12.16.1` (use pnpm only)
 - [Ollama](https://ollama.com) with a tool-calling model, for example `ollama pull qwen3:14b`
-- Optional, for voice: `brew install whisper.cpp`
+  (the default worker), plus `ollama pull qwen3:4b-instruct-2507-q4_K_M` for
+  the fast talker (or set `VYOM_TALKER_MODEL=off`). See [the Ollama guide](./ollama.md)
+  for Deep work (`vyom-deep`) and the optional embedder.
+- Optional, for voice: `brew install whisper.cpp`; `pnpm setup:hinglish` for
+  the Hinglish speech model, and `pnpm setup:voice` (Kokoro) or
+  `pnpm setup:maya` (Maya 2, Apple Silicon) for natural spoken voices
 
 Run `pnpm install` once after cloning, and again whenever `pnpm-lock.yaml` changes.
 Newer pnpm versions skip dependency install scripts, so Electron's app may not
@@ -27,6 +32,10 @@ be downloaded by `pnpm install`; `pnpm desktop`, `pnpm package:mac`, and
 | `pnpm check` | Typecheck and all unit tests. | — |
 | `pnpm test:desktop-ui` | Electron smoke test of the desktop UI. | — |
 | `pnpm eval` | Agent evaluation against a real model (needs Ollama). | `eval-results.json` |
+| `pnpm eval:talk`, `eval:privacy`, `eval:honesty`, `eval:tell-apart`, `eval:memory`, `eval:routing`, `eval:desks`, `eval:no-pressure` | Conversation, privacy, honesty, twin, memory, routing, desk and no-pressure suites against a real model; see `evals/README.md`. | `eval-*-results.json` |
+| `pnpm eval:candidates` | Collects every reply rated 👎 in the app as eval candidates. | `eval-candidates.json` in the data folder |
+| `pnpm setup:modelfiles` | Creates the pinned-context Ollama models `vyom-worker`, `vyom-talker` and `vyom-deep` (never downloads; see `scripts/modelfiles/README.md`). | Ollama models |
+| `pnpm setup:hinglish`, `setup:voice`, `setup:maya` | Optional speech and voice models. | `~/Library/Application Support/vyomara/` |
 
 ## Install on your Mac
 

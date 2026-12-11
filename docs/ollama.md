@@ -12,7 +12,10 @@ instructions far better.
 
 | Model | Size | Notes |
 |---|---|---|
-| `qwen3:14b` (default) | ~9.3 GB | Best balance on 24 GB Macs. Reliable tool calls. |
+| `qwen3:14b` (default worker) | ~9.3 GB | Best balance on 24 GB Macs. Reliable tool calls. |
+| `qwen3:4b-instruct-2507-q4_K_M` (default talker) | ~2.5 GB | The fast talker for small talk ([ADR-0034](./adr/0034-talker-routing.md)); `VYOM_TALKER_MODEL` picks another, `off` turns it off. |
+| Qwen3-Coder-30B-A3B as `vyom-deep` | ~14 GB | Deep work only (see below); the worker and talker are unloaded first. |
+| `qwen3-embedding:0.6b` | ~0.8 GB | Optional embedder for the knowledge index, loaded on demand. |
 | `qwen2.5-coder:14b` | ~9 GB | Strong at code; slightly weaker at long tool sequences. |
 | `qwen3:8b`, `qwen2.5-coder:7b` | ~5 GB | Faster, noticeably less reliable on multi-step tasks. |
 | `qwen3:30b-a3b` | ~19 GB | Better quality; needs 32 GB+ RAM. |
