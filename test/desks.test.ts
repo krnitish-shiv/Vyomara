@@ -67,6 +67,7 @@ test('every desk tool exists in the default tool registry', () => {
     system: {},
     planner: { perform: async () => ({ detail: '' }) },
     mail: { perform: async () => ({ detail: '' }) },
+    macApps: { perform: async () => ({ detail: '' }) },
     usage: { usage: () => [] },
   } as unknown as ActionToolPorts;
   const ids = new Set(createDefaultToolRegistry(config, {
