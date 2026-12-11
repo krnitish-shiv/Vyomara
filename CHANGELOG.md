@@ -7,14 +7,14 @@ All notable changes to Vyomara are listed here. Versions follow
 
 ### Interface
 - **The twins' portraits**: Vyom (The Builder, blue) and Vyomara (The
-  Explorer, violet) stand in the empty space above the welcome intro (the intro
-  and orb do not move) and small beside the header orb in a conversation. The
-  portraits are artwork in one ethereal, hologram-like style (prompts in
-  `docs/twin-portraits.md`, files in `src/renderer/src/ui/assets/twins/`);
-  black is turned into transparency so they float, with a slow breathing
-  drift and a glow in each twin's colour that brightens while speaking. The
-  twin you call by name lights at once; click one to talk to it. Without the
-  artwork, nothing is shown.
+  Explorer, violet) as faceless spirits of light in the empire's style (a gold
+  filigree collar and the orbit seal on the shoulder; prompts in
+  `docs/twin-portraits.md`). They stand in the empty space above the welcome
+  intro (the intro and orb do not move) and small beside the header orb in a
+  conversation. Black is turned into transparency so they float; they breathe
+  slowly, their hair and mist drift, the seal pulses gold and motes of light
+  rise; the speaking twin quickens and glows brighter, the other waits dimmed.
+  The twin you call by name lights at once; click one to talk to it.
 - The whole interface is in English, and the sidebar is grouped again the way
   2.0 had it: **Assistant** (pick Vyom or Vyomara),
   **Work** (Tasks & Activity, Approvals), **Your data** (History, Memory,

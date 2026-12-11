@@ -1,7 +1,9 @@
 /**
  * A twin's portrait (artwork in ui/assets/twins/, on black): black is turned
- * into transparency so the figure floats on the window, with a slow breathing drift, a soft
- * glow in the twin's colour, and a brighter, livelier glow while speaking.
+ * into transparency so the figure floats on the window. It breathes slowly, its
+ * hair and mist drift (an SVG turbulence filter), the empire's orbit seal on the
+ * shoulder pulses, and motes of light rise around it; while speaking all of it
+ * quickens and glows brighter, and a dimmed twin stays quiet.
  * A twin without artwork renders nothing.
  */
 import { useEffect, useState } from 'react';
@@ -58,6 +60,9 @@ function withoutBlack(source: string): Promise<string> {
   return result;
 }
 
+/** Where the empire's orbit seal sits on each portrait (percent of width, height), for its pulse. */
+const SEAL: Readonly<Record<PersonaId, readonly [number, number]>> = { vyom: [75.8, 66.2], vyomara: [76.7, 66.2] };
+
 export function TwinPortrait(props: { readonly twin: PersonaId; readonly size: number; readonly state: PortraitState }) {
   const source = portraitFor(props.twin);
   const [floating, setFloating] = useState<string>();
@@ -68,9 +73,32 @@ export function TwinPortrait(props: { readonly twin: PersonaId; readonly size: n
     return () => { current = false; };
   }, [source]);
   if (!source) return null;
+  const filter = `twin-mist-${props.twin}-${props.size}`;
+  const speaking = props.state === 'speaking';
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+  const [sealX, sealY] = SEAL[props.twin];
   return (
-    <span className={`twin-portrait twin-portrait-${props.twin} twin-portrait-${props.state}`} style={{ width: props.size, height: props.size }} aria-hidden="true">
-      {floating && <img src={floating} alt="" draggable={false} />}
+    <span
+      className={`twin-portrait twin-portrait-${props.twin} twin-portrait-${props.state}`}
+      style={{ width: props.size, height: props.size }}
+      aria-hidden="true"
+    >
+      {/* Mist drift: a slowly changing turbulence moves the hair and mist a few pixels; the face barely moves. */}
+      <svg className="twin-portrait-defs" width="0" height="0" focusable="false">
+        <filter id={filter} x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed={props.twin === 'vyom' ? 3 : 7} result="noise">
+            {!still && <animate attributeName="baseFrequency" dur={speaking ? '6s' : '18s'} values="0.012 0.018;0.016 0.022;0.012 0.018" repeatCount="indefinite" />}
+          </feTurbulence>
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale={Math.max(2, props.size * (speaking ? 0.035 : 0.022))} xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
+      {floating && (
+        <span className="twin-portrait-figure">
+          <img src={floating} alt="" draggable={false} style={{ filter: `url(#${filter})` }} />
+          <span className="twin-portrait-seal" style={{ left: `${sealX}%`, top: `${sealY}%` }} />
+          <span className="twin-portrait-motes" />
+        </span>
+      )}
     </span>
   );
 }
