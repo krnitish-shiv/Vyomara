@@ -3,6 +3,8 @@
 One file per feature registers its `ipcMain` handlers (`register<Feature>Ipc`). `main/index.ts` only calls them. Step R6 moves the remaining handlers here.
 
 - `tasks.ts`: unfinished tasks from the ledger (list, dismiss).
+- `farmaan-line.ts`: the farmaan line of ADR-0040 (`vyomara:farmaan-line`, `farmaan-queue`, `farmaan-cancel`; changes pushed as `vyomara:farmaan-line-changed`). `chat-send` in `main/index.ts` starts only the head (`queuedTaskId`).
+- `skills.ts`: the owner-taught skills for Yaad-khana → Hunar (`vyomara:skills-list`, `skill-delete`; saving is only through the approved `learn_skill`).
 - `traces.ts`: the trace viewer (spec §13): recent request traces and one span tree (`vyomara:traces-list`, `vyomara:trace-get`; main window only).
 - `sessions.ts`: saved conversations (list, open, export, delete).
 - `memory.ts`: saved memories of both twins (list, forget one, forget everything learned since local midnight, export every item to a new JSON file via a save dialog; never overwrites).

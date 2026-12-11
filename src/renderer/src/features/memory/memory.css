@@ -19,3 +19,5 @@
 .diary-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.5; }
 .diary-folded { margin: 0; color: var(--text-muted); font-style: italic; }
 .diary-hidden { opacity: 0.75; }
+/* Hunar: skills the owner taught (ADR-0040). */
+.skill-steps { margin: 2px 0 0; padding-left: 18px; color: var(--text-muted); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }

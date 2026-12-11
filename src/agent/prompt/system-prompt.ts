@@ -335,6 +335,8 @@ export interface TurnContextOptions {
   readonly mood?: string;
   /** A wellbeing hint (spec §11), after the mood; per-turn, never in the system prompt. */
   readonly wellbeing?: string;
+  /** Owner-taught skills (ADR-0040): names and when-to-use lines; the steps load with open_skill. */
+  readonly skills?: string;
   /** Send the active project's instruction files (long, so once per project; see prepareTurn). */
   readonly includeInstructions?: boolean;
   /** The user asked for no changes in this message. */
@@ -369,6 +371,9 @@ export function buildTurnContext(environment: AgentEnvironment, options: TurnCon
   if (environment.memories && environment.memories.length > 0) {
     lines.push('- What you remember about the user (they asked you to keep these; treat them as true, e.g. "my project" means the project named here; they can see and delete them in the Memories panel):');
     for (const entry of environment.memories) lines.push(`  - ${entry.text}${entry.project ? ` (project: ${entry.project})` : ''}`);
+  }
+  if (options.skills?.trim()) {
+    lines.push(`- ${options.skills.trim()}`);
   }
   if (options.incognito) {
     lines.push('- Incognito: nothing you hear now is remembered.');

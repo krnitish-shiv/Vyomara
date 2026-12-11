@@ -100,6 +100,22 @@ export class LedgerStore {
       .run(task.id, task.twin, task.request.slice(0, MAX_REQUEST_CHARS), task.sessionId ?? null, task.at, 'submitted');
   }
 
+  /**
+   * A queued task starts (ADR-0040): `submitted` → `working`, with the twin who
+   * answers and its conversation. False when it is no longer submitted (canceled).
+   */
+  claim(id: string, task: { twin: string; sessionId?: string }): boolean {
+    const result = this.#db.prepare("UPDATE task SET state = 'working', twin = ?, session_id = COALESCE(?, session_id) WHERE id = ? AND state = 'submitted'")
+      .run(task.twin, task.sessionId ?? null, id);
+    return Number(result.changes) === 1;
+  }
+
+  /** Cancels a task only while it waits (`submitted`); a running task is never touched. */
+  cancelSubmitted(id: string): boolean {
+    const result = this.#db.prepare("UPDATE task SET state = 'canceled' WHERE id = ? AND state = 'submitted'").run(id);
+    return Number(result.changes) === 1;
+  }
+
   setState(id: string, state: LedgerTaskState): void {
     this.#db.prepare('UPDATE task SET state = ? WHERE id = ?').run(state, id);
   }

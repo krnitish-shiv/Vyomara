@@ -18,9 +18,12 @@ import {
   createTalkerProvider,
   runRequest,
   withMode,
+  FarmaanLine,
+  submitTask,
+  cancelSubmittedTask,
 } from '../app/application.ts';
 import type { RequestOptions, SavedModelSettings } from '../app/application.ts';
-import type { DesktopFileOperationProposal } from '../desktop/contracts.ts';
+import type { DesktopChatRequest, DesktopFileOperationProposal } from '../desktop/contracts.ts';
 import { coarenaHelper, loadConfig, validateOllamaModel, withCloudHelper } from '../config/config.ts';
 import type { CloudHelperConfig } from '../config/config.ts';
 import { OllamaProvider } from '../engines/llm/index.ts';
@@ -45,6 +48,8 @@ import { FullControlApproval } from '../desktop/full-control.ts';
 import { isSmallTalk } from '../agent/index.ts';
 import { deskHelper } from '../empire/desks/index.ts';
 import { registerTaskIpc } from './ipc/tasks.ts';
+import { registerFarmaanLineIpc, type DesktopFarmaanLine } from './ipc/farmaan-line.ts';
+import { registerSkillIpc } from './ipc/skills.ts';
 import { registerTraceIpc } from './ipc/traces.ts';
 import { registerSessionIpc } from './ipc/sessions.ts';
 import { registerMemoryIpc } from './ipc/memory.ts';
@@ -88,6 +93,14 @@ let mainWindow: BrowserWindow | undefined;
 /** The mini controller window shown over other apps while the main window is away. */
 let quitting = false;
 let activeRequest: AbortController | undefined;
+/**
+ * Farmaans sent while one runs wait here (ADR-0040): at most five, first in first out,
+ * each a `submitted` ledger row. The running request is never in the line.
+ */
+const farmaanLine: DesktopFarmaanLine = new FarmaanLine({
+  submit: prompt => (config ? submitTask(config, { twin: assistant.persona, text: prompt }) : undefined),
+  cancel: id => { if (config) cancelSubmittedTask(config, id); },
+});
 let activeFileOperationApproval: FileOperationApprovalManager | undefined;
 let activeActionApproval: ActionApprovalManager | undefined;
 const shellCommandRunner = new ShellCommandRunner();
@@ -184,6 +197,8 @@ function showMainWindow(): void {
         if (mainWindow === window) {
           mainWindow = undefined;
           activeRequest?.abort();
+          // Nobody is left to see the line: the waiting farmaans are canceled, not run unseen.
+          farmaanLine.clear();
         }
       },
     });
@@ -288,8 +303,17 @@ function warmUpModel(current: AppConfig | undefined): void {
 
 ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
   if (!config) throw new Error('Application configuration is unavailable.');
-  const request = parseDesktopChatRequest(input, config.maxInputChars);
+  const parsed = parseDesktopChatRequest(input, config.maxInputChars);
+  // One request at a time (one GPU). The renderer puts a farmaan sent meanwhile in the line instead.
   if (activeRequest) throw new Error('A request is already in progress.');
+  // ADR-0040: the line runs first in, first out; a queued farmaan runs the words it was queued with.
+  if (parsed.queuedTaskId === undefined && farmaanLine.size > 0) throw new Error('Farmaans are waiting in line; this one joins the line too.');
+  const queued = parsed.queuedTaskId === undefined ? undefined : farmaanLine.takeHead(parsed.queuedTaskId);
+  if (parsed.queuedTaskId !== undefined && !queued) throw new Error('That farmaan is no longer next in line.');
+  // Only the conversation and request id come from the renderer; words and switches are the ones queued.
+  const request: DesktopChatRequest = queued
+    ? { requestId: parsed.requestId, ...(parsed.sessionId ? { sessionId: parsed.sessionId } : {}), prompt: queued.prompt, ...queued.options }
+    : parsed;
 
   const controller = new AbortController();
   activeRequest = controller;
@@ -356,6 +380,7 @@ ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
         ...(request.planOnly ? { planOnly: true } : {}),
         ...(request.incognito ? { incognito: true } : {}),
         ...(request.images ? { images: request.images } : {}),
+        ...(queued ? { taskId: queued.id } : {}),
         persona: assistant.persona,
         ...(assistant.character === undefined ? {} : { character: assistant.character }),
         characters: { ...assistant.characters },
@@ -437,6 +462,8 @@ const mainContext: MainContext = {
   mainWindow: () => mainWindow,
 };
 registerTaskIpc(mainContext);
+registerFarmaanLineIpc(mainContext, farmaanLine);
+registerSkillIpc(mainContext);
 registerTraceIpc(mainContext);
 registerSessionIpc(mainContext);
 registerMemoryIpc(mainContext);
@@ -564,6 +591,8 @@ app.whenReady().then(async () => {
         if (mainWindow === window) {
           mainWindow = undefined;
           activeRequest?.abort();
+          // Nobody is left to see the line: the waiting farmaans are canceled, not run unseen.
+          farmaanLine.clear();
         }
       },
     });
@@ -623,6 +652,7 @@ app.on('before-quit', () => {
   quitting = true;
   pip.destroy();
   activeRequest?.abort();
+  farmaanLine.clear();
   cancelModelPull();
   activePrime?.abort();
   shellCommandRunner.stopAll();

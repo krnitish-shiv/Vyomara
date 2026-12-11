@@ -144,7 +144,9 @@ export function ActionApprovalCard({
             ? `Use ${proposal.tool} on ${proposal.server}?`
             : proposal.kind === 'system'
               ? 'Do this on your Mac?'
-              : 'Open this web page?';
+              : proposal.kind === 'skill'
+                ? `${proposal.replaces ? 'Replace' : 'Learn'} the skill “${proposal.name}”?`
+                : 'Open this web page?';
   const remember = proposal.kind === 'command'
     ? { label: 'Always allow here', title: 'Run now, and run this exact command in this folder (and its subfolders) without asking again. Revoke anytime in Permissions.' }
     : proposal.kind === 'web'
@@ -157,7 +159,7 @@ export function ActionApprovalCard({
             : { label: `Always allow ${proposal.application}`, title: `Open, focus, hide, and minimize ${proposal.application} without asking again (quitting still asks).` }
           : proposal.kind === 'mcp'
             ? { label: `Always allow ${proposal.tool}`, title: `Use ${proposal.tool} on ${proposal.server} without asking again until Vyomara quits.` }
-            : proposal.kind === 'system'
+            : proposal.kind === 'system' || proposal.kind === 'skill'
               ? undefined
           : { label: `Always allow ${proposal.application ?? 'browser'}`, title: `Open web pages in ${proposal.application ?? 'your default browser'} without asking again. Revoke anytime in Permissions.` };
   return (
@@ -214,6 +216,17 @@ export function ActionApprovalCard({
           </p>
         </>
       )}
+      {proposal.kind === 'skill' && (
+        <>
+          <p className="file-operation-warning">For {proposal.ownerLabel} · use it {proposal.when}</p>
+          <ol className="action-skill-steps">
+            {proposal.steps.map((step, index) => <li key={index}>{step}</li>)}
+          </ol>
+          <p className="file-operation-warning">
+            {proposal.replaces ? 'Replaces the skill with this name. ' : ''}Saved on this Mac. It grants no permission: every step still asks you as usual. Delete it anytime in Yaad-khana.
+          </p>
+        </>
+      )}
       {proposal.kind === 'web' && (
         <>
           <code className="file-operation-path">{proposal.target}</code>
@@ -224,7 +237,7 @@ export function ActionApprovalCard({
       )}
       <div className="file-operation-actions">
         <button className="file-operation-approve" type="button" onClick={() => onDecide(true)} disabled={busy}>
-          {proposal.kind === 'command' ? 'Run' : proposal.kind === 'web' || proposal.kind === 'app-control' || proposal.kind === 'mcp' || proposal.kind === 'system' ? 'Allow' : 'Open'}
+          {proposal.kind === 'command' ? 'Run' : proposal.kind === 'web' || proposal.kind === 'app-control' || proposal.kind === 'mcp' || proposal.kind === 'system' ? 'Allow' : proposal.kind === 'skill' ? 'Save skill' : 'Open'}
         </button>
         {remember && (
           <button className="file-operation-reject" type="button" onClick={() => onDecide(true, true)} disabled={busy} title={remember.title}>

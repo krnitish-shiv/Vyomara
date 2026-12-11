@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, RefObject } from 'react';
 import type { DesktopMemory } from '../../../../desktop/contracts.ts';
 import { DiaryView } from './DiaryView.tsx';
+import { TaughtSkillsView } from './TaughtSkillsView.tsx';
 import { diaryFor, groupsFor, provenance, TWIN_NAME, type Twin } from './yaad-khana.ts';
 import './memory.css';
 
@@ -12,7 +13,7 @@ const TWINS: readonly Twin[] = ['vyom', 'vyomara'];
  * can read), grouped into Niji (its private vault), About the twin, About
  * you, and projects, plus a Diary view (the twin's nightly entries, which the
  * owner can read, hide or forget). Each item shows who heard it, when, and how. The owner
- * can edit, pin and forget items, forget everything learned today (two
+ * can edit, pin and forget items, see and delete the skills they taught (Hunar), forget everything learned today (two
  * clicks) and export everything. The owner may open both vaults; the twins
  * cannot read each other's.
  */
@@ -27,7 +28,7 @@ export function YaadKhanaPanel({
 }) {
   const [memories, setMemories] = useState<readonly DesktopMemory[]>();
   const [twin, setTwin] = useState<Twin>(initialTwin);
-  const [view, setView] = useState<'memories' | 'diary'>('memories');
+  const [view, setView] = useState<'memories' | 'diary' | 'skills'>('memories');
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [confirmToday, setConfirmToday] = useState(false);
@@ -195,9 +196,14 @@ export function YaadKhanaPanel({
           <button type="button" className={view === 'diary' ? 'model-segment-active' : ''} aria-pressed={view === 'diary'} onClick={() => setView('diary')}>
             Diary{memories ? ` (${diaryCount})` : ''}
           </button>
+          <button type="button" className={view === 'skills' ? 'model-segment-active' : ''} aria-pressed={view === 'skills'} onClick={() => setView('skills')} title="Skills you taught the twins and desks">
+            Hunar
+          </button>
         </div>
         <div id="memory-tabpanel" role="tabpanel" aria-labelledby={`memory-tab-${twin}`}>
-          {memories && view === 'diary' ? (
+          {view === 'skills' ? (
+            <TaughtSkillsView />
+          ) : memories && view === 'diary' ? (
             <DiaryView
               twin={twin}
               memories={memories}

@@ -61,6 +61,7 @@ tasks to Badal on a free cloud model; memory, secrets and files never leave.
 | *"abhi London mein kitne baje hain?"* / *"18% of 2499?"* | Exact time anywhere, exact maths, unit and date conversions, and this Mac's battery and disk. |
 | *"undo karo"* | Puts back the last request's approved file changes. |
 | *"yaad rakhna: mera main project KeylessRN hai"* | Remembers it for future conversations (see **Memories**). |
+| *"office mode sikh lo: VS Code kholo, Slack kholo, focus music chalao"* | Shows you the whole skill; once you approve, *"office mode"* runs those steps later (each step still asks as usual). Manage skills in Yaad-khana → **Hunar**. |
 
 <p align="center">
   <img src="docs/assets/screenshots/coding-answer.png" alt="Vyom answering a question about the code" width="49%">
@@ -80,6 +81,7 @@ tasks to Badal on a free cloud model; memory, secrets and files never leave.
 - 🔌 **MCP servers:** add GitHub, databases, and other tools via `mcp.json` (every call is approved).
 - ✅ **Verified actions:** every reply ends with a list built only from real tool results, so the assistant never claims work it did not do.
 - 🗂️ **History:** search past conversations, resume one, or delete it.
+- 🧵 **Farmaan line:** send the next request while one runs; up to 5 wait their turn, shown in the Bahi-khata under **Line mein** with a ✕ to take one out.
 
 ## 🪐 Mini Vyom
 
@@ -177,6 +179,7 @@ Nothing happens behind your back:
 | Shell command | The exact command and the folder it runs in. |
 | App, website, or web read | What opens, and which site receives the request. **Always allow** remembers trusted ones (revoke them in **Permissions**). |
 | Chrome | Used only when you ask for the browser. Normal web questions are answered in the chat. |
+| Teaching a skill | The whole skill (name, when, every step), every time, even with full control on. A skill never grants a permission. |
 
 - **Protected places:** `/System`, `/usr`, `~/.ssh`, keychains, and cloud credentials are blocked. Symlinks are never followed.
 - **Safe edits:** edits are atomic, and they fail if the file changed after you reviewed it.

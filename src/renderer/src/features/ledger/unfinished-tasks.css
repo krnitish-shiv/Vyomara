@@ -21,3 +21,10 @@
 .farmaan-group ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: 11px; }
 .farmaan-group li { display: flex; gap: 6px; }
 @media (prefers-reduced-motion: reduce) { .farmaan-meter span { transition: none; } }
+
+/* Bahi-khata: farmaans waiting in line (ADR-0040). */
+.farmaan-line { display: grid; gap: 6px; margin: 0 0 10px; padding: 10px 12px; border: 1px dashed rgba(176, 124, 255, 0.35); border-radius: 10px; }
+.farmaan-line-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.farmaan-line-item { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+.farmaan-line-position { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 999px; background: rgba(176, 124, 255, 0.2); color: #d9ccff; font-size: 10px; font-weight: 700; }
+.farmaan-line-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e3e6ee; }

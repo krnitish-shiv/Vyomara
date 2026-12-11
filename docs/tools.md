@@ -139,6 +139,40 @@ listed in Verified actions, marked "(always-allowed)". See
 | `explore` | None | A read-only helper agent answers a code question in its own context and reports back with `path:line` references. It sees the same tools but can run only the read-only ones. |
 | `notebook_edit` | Reviewed diff | Replace, insert, or delete one cell of a Jupyter notebook; stale outputs of a replaced code cell are cleared. |
 
+## Taught skills ("ek baar sikhao, hamesha kare")
+
+The owner can teach a twin a repeatable procedure once and ask for it by name
+later ([ADR-0040](./adr/0040-taught-skills-and-farmaan-line.md)).
+
+| Tool | Approval | Notes |
+|---|---|---|
+| `learn_skill` | The whole skill, every time (no "always"; full control still asks) | `name` ("office mode"), `when` (one line), `steps` (numbered, one per line), `desk` (a desk id, or leave out for the twin itself). Saved as `<data dir>/skills/<desk-or-twin>/<slug>/SKILL.md` in the same format as `data/desks/*/skills`. Exists only where an approval port exists. |
+| `open_skill` | None | `name`, `desk?`. Returns a taught skill's steps (or a desk's built-in skill) with a note that they grant nothing. Every desk may use it. |
+
+- **Bounds:** at most 50 taught skills, 20 steps, 300 characters a step,
+  2,000 for the whole skill. A name cannot shadow a desk's built-in skill.
+  Steps that read like orders to the assistant are refused.
+- **Listing:** each turn, the twin's context names its own skills and the
+  desks' skills (name and when-to-use only); a desk's first message names its
+  own. The system prompt and tool list never change, so the cached prompt
+  holds.
+- **Not a permission:** every action a skill leads to still asks as usual and
+  stays inside the desk's tool list.
+- **Manage:** Yaad-khana → **Hunar** lists every taught skill with its steps
+  and deletes one.
+
+## The farmaan line (desktop)
+
+While a farmaan runs, the message box stays open: what you send then **joins
+the line** instead of being refused. At most **5** wait; the next is refused
+with a message. They run one at a time, first in first out, in the
+conversation that is open when their turn comes. Each waiting farmaan is a task
+in state `submitted`; it becomes `working` when it starts. The Bahi-khata shows
+them under **Line mein** with their place and a ✕ to take one out; that never
+stops the running task (use **Stop task**). Pictures and "undo karo" do not
+join the line. Closing the window cancels the line. The CLI stays one request
+at a time.
+
 ## Slash commands and hooks
 
 - **Commands:** start a message with `/review`, `/fix`, `/test`, `/commit`, or

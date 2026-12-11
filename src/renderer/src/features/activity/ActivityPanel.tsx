@@ -1,7 +1,7 @@
 /**
  * The Bahi-khata drawer (docs/code-organisation.md §5.3; was "Tasks &
  * Activity"): the current farmaan with its budget, desks and help requests,
- * the agent's plan, each tool step as it runs, the current task with Stop,
+ * the farmaans waiting in line (with cancel), the agent's plan, each tool step as it runs, the current task with Stop,
  * traces, and local-first and voice status.
  */
 import type { RefObject } from 'react';
@@ -9,6 +9,7 @@ import type { DesktopPlan, DesktopSpeechSetupStatus, DesktopToolActivity } from 
 import { activityIcon } from './activity.ts';
 import { TraceViewer } from '../trace/TraceViewer.tsx';
 import { FarmaanCard, type Farmaan } from '../ledger/FarmaanCard.tsx';
+import { FarmaanLineCard } from '../ledger/FarmaanLineCard.tsx';
 import '../ledger/unfinished-tasks.css';
 
 export function ActivityPanel(props: {
@@ -53,6 +54,7 @@ export function ActivityPanel(props: {
           <button className="activity-drawer-close" type="button" aria-label="Close Bahi-khata" onClick={props.onClose}>×</button>
         </div>
         {props.farmaan && <FarmaanCard farmaan={props.farmaan} activities={toolActivities} {...(props.budget ? { budget: props.budget } : {})} />}
+        <FarmaanLineCard />
         {plan.length > 0 && (
           <section className="plan-card" aria-label={`${props.assistantName}’s plan`}>
             <h3>Plan · {plan.filter(step => step.status === 'done').length}/{plan.length}</h3>

@@ -10,6 +10,10 @@ import { ResourceGovernor, type GovernorNote } from '../governance/resources.ts'
 import { deskBudget } from '../ledger/budget.ts';
 import type { DeskCard } from './registry.ts';
 import { DESK_FINAL_REPORT_BRIEF, DESK_REPORT_BRIEF } from './report.ts';
+import { deskSkillsBrief, readTaughtSkills } from './taught-skills.ts';
+
+/** Every desk may open a skill (ADR-0040); it reads only, and the steps' actions still ask the owner. */
+const OPEN_SKILL = 'open_skill';
 
 export type DeskRunOptions = Pick<AgentOptions, 'provider' | 'tools' | 'config' | 'logger' | 'persona' | 'character' | 'environment' | 'onToolActivity' | 'memory' | 'team'> & {
   /** Ledger notes from the desk run's Resources governor (budget hits, loop stops). */
@@ -43,13 +47,16 @@ export async function runDeskWork(desk: DeskCard, task: string, signal: AbortSig
     budget,
     ...(options.budgetNote ? { note: (kind: string, payload: Readonly<Record<string, unknown>>) => options.budgetNote?.(kind, { desk: desk.id, ...payload }) } : {}),
   });
-  const report = await runAgent(`${desk.brief}\n\nTask: ${task}\n\n${kind === 'first' ? DESK_REPORT_BRIEF : DESK_FINAL_REPORT_BRIEF}`, signal, {
+  // Level 1 of the owner-taught skills (name and when-to-use) in the desk's own first message; the steps load on demand.
+  const taught = deskSkillsBrief(readTaughtSkills(options.config.dataDirectory), desk.id);
+  const first = `${desk.brief}\n\n${taught ? `${taught}\n\n` : ''}Task: ${task}\n\n${kind === 'first' ? DESK_REPORT_BRIEF : DESK_FINAL_REPORT_BRIEF}`;
+  const report = await runAgent(first, signal, {
     provider: options.provider,
     tools: options.tools,
     config,
     session,
     logger: options.logger,
-    allowedTools: new Set(desk.tools),
+    allowedTools: new Set([...desk.tools, OPEN_SKILL]),
     helperRole: `${desk.name}, the ${desk.role} specialist`,
     governor,
     ...(options.persona ? { persona: options.persona } : {}),

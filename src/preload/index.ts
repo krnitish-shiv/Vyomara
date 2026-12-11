@@ -12,6 +12,8 @@ import type {
   DesktopPipCommand,
   DesktopPipState,
   DesktopPlan,
+  DesktopQueuedFarmaan,
+  DesktopQueueRequest,
   DesktopSpeechRecognitionEvent,
   DesktopLiveSpeechEvent,
   DesktopAudioPlayEvent,
@@ -251,6 +253,24 @@ const api: VyomaraDesktopApi = {
   },
   openLink(url: string) {
     return ipcRenderer.invoke('vyomara:open-link', url);
+  },
+  listFarmaanLine() {
+    return ipcRenderer.invoke('vyomara:farmaan-line');
+  },
+  queueFarmaan(request: DesktopQueueRequest) {
+    return ipcRenderer.invoke('vyomara:farmaan-queue', request);
+  },
+  cancelQueuedFarmaan(id: string) {
+    return ipcRenderer.invoke('vyomara:farmaan-cancel', id);
+  },
+  onFarmaanLine(listener: (line: readonly DesktopQueuedFarmaan[]) => void) {
+    return subscribe('vyomara:farmaan-line-changed', listener);
+  },
+  listTaughtSkills() {
+    return ipcRenderer.invoke('vyomara:skills-list');
+  },
+  deleteTaughtSkill(owner: string, name: string) {
+    return ipcRenderer.invoke('vyomara:skill-delete', { owner, name });
   },
   listMemories() {
     return ipcRenderer.invoke('vyomara:memories-list');

@@ -10,10 +10,12 @@ import type {
   DesktopPipCommand,
   DesktopPipState,
   DesktopPlan,
+  DesktopQueuedFarmaan,
   DesktopToolActivity,
   DesktopUnfinishedTask,
 } from '../../../desktop/contracts.ts';
 import { continuePrompt, UnfinishedTasks } from '../features/ledger/UnfinishedTasks.tsx';
+import { useFarmaanLine } from '../features/ledger/useFarmaanLine.ts';
 import { HistoryPanel } from '../features/history/HistoryPanel.tsx';
 import { ActivityPanel } from '../features/activity/ActivityPanel.tsx';
 import { SideNav } from '../features/navigation/SideNav.tsx';
@@ -113,7 +115,8 @@ export function App() {
   const [voiceError, setVoiceError] = useState<string>();
   const [speechError, setSpeechError] = useState<string>();
   const [orbRailGeometry, setOrbRailGeometry] = useState<{ readonly width: number; readonly center: number; readonly span: number }>();
-  const queuedVoiceCommands = useRef<string[]>([]);
+  // ADR-0040: farmaans sent while one runs wait in line (main owns it); the head starts once nothing runs.
+  const farmaanLine = useFarmaanLine(requestPending, queued => submitPrompt(queued.prompt, queued.voice === true, { queued, ...(queued.planOnly ? { planOnly: true } : {}) }));
   /** Wake phrase, follow-up window, and spoken approvals. */
   const voiceSession = useRef(new VoiceSession());
   const lastVoiceQuestion = useRef('');
@@ -466,16 +469,6 @@ export function App() {
   }, [voiceListening, voiceHearing, vyomSpeaking, requestPending, voiceTranscript]);
 
   useEffect(() => {
-    if (
-      requestPending ||
-      queuedVoiceCommands.current.length === 0
-    ) return;
-    const transcript = queuedVoiceCommands.current.shift();
-    if (!transcript) return;
-    void submitPrompt(transcript, true);
-  }, [requestPending]);
-
-  useEffect(() => {
     const input = promptInput.current;
     if (!input) return;
     const maxHeight = Math.round(window.innerHeight * 0.28);
@@ -547,15 +540,37 @@ export function App() {
     }
   }
 
-  async function submitPrompt(value: string, speakResponse = false, options: { readonly planOnly?: boolean; readonly images?: readonly Attachment[]; readonly sessionId?: string } = {}): Promise<void> {
+  async function submitPrompt(value: string, speakResponse = false, options: { readonly planOnly?: boolean; readonly images?: readonly Attachment[]; readonly sessionId?: string; readonly queued?: DesktopQueuedFarmaan } = {}): Promise<void> {
     const sentImages = options.images ?? [];
     const trimmed = value.trim() || (sentImages.length > 0 ? 'Look at the attached picture.' : '');
-    if (!trimmed || requestPending) return;
+    if (!trimmed) return;
+    // ADR-0040: while a farmaan runs (or others wait), a new one joins the line instead of being dropped.
+    if (!options.queued && (requestPending || farmaanLine.waiting.length > 0)) {
+      if (sentImages.length > 0 || isUndoRequest(trimmed)) {
+        setRequestError('Pehle chal raha kaam khatam hone dijiye; tasveer aur undo line mein nahi lagte.');
+        return;
+      }
+      const error = await farmaanLine.add({
+        prompt: trimmed,
+        ...(speakResponse ? { voice: true } : {}),
+        ...(options.planOnly ? { planOnly: true } : {}),
+        ...(incognito ? { incognito: true } : {}),
+      });
+      if (error) setRequestError(error);
+      else {
+        setPrompt('');
+        setRequestError(undefined);
+      }
+      return;
+    }
     const planOnly = options.planOnly === true;
     const targetSession = options.sessionId ?? sessionId;
-    setPrompt('');
-    setAttachments([]);
-    if (planOnly) setPlanMode(false);
+    // A farmaan from the line starts on its own: the owner's draft in the box stays.
+    if (!options.queued) {
+      setPrompt('');
+      setAttachments([]);
+      if (planOnly) setPlanMode(false);
+    }
     setRequestError(undefined);
     // Sending a message returns to the latest reply.
     followLatest.current = true;
@@ -590,6 +605,7 @@ export function App() {
         ...(planOnly ? { planOnly: true } : {}),
         ...(incognito ? { incognito: true } : {}),
         ...(sentImages.length > 0 ? { images: sentImages.map(image => image.base64) } : {}),
+        ...(options.queued ? { queuedTaskId: options.queued.id } : {}),
       });
       setSessionId(result.sessionId);
       // "Vyomara, …": the twin called by name answered; show them, quietly (main already made them active).
@@ -843,7 +859,7 @@ export function App() {
         break;
       case 'queue':
         cue('sent');
-        queuedVoiceCommands.current.push(decision.text);
+        void farmaanLine.add({ prompt: decision.text, voice: true }).then(error => { if (error) setVoiceError(error); });
         break;
       case 'end':
         void speak('Theek hai. Jab zarurat ho, orb dabaiye.').then(() => {
@@ -1459,7 +1475,7 @@ export function App() {
             : voiceHearing
               ? 'Listening…'
               : 'Listening… speak whenever you’re ready')
-        : `Message ${assistantName}…`;
+        : requestPending ? 'Agla farmaan likhiye, line mein lagega…' : `Message ${assistantName}…`;
   const voiceOrbDisabled = !speechSetup?.runtimeAvailable || voiceStarting || voiceDownloading;
   const voiceOrbTitle = speechSetup?.runtimeAvailable === false
     ? 'Install whisper.cpp to enable offline voice'
@@ -1711,6 +1727,7 @@ export function App() {
             setPrompt={setPrompt}
             placeholder={composerPlaceholder}
             requestPending={requestPending}
+            waiting={farmaanLine.waiting.length}
             isDictating={() => Boolean(dictationRef.current)}
             onStopDictation={() => void stopDictation()}
             dictation={dictation}

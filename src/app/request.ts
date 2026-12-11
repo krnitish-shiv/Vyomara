@@ -38,6 +38,7 @@ import { talkerEligible, tryTalker } from './talker.ts';
 import { addMoodEvent, requestMoodEvents, turnTwinState } from './twin-state.ts';
 import { startTrace } from './tracing.ts';
 import { traceMemory, traceProvider } from '../empire/tracing/index.ts';
+import { readTaughtSkills, twinSkillsContext } from '../empire/desks/taught-skills.ts';
 
 export interface RequestResult {
   readonly response: string;
@@ -81,6 +82,8 @@ export interface RequestOptions {
   readonly includeFilesystemTools?: boolean;
   readonly fileOperationApproval?: FileOperationApprovalPort;
   readonly actions?: ActionToolPorts;
+  /** The ledger task of a farmaan that waited in line (ADR-0040): its `submitted` row starts `working`. */
+  readonly taskId?: string;
 }
 
 
@@ -147,7 +150,7 @@ export async function runRequest(
       session.add({ role: 'user', content: prompt });
       session.add({ role: 'assistant', content: CRISIS_REPLY });
       try { store.saveSession(session); } catch { /* the reply matters more than its history */ }
-      const crisisLedger = openLedger(config, { twin, text: '(safety)', sessionId: session.id });
+      const crisisLedger = openLedger(config, { twin, text: '(safety)', sessionId: session.id, ...(options.taskId ? { taskId: options.taskId } : {}) });
       crisisLedger?.note('safety.crisis', { twin });
       crisisLedger?.finish({ kind: 'completed' });
       trace.event('safety', 'crisis reply', { twin });
@@ -173,6 +176,8 @@ export async function runRequest(
     closeMemory = twinMemory.close;
     // Spec §11 wellbeing: long screen time or late night gives at most one gentle hint a day.
     const wellbeing = wellbeingFor(twinMemory.store, options.actions?.usage, { incognito: options.incognito === true });
+    // ADR-0040: the owner-taught skills (names and when-to-use) ride in the per-turn context, never the system prompt.
+    const skills = twinSkillsContext(readTaughtSkills(config.dataDirectory), twin);
     const memory = traceMemory(twinMemory.memory, trace);
     const twinAsk: TwinAskPort = {};
     const explore: ExplorePort = {};
@@ -181,6 +186,7 @@ export async function runRequest(
       twin,
       text: prompt,
       sessionId: session.id,
+      ...(options.taskId ? { taskId: options.taskId } : {}),
     });
     if (ledger) {
       trace.setTask(ledger.taskId);
@@ -327,6 +333,7 @@ export async function runRequest(
           ...(identityReminder ? { identityReminder } : {}),
           ...(twinState ? { self: twinState.self, mood: twinState.mood } : {}),
           ...(wellbeing ? { wellbeing } : {}),
+          ...(skills ? { skills } : {}),
         }),
         team: deskRoster(config.cloudHelper !== undefined),
         ...(options.devanagariVoice ? { devanagariVoice: true } : {}),

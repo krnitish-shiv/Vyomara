@@ -14,6 +14,42 @@ export interface DesktopChatRequest {
   readonly images?: readonly string[];
   /** Incognito: this conversation writes no memory (reading memories still works). */
   readonly incognito?: boolean;
+  /**
+   * Run the farmaan at the head of the line (ADR-0040): its ledger task id.
+   * Main runs the words stored when it joined the line, not `prompt`.
+   */
+  readonly queuedTaskId?: string;
+}
+
+/** A farmaan sent while another runs, joining the line (ADR-0040). */
+export interface DesktopQueueRequest {
+  readonly prompt: string;
+  readonly voice?: boolean;
+  readonly planOnly?: boolean;
+  readonly incognito?: boolean;
+}
+
+/** One farmaan waiting in line ("line mein"), first = next to run. */
+export interface DesktopQueuedFarmaan {
+  /** Its ledger task id (state `submitted` until it runs). */
+  readonly id: string;
+  readonly prompt: string;
+  /** 1 = runs next. */
+  readonly position: number;
+  readonly submittedAt: string;
+  readonly voice?: boolean;
+  readonly planOnly?: boolean;
+  readonly incognito?: boolean;
+}
+
+/** A skill the owner taught (ADR-0040), as Yaad-khana lists it. */
+export interface DesktopTaughtSkill {
+  /** Desk id or twin id. */
+  readonly owner: string;
+  readonly ownerLabel: string;
+  readonly name: string;
+  readonly when: string;
+  readonly steps: readonly string[];
 }
 
 export interface DesktopChatTextChunk {
@@ -399,6 +435,16 @@ export interface VyomaraDesktopApi {
   setPipEnabled(enabled: boolean): Promise<boolean>;
   /** Open a link from a reply in the user's default browser. */
   openLink(url: string): Promise<void>;
+  /** Farmaans waiting in line behind the running one (ADR-0040), next first. */
+  listFarmaanLine(): Promise<readonly DesktopQueuedFarmaan[]>;
+  /** Puts a farmaan in line while one runs; fails when the line is full. */
+  queueFarmaan(request: DesktopQueueRequest): Promise<readonly DesktopQueuedFarmaan[]>;
+  /** Takes a waiting farmaan out of line; the running one is never touched. */
+  cancelQueuedFarmaan(id: string): Promise<readonly DesktopQueuedFarmaan[]>;
+  onFarmaanLine(listener: (line: readonly DesktopQueuedFarmaan[]) => void): () => void;
+  /** Skills the owner taught the twins and desks (ADR-0040). */
+  listTaughtSkills(): Promise<readonly DesktopTaughtSkill[]>;
+  deleteTaughtSkill(owner: string, name: string): Promise<readonly DesktopTaughtSkill[]>;
   /** What the assistant remembers across conversations. */
   listMemories(): Promise<readonly DesktopMemory[]>;
   forgetMemory(id: string): Promise<readonly DesktopMemory[]>;

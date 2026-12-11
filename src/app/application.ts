@@ -1,5 +1,7 @@
 /** Public API of the request service shared by the CLI and the desktop. Other modules import only this file. */
-export { closeTask, continueRequest, unfinishedTasks } from './ledger.ts';
+export { cancelSubmittedTask, closeTask, continueRequest, submitTask, unfinishedTasks } from './ledger.ts';
+export { FarmaanLine, FarmaanLineFullError, MAX_WAITING, type FarmaanLedgerPort, type FarmaanLineEntry } from './farmaan-line.ts';
+export { createSkillsPort } from './skills.ts';
 export { cancelMemoryWrites, MEMORY_WRITE_TIMEOUT_MS, scheduleMemoryWrite, settleMemoryWrites } from './memory-autowrite.ts';
 export { readModelSettings, type SavedModelSettings, saveModelSettings, saveSelectedModel, withSavedModelSettings } from './model-settings.ts';
 export { createProvider, createTalkerProvider } from './providers.ts';
