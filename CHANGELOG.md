@@ -5,6 +5,46 @@ All notable changes to Vyomara are listed here. Versions follow
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-11
+
+The Saltanat (empire) release: the twins are two separate people with their
+own memory, mood and daily life, and behind them ten desks do the work. See
+`docs/empire-spec.md` and `docs/empire-design.html` (v10) for the design.
+
+### Empire
+- **Ten desks** behind the twins: Vishwa (engineering), Khoj (research),
+  Sandesh (writing and messages), Samay (planner), Kosh (money), Griha (home
+  and health), Yatra (travel), Guru (learning and career), Kala (creative),
+  Kavach (devices and security), each with six skills. A desk can ask another
+  for help once; Vishwa's code is checked by a verifier before it reports.
+- **Bahi-khata**: every farmaan has a ledger with budget, progress checks,
+  loop stops and resume after a crash. Up to five farmaans can now wait in a
+  line while one runs; each shows its place and can be cancelled.
+- **Teach a skill once**: "jab main bolun 'office mode' …" is saved, after
+  your approval, as a skill the twin or a desk uses again (Yaad-khana → Hunar;
+  ADR-0040).
+- **Twins as people**: identity cards (Pehchaan), mood with a cause that fades
+  (dil), an evolving self with a changelog, a nightly diary, a daily routine
+  (now part of each turn), and weekly "about the owner" and "about my twin"
+  summaries. Secrets told to one twin never reach the other (checked before
+  anything is shown or spoken).
+- **Safety and wellbeing**: a fixed reply with Indian helplines for self-harm
+  talk, gentle hints after long screen time or late at night, proactive
+  messages only under a daily cap, and no-pressure goodbyes (ADR-0037).
+- **New connectors**: Notes, Contacts, Music and Photos (`mac_apps`);
+  WhatsApp and Slack drafts that you send yourself (`draft_message`); Apple
+  Maps (`open_maps`); your Shortcuts, for HomeKit devices, asking every time
+  even in full control (`shortcuts`, ADR-0039); Mail inbox and drafts; Calendar
+  and Reminders; reading the screen; making images (optional).
+- **Engines**: a fast talker for small talk, work modes (Voice + work, Deep
+  work with Qwen3-Coder-30B as `vyom-deep`), pinned contexts
+  (`pnpm setup:modelfiles`, which now also takes a local GGUF), circuit
+  breakers and fallbacks, and an optional cloud helper that is off by default.
+- **Saltanat page** for engines, memory use, breakers, voices and privacy;
+  traces of every request with token counts and prefill time.
+- An empty or unreadable model reply is retried with a short nudge instead of
+  failing the request.
+
 ### Voice
 - New **Hinglish** speech model (Models panel → Voice, or `pnpm setup:hinglish`):
   hears Hindi and mixed Hindi-English speech correctly, in Roman letters, and

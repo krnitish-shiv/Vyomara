@@ -185,7 +185,7 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 
 | Area | Files |
 |---|---|
-| Approvals and safety | `action-approval.ts`, `file-operation-approval.ts`, `full-control.ts`, `change-journal.ts`, `vscode-diff.ts` |
+| Approvals and safety | `src/empire/governance/safety/`: `action-approval.ts`, `file-operation-approval.ts`, `full-control.ts`, `change-journal.ts` (moved from `src/desktop/` in R9); the VS Code diff view is `src/connectors/vscode/diff.ts` |
 | Hearing (STT) | `src/engines/stt/`: `local-whisper.ts`, `whisper-server.ts`, `hinglish-model.ts` (R3) |
 | Speaking (TTS) | `src/engines/tts/`: `mac-speech.ts`, `natural-voice.ts`; `src/voice/`: `speech-queue.ts`, `self-echo.ts` (R3); Devanagari→Roman in `src/core/hinglish/roman.ts` |
 | IPC | `contracts.ts` (155 lines: the `window.vyomara` API; the shapes by feature in `contracts/*.ts`, R8), `validation.ts`, `session-export.ts`, `ui-scale.ts` |
