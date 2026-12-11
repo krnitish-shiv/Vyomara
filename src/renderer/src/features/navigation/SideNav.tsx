@@ -1,7 +1,6 @@
 /**
  * The sidebar (code-organisation §5.4), grouped so each thing has one obvious
- * place: the assistant you talk to (pick Vyom or Vyomara, with the twin's
- * mood), the work in progress (Tasks & Activity, Approvals), your data
+ * place: the assistant you talk to (pick Vyom or Vyomara), the work in progress (Tasks & Activity, Approvals), your data
  * (History, Memory, Twins) and setup (Models, Permissions, Settings). At the
  * bottom: the Mini Vyom switch and New conversation.
  */
@@ -48,8 +47,6 @@ export function SideNav(props: {
   readonly personaPickerRef: RefObject<HTMLDivElement | null>;
   readonly personaTriggerRef: RefObject<HTMLButtonElement | null>;
   readonly onChoosePersona: (id: PersonaId) => void;
-  /** The active twin's mood line, under the picker. */
-  readonly mood: ReactNode;
   readonly requestPending: boolean;
   readonly activityOpen: boolean;
   readonly onToggleActivity: () => void;
@@ -126,7 +123,6 @@ export function SideNav(props: {
             </div>
           )}
         </div>
-        <div className="side-nav-mood">{props.mood}</div>
       </div>
 
       <div className="side-nav-group">

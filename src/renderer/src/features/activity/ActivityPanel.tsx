@@ -27,8 +27,6 @@ export function ActivityPanel(props: {
   readonly farmaan?: Farmaan;
   /** The task budget (spec §7.3). */
   readonly budget?: { readonly toolCalls: number; readonly wallSeconds: number };
-  /** The model runs on this Mac (Ollama), not a placeholder. */
-  readonly localModel: boolean;
   readonly voice: {
     readonly starting: boolean;
     readonly listening: boolean;
@@ -111,7 +109,6 @@ export function ActivityPanel(props: {
           <summary>Traces <small>timings of each request</small></summary>
           <TraceViewer running={props.running} />
         </details>
-        <p className="planned-note">{props.localModel ? 'Everything runs on this Mac with Ollama.' : 'No model is configured yet.'}</p>
       </aside>
     </>
   );

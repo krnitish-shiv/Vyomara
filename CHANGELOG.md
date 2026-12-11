@@ -7,12 +7,14 @@ All notable changes to Vyomara are listed here. Versions follow
 
 ### Interface
 - The whole interface is in English, and the sidebar is grouped again the way
-  2.0 had it: **Assistant** (pick Vyom or Vyomara, with the twin's mood),
+  2.0 had it: **Assistant** (pick Vyom or Vyomara),
   **Work** (Tasks & Activity, Approvals), **Your data** (History, Memory,
   Twins) and **Setup** (Models, Permissions, Settings). The internal names
   (Baat, Bahi-khata, Yaad-khana, Pehchaan, Itihaas, Saltanat) are gone from
   the screen. Conversations stay in the language you speak; the twins' spoken
   lines stay Hinglish.
+- A twin's mood is shown, labelled, in the Twins panel instead of on the main
+  screen.
 - The two twin cards above the chat are gone: the conversation gets the whole
   space, and the twin is chosen in the sidebar (or by calling it by name).
 - The model chip in the header shows the model and work mode again and opens

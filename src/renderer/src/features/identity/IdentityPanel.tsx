@@ -4,6 +4,7 @@
  * Name, voice and the honesty rails stay fixed; the main process enforces it.
  * Below the card: the evolving self and its changelog (SelfSection).
  */
+import { MoodLine } from '../mood/MoodLine.tsx';
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type { PersonaId } from '../../../../core/persona.ts';
@@ -229,6 +230,10 @@ export function IdentityPanel({
               {option.name}
             </button>
           ))}
+        </div>
+        <div className="identity-mood">
+          <span className="identity-mood-label">Mood</span>
+          <MoodLine twin={twin} refreshKey={twin} />
         </div>
         {pendingTwin && (
           <div className="history-card-confirm identity-unsaved" role="alert">

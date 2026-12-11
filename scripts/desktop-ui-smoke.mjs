@@ -1097,12 +1097,13 @@ try {
 
   // Mood (spec §5): words and a cause under the twin picker, never numbers.
   const moodLine = await waitFor(async () => {
-    const text = await evaluate(`document.querySelector('.side-nav .mood-line')?.textContent ?? ''`);
-    return text ? { text, title: await evaluate(`document.querySelector('.side-nav .mood-line').getAttribute('title')`) } : undefined;
+    const text = await evaluate(`document.querySelector('#identity-panel .identity-mood .mood-line')?.textContent ?? ''`);
+    return text ? { text, title: await evaluate(`document.querySelector('#identity-panel .identity-mood .mood-line').getAttribute('title')`) } : undefined;
   }, 'the mood line');
   assert(
-    moodLine.title.startsWith('Mood: ') && !/\d/u.test(moodLine.text) && !/[ऀ-ॿ]/u.test(moodLine.text),
-    'the sidebar shows the active twin’s mood in words, without numbers or Devanagari',
+    moodLine.title.startsWith('Mood: ') && !/\d/u.test(moodLine.text) && !/[ऀ-ॿ]/u.test(moodLine.text)
+      && await evaluate(`document.querySelector('.side-nav .mood-line') === null`),
+    'the Twins panel shows the twin’s mood with a label, in words, without numbers or Devanagari',
   );
 
   console.log('Desktop UI accessibility smoke checks: PASS');

@@ -11,7 +11,6 @@ import { CommandPalette } from '../features/palette/CommandPalette.tsx';
 import { Onboarding } from '../features/onboarding/Onboarding.tsx';
 import { SaltanatPanel } from '../features/saltanat/SaltanatPanel.tsx';
 import { IdentityPanel } from '../features/identity/IdentityPanel.tsx';
-import { MoodLine } from '../features/mood/MoodLine.tsx';
 import { ModelsPanel } from '../features/panels/ModelsPanel.tsx';
 import { PermissionsPanel } from '../features/panels/PermissionsPanel.tsx';
 import { Topbar } from '../features/topbar/Topbar.tsx';
@@ -170,7 +169,6 @@ export function App() {
           personaPickerRef={personaPicker}
           personaTriggerRef={personaTrigger}
           onChoosePersona={id => void choosePersona(id)}
-          mood={<MoodLine twin={persona} refreshKey={requestPending} />}
           requestPending={requestPending}
           activityOpen={activityOpen}
           onToggleActivity={() => {
@@ -412,7 +410,6 @@ export function App() {
           taskDetail={currentTaskDetail}
           requestPending={requestPending}
           onCancel={() => void cancel()}
-          localModel={provider?.provider === 'ollama'}
           voice={{ starting: voiceStarting, listening: voiceListening, setup: speechSetup, transcript: voiceTranscript }}
         />
         </>

@@ -4,5 +4,7 @@
 .mood-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mood-label { color: #c9d1e0; font-weight: 650; }
 .mood-cause { color: #8f9bb3; }
-/* In the sidebar, under the assistant picker. */
-.side-nav-mood .mood-line { justify-content: flex-start; margin: 4px 0 0 10px; }
+/* In the Twins panel, with its label. */
+.identity-mood { display: flex; align-items: center; gap: 10px; margin: 10px 2px 4px; }
+.identity-mood-label { color: #8e9bbb; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.identity-mood .mood-line { justify-content: flex-start; }
