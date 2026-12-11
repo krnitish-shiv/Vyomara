@@ -7,6 +7,8 @@
  *   learned 70+ importance since its last reflection (model only);
  * - `weekly-forget` (Sunday 04:00): archive old unimportant episodes, merge
  *   near-duplicate facts;
+ * - `weekly-summaries` (Sunday 04:15): rebuild "about the owner" and each
+ *   twin's "about my twin" summary (spec §4.5);
  * - `weekly-drift` (Sunday 04:30): identity consistency checks, report to
  *   `<data>/drift/`.
  * The model steps are off by default: without `config.nightlyModel`
@@ -16,8 +18,8 @@
  */
 import type { AppConfig } from '../config/config.ts';
 import {
-  MemoryItemStore, modelDiaryWriter, modelReflector, reflect, shouldReflect, weeklyForget, writeDiary,
-  type DiaryWriter, type Reflector, type TwinId,
+  MemoryItemStore, modelDiaryWriter, modelReflector, modelSummaryWriter, rebuildSummaries, reflect, shouldReflect, weeklyForget, writeDiary,
+  type DiaryWriter, type Reflector, type SummaryWriter, type TwinId,
 } from '../empire/memory/index.ts';
 import type { JobResult, ScheduledJob } from '../empire/scheduler/index.ts';
 import { dailyFiction, runDriftProbes, writeDriftReport } from '../empire/twins/index.ts';
@@ -42,12 +44,13 @@ export interface BackgroundJobOptions {
 interface ModelSteps {
   readonly reflector?: Reflector;
   readonly writer?: DiaryWriter;
+  readonly summarizer?: SummaryWriter;
 }
 
 function modelSteps(config: AppConfig, options: BackgroundJobOptions): ModelSteps {
   if (!config.nightlyModel) return {};
   const provider = (options.provider ?? createProvider)(config);
-  return { reflector: modelReflector(provider), writer: modelDiaryWriter(provider) };
+  return { reflector: modelReflector(provider), writer: modelDiaryWriter(provider), summarizer: modelSummaryWriter(provider) };
 }
 
 function withStore<T>(config: AppConfig, use: (store: MemoryItemStore) => Promise<T>): Promise<T> {
@@ -121,6 +124,20 @@ export function backgroundJobs(options: BackgroundJobOptions): readonly Schedule
         const result = weeklyForget(store, now);
         return result.archived + result.merged > 0 ? 'done' : 'skipped';
       }),
+    },
+    {
+      id: 'weekly-summaries',
+      schedule: { kind: 'weekly', weekday: 0, at: '04:15' },
+      idleSeconds: NIGHT_IDLE_SECONDS,
+      needsPower: true,
+      run: async (signal): Promise<JobResult> => {
+        const config = configured();
+        const { summarizer } = modelSteps(config, options);
+        return withStore<JobResult>(config, async store => {
+          const results = await rebuildSummaries({ store, signal, ...(summarizer ? { writer: summarizer } : {}) });
+          return results.some(result => result.written) ? 'done' : 'skipped';
+        });
+      },
     },
     {
       id: 'weekly-drift',
