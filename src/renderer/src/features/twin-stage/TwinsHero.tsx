@@ -3,9 +3,10 @@
  * Vyomara side by side, each with a title; clicking one picks that twin. `TopbarTwins` is the chat header: the same twins, small, beside the
  * orb, the active one lit and the speaking one brighter.
  */
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PersonaId } from '../../../../core/persona.ts';
 import { HologramBust, type BustState } from './HologramBust.tsx';
+import { heroBustSize } from './stage-state.ts';
 
 const TWINS: readonly { readonly id: PersonaId; readonly name: string; readonly title: string }[] = [
   { id: 'vyom', name: 'Vyom', title: 'The Builder' },
@@ -23,9 +24,24 @@ export function TwinsHero(props: {
   readonly disabled: boolean;
   readonly onChoose: (twin: PersonaId) => void;
 }) {
+  const container = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState(0);
+  useEffect(() => {
+    const element = container.current;
+    const card = element?.parentElement;
+    const list = card?.closest('.message-list');
+    if (!element || !card || !list) return;
+    // The twins sit out of flow in the empty space above the intro; measure that space.
+    const measure = (): void => setSize(heroBustSize(card.getBoundingClientRect().top - list.getBoundingClientRect().top));
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    observer.observe(card);
+    measure();
+    return () => observer.disconnect();
+  }, []);
   return (
-    <div className="twins-hero" role="group" aria-label="Your AI twins">
-      {TWINS.map(option => (
+    <div className="twins-hero" ref={container} role="group" aria-label="Your AI twins" hidden={size === 0}>
+      {size > 0 && TWINS.map(option => (
         <button
           key={option.id}
           type="button"
@@ -35,7 +51,7 @@ export function TwinsHero(props: {
           disabled={props.disabled}
           onClick={() => props.onChoose(option.id)}
         >
-          <HologramBust twin={option.id} size={150} state={stateOf(option.id, props.active, props.speaking)} />
+          <HologramBust twin={option.id} size={size} state={stateOf(option.id, props.active, props.speaking)} />
           <span className="twins-hero-name">{option.name}</span>
           <span className="twins-hero-role">{option.title}</span>
         </button>

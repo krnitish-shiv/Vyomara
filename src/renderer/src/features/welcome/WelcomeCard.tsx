@@ -24,10 +24,10 @@ export function WelcomeCard(props: {
               <div className="welcome-card" aria-label="Vyomara voice orb">
                 <TwinsHero active={props.persona} speaking={props.speaking} disabled={props.choosing} onChoose={props.onChoose} />
                 <div className="welcome-intro">
-                  <p className="welcome-kicker">YOUR AI TWINS · TEN DESKS BEHIND THEM</p>
+                  <p className="welcome-kicker">YOUR PERSONAL AI ASSISTANT</p>
                   <h2>Tell {assistantName} what you need.</h2>
                   <p className="welcome-copy">
-                    Speak or type. They and their ten desks do the work, show every step, and you stay in control.
+                    Ask a question, plan your next move, or get help with a task—by voice or text. {assistantName} keeps you in control and shows its work.
                   </p>
                   <p className="welcome-brand-line">AI Twins. One Orbit. Your Control.</p>
                 </div>

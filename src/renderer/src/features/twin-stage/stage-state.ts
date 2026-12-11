@@ -35,3 +35,9 @@ export function activityOf(state: { readonly speaking: boolean; readonly thinkin
   if (state.listening) return 'listening';
   return 'idle';
 }
+
+/** Bust size for the room above the welcome intro: as large as fits (names and a gap below), none when cramped. */
+export function heroBustSize(room: number): number {
+  const size = Math.min(230, Math.floor(room - 64));
+  return size >= 110 ? size : 0;
+}

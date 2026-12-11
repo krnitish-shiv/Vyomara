@@ -250,11 +250,9 @@ try {
     'assistant opens with navigation, chat-first welcome, and task activity',
   );
   assert(
-    await evaluate(`document.querySelectorAll('.welcome-card .twins-hero canvas.hologram-bust').length === 2
-      && document.querySelector('.twins-hero-twin-vyom')?.getAttribute('aria-pressed') === 'true'`),
-    'the welcome shows both twins as holograms at the top, Vyom active',
+    await evaluate(`document.querySelector('.welcome-card .twins-hero') !== null && document.querySelector('.welcome-card .twins-hero').style.position === ''`),
+    'the welcome has the twins above the intro (shown when there is room)',
   );
-  await shot('welcome');
   assert(
     await evaluate(`Boolean(!document.querySelector('.window-lights') &&
       document.querySelector('.topbar .brand-mark svg') &&
@@ -274,9 +272,9 @@ try {
     'welcome screen displays the brand tagline prominently once, not under the logo',
   );
   assert(
-    await evaluate(`document.querySelector('.welcome-intro .welcome-kicker')?.textContent === 'YOUR AI TWINS · TEN DESKS BEHIND THEM' &&
+    await evaluate(`document.querySelector('.welcome-intro .welcome-kicker')?.textContent === 'YOUR PERSONAL AI ASSISTANT' &&
       document.querySelector('.welcome-intro h2')?.textContent === 'Tell Vyom what you need.' &&
-      document.querySelector('.welcome-copy')?.textContent.includes('you stay in control') &&
+      document.querySelector('.welcome-copy')?.textContent.includes('Vyom keeps you in control and shows its work') &&
     document.querySelector('.welcome-card .voice-orbit-status')?.classList.contains('visually-hidden') &&
     !document.querySelector('.welcome-card .voice-orbit-status')?.textContent.includes('Tap the orb') &&
     document.querySelector('.welcome-card .voice-orb-button') &&
@@ -1111,6 +1109,22 @@ try {
       && await evaluate(`document.querySelector('.side-nav .mood-line') === null`),
     'the Twins panel shows the twin’s mood with a label, in words, without numbers or Devanagari',
   );
+
+  // Last, in a taller window: a new conversation's welcome has room above the intro for both twins as holograms.
+  await evaluate(`document.querySelector('.side-nav-new-chat')?.click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('.welcome-card') !== null`)) || undefined, 'the welcome after New conversation');
+  await evaluate(`document.querySelector('.unfinished-dismiss')?.click()`);
+  const viewport = await evaluate(`({ width: innerWidth, scale: devicePixelRatio })`);
+  await send('Emulation.setDeviceMetricsOverride', { width: viewport.width, height: 1000, deviceScaleFactor: viewport.scale, mobile: false });
+  const hero = await waitFor(async () => (await evaluate(`(() => {
+    const twins = [...document.querySelectorAll('.welcome-card .twins-hero canvas.hologram-bust')];
+    return twins.length === 2 && twins.every(canvas => canvas.width > 0 && canvas.dataset.drawn === 'true')
+      && document.querySelector('.twins-hero').getBoundingClientRect().top >= document.querySelector('.message-list').getBoundingClientRect().top;
+  })()`)) || undefined, 'the twins above the intro');
+  assert(hero, 'with room, the welcome shows both twins as holograms above the intro, fully inside the view');
+  await delay(1500);
+  await shot('welcome-twins');
+  await send('Emulation.clearDeviceMetricsOverride');
 
   console.log('Desktop UI accessibility smoke checks: PASS');
   checks.forEach((check, index) => console.log(`${index + 1}. PASS ${check}`));

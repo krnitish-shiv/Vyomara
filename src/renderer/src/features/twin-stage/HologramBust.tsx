@@ -1,105 +1,104 @@
 /**
- * A twin as a point-cloud hologram bust (head, neck, shoulders; long hair for
- * Vyomara, short for Vyom) drawn on a 2D canvas: a slow sway, a scan band,
- * and brighter, livelier points while the twin speaks. Idle frames are capped
- * so the model keeps the GPU; with reduced motion it draws one still frame.
+ * A twin as an ethereal hologram (the sculpted cloud from hologram-geometry.ts)
+ * drawn with WebGL in three additive passes: a soft volumetric haze of wide
+ * Gaussian points, fine points that catch a key light from the front right
+ * (cheek, brow, nose, shoulder line) with a rim light at the silhouette, and
+ * glowing hair strands as lines; faint dust drifts around it. It sways slowly
+ * and brightens and stirs while the twin speaks. Frames are capped (about 15 a
+ * second dimmed, 25 active, 30 speaking) so the model keeps the GPU; reduced
+ * motion draws one still frame.
  */
 import { useEffect, useRef } from 'react';
 import type { PersonaId } from '../../../../core/persona.ts';
+import { cloudFor, STRIDE, type BustCloud } from './hologram-geometry.ts';
 import './hologram.css';
 
 export type BustState = 'idle' | 'active' | 'speaking' | 'dim';
 
-interface Point { readonly x: number; readonly y: number; readonly z: number; readonly hair: boolean }
-
-const COLORS: Readonly<Record<PersonaId, readonly [number, number, number]>> = {
-  vyom: [92, 160, 255],
-  vyomara: [184, 128, 255],
+/** Shadow colour and lit colour per twin. */
+const PALETTE: Readonly<Record<PersonaId, { readonly dark: readonly [number, number, number]; readonly lit: readonly [number, number, number] }>> = {
+  vyom: { dark: [0.1, 0.28, 0.55], lit: [0.78, 0.93, 1] },
+  vyomara: { dark: [0.3, 0.16, 0.56], lit: [0.98, 0.84, 1] },
 };
 
-/** A small seeded random source, so a twin always looks the same. */
-function seeded(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const VERTEX = `
+attribute vec3 aPos; attribute vec3 aNormal; attribute float aKind; attribute float aRand;
+uniform float uYaw; uniform float uTime; uniform float uVoice; uniform float uBright; uniform float uPx; uniform float uMode;
+uniform vec3 uDark; uniform vec3 uLit;
+varying vec3 vColor; varying float vAlpha;
+void main() {
+  vec3 p = aPos - vec3(0.0, 0.42, 0.0);
+  float stir = 0.0018 + uVoice * 0.006;
+  if (aKind > 2.5) stir = 0.02;
+  p += stir * vec3(sin(uTime * 0.9 + aRand * 40.0), sin(uTime * 0.7 + aRand * 31.0), sin(uTime * 0.8 + aRand * 17.0));
+  if (aKind > 0.5 && aKind < 1.5) p.x += sin(uTime * 0.8 + aPos.y * 9.0) * 0.004 * (0.75 - aPos.y);
+  float c = cos(uYaw); float s = sin(uYaw);
+  vec3 r = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
+  vec3 n = normalize(vec3(c * aNormal.x + s * aNormal.z, aNormal.y, -s * aNormal.x + c * aNormal.z));
+  float w = 2.4 - r.z;
+  gl_Position = vec4(r.x * 4.0 / w, r.y * 4.0 / w - 0.04, 0.0, 1.0);
 
-/** A point on an ellipsoid's surface, uniform enough for a bust. */
-function onEllipsoid(random: () => number, cx: number, cy: number, cz: number, rx: number, ry: number, rz: number): [number, number, number] {
-  const u = random() * 2 - 1;
-  const theta = random() * Math.PI * 2;
-  const s = Math.sqrt(1 - u * u);
-  return [cx + rx * s * Math.cos(theta), cy + ry * u, cz + rz * s * Math.sin(theta)];
-}
+  vec3 key = normalize(vec3(0.62, 0.32, 0.72));
+  float diffuse = max(dot(n, key), 0.0);
+  float rim = pow(1.0 - abs(n.z), 2.5);
+  float light = 0.04 + 0.95 * pow(diffuse, 2.4) + 0.45 * rim;
+  if (aKind > 0.5 && aKind < 1.5) light = 0.18 + 0.7 * pow(diffuse, 1.6) + 0.4 * rim;
+  float focus = abs(r.z - 0.1);
 
-const smooth = (from: number, to: number, value: number): number => {
-  const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
-  return t * t * (3 - 2 * t);
-};
-
-/** The bust's surface points: y up, z towards the viewer, about -1.3..1.3. */
-export function bustPoints(twin: PersonaId, count: number): readonly Point[] {
-  const random = seeded(twin === 'vyom' ? 7 : 11);
-  const female = twin === 'vyomara';
-  const points: Point[] = [];
-  const add = (x: number, y: number, z: number, hair = false): void => { points.push({ x, y, z, hair }); };
-  const headY = 0.58;
-  const head = { rx: female ? 0.4 : 0.43, ry: 0.56, rz: 0.47 };
-  for (let guard = 0; points.length < count && guard < count * 8; guard += 1) {
-    const pick = random();
-    if (pick < 0.44) {
-      // Head: an ellipsoid whose lower half narrows to a jaw and chin.
-      let [x, y, z] = onEllipsoid(random, 0, headY, 0, head.rx, head.ry, head.rz);
-      const below = smooth(headY, headY - head.ry, y);
-      x *= 1 - below * (female ? 0.38 : 0.3);
-      z *= 1 - below * 0.15;
-      // Eyes and mouth stay darker: fewer points there on the front of the face.
-      const front = z > 0.22;
-      const eye = front && Math.abs(Math.abs(x) - 0.15) < 0.075 && Math.abs(y - (headY + 0.06)) < 0.045;
-      const mouth = front && Math.abs(x) < 0.12 && Math.abs(y - (headY - 0.3)) < 0.025;
-      if ((eye || mouth) && random() < 0.9) continue;
-      add(x, y, z);
-    } else if (pick < 0.46) {
-      // A soft nose ridge.
-      const t = random();
-      add((random() - 0.5) * 0.08, headY - t * 0.2, head.rz * 0.92 + t * 0.06);
-    } else if (pick < 0.52) {
-      // The neck.
-      const angle = random() * Math.PI * 2;
-      const r = female ? 0.13 : 0.16;
-      add(r * Math.cos(angle), headY - head.ry + 0.05 - random() * 0.32, r * 0.9 * Math.sin(angle));
-    } else if (pick < 0.8) {
-      // Shoulders and chest: elliptical slices that widen from the neck down a sloping shoulder line.
-      const y = -0.18 - random() * 1.1;
-      const widen = smooth(-0.18, -0.62, y);
-      const half = (female ? 0.16 : 0.19) + widen * (female ? 0.76 : 0.92);
-      const depth = 0.15 + widen * 0.24;
-      const angle = random() * Math.PI * 2;
-      add(half * Math.cos(angle), y, depth * Math.sin(angle));
-    } else if (female) {
-      // Vyomara's hair: a fuller shell over the head that falls behind the shoulders.
-      const [x, y, z] = onEllipsoid(random, 0, headY - 0.2, -0.05, head.rx + 0.09, head.ry + 0.36, head.rz + 0.07);
-      if (z > 0.15 && y < headY + 0.3) continue;
-      if (y < -0.45) continue;
-      add(x, y, z, true);
-    } else {
-      // Vyom's hair: a short cap.
-      const [x, y, z] = onEllipsoid(random, 0, headY + 0.04, -0.02, head.rx + 0.04, head.ry + 0.04, head.rz + 0.04);
-      if (y < headY + 0.24 && !(z < -0.12 && y > headY - 0.12)) continue;
-      add(x, y, z, true);
-    }
+  float alpha;
+  float size;
+  if (uMode < 0.5) {
+    // Haze: wide, faint, soft.
+    size = uPx * 10.0;
+    alpha = (0.012 + 0.05 * light) * (aKind > 2.5 ? 0.0 : 1.0);
+  } else if (uMode < 1.5) {
+    // Detail: fine points that only show where light falls.
+    size = uPx * (1.0 + focus * 3.0);
+    alpha = 0.55 * light * light / (1.0 + focus * 4.0);
+    if (aKind > 2.5) { size = uPx * 1.3; alpha = 0.25 * (0.5 + 0.5 * sin(uTime * 2.3 + aRand * 30.0)); }
+  } else {
+    // Strands.
+    size = 1.0;
+    alpha = (0.05 + 0.3 * light) * (0.6 + 0.4 * aRand);
   }
-  return points;
-}
+  gl_PointSize = size;
+  // The figure dissolves towards the bottom instead of ending at a hard edge; the chest stays quieter than the face.
+  float fade = aKind > 2.5 ? 1.0 : smoothstep(-0.02, 0.3, aPos.y) * (aPos.y < 0.33 ? 0.7 : 1.0);
+  vAlpha = alpha * uBright * fade;
+  vColor = mix(uDark, uLit, clamp(light, 0.0, 1.0));
+}`;
+
+const FRAGMENT = `
+precision highp float;
+uniform float uMode;
+varying vec3 vColor; varying float vAlpha;
+void main() {
+  float a = vAlpha;
+  if (uMode < 1.5) {
+    vec2 d = gl_PointCoord - 0.5;
+    float r = dot(d, d) * 4.0;
+    if (r > 1.0) discard;
+    a *= uMode < 0.5 ? exp(-r * 3.5) : (1.0 - r) * (1.0 - r);
+  }
+  gl_FragColor = vec4(vColor * a, a);
+}`;
 
 function reducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 }
+
+function compile(gl: WebGLRenderingContext, type: number, source: string): WebGLShader | undefined {
+  const shader = gl.createShader(type);
+  if (!shader) return undefined;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+  console.error('Hologram shader did not compile:', gl.getShaderInfoLog(shader));
+  return undefined;
+}
+
+const BRIGHTNESS: Readonly<Record<BustState, number>> = { dim: 0.42, idle: 0.8, active: 1, speaking: 1.3 };
+const INTERVAL: Readonly<Record<BustState, number>> = { dim: 66, idle: 50, active: 40, speaking: 33 };
 
 export function HologramBust(props: {
   readonly twin: PersonaId;
@@ -115,68 +114,115 @@ export function HologramBust(props: {
   const stillKey = reducedMotion() ? props.state : '';
 
   useEffect(() => {
+    let cleanup: (() => void) | undefined;
+    let cancelled = false;
+    void cloudFor(props.twin).then(cloud => {
+      if (!cancelled) cleanup = start(cloud);
+    });
+    return () => {
+      cancelled = true;
+      cleanup?.();
+    };
+  }, [props.twin, props.size, stillKey]);
+
+  /** Sets up WebGL for the built cloud and runs the frame loop; returns the teardown. */
+  function start(cloud: BustCloud): (() => void) | undefined {
     const element = canvas.current;
-    const context = element?.getContext('2d');
-    if (!element || !context) return;
+    if (!element) return undefined;
     const ratio = Math.min(2, window.devicePixelRatio || 1);
-    const size = props.size;
-    element.width = Math.round(size * ratio);
-    element.height = Math.round(size * ratio);
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    const points = bustPoints(props.twin, size > 120 ? 4200 : 1500);
-    const [r, g, b] = COLORS[props.twin];
-    const phase = props.twin === 'vyom' ? 0 : 1.7;
+    element.width = Math.round(props.size * ratio);
+    element.height = Math.round(props.size * ratio);
+    const gl = element.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
+    if (!gl) return undefined;
+    const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
+    const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
+    const program = gl.createProgram();
+    if (!vertex || !fragment || !program) return undefined;
+    gl.attachShader(program, vertex);
+    gl.attachShader(program, fragment);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      console.error('Hologram shaders did not link:', gl.getProgramInfoLog(program));
+      return undefined;
+    }
+    gl.useProgram(program);
+
+    const small = props.size < 120;
+    const pointTotal = cloud.points.length / STRIDE;
+    // The clouds are shuffled, so a prefix is an even subsample.
+    const detailCount = small ? Math.min(pointTotal, 7000) : pointTotal;
+    const hazeCount = Math.min(pointTotal, small ? 1500 : 6000);
+    const strandCount = cloud.strands.length / STRIDE;
+    const pointBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, pointBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, cloud.points, gl.STATIC_DRAW);
+    const strandBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, strandBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, cloud.strands, gl.STATIC_DRAW);
+
+    const locations = ['aPos', 'aNormal', 'aKind', 'aRand'].map(name => gl.getAttribLocation(program, name));
+    const bind = (buffer: WebGLBuffer | null): void => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      const sizes = [3, 3, 1, 1];
+      const offsets = [0, 3, 6, 7];
+      locations.forEach((location, index) => {
+        if (location < 0) return;
+        gl.enableVertexAttribArray(location);
+        gl.vertexAttribPointer(location, sizes[index]!, gl.FLOAT, false, STRIDE * 4, offsets[index]! * 4);
+      });
+    };
+    const uniform = (name: string) => gl.getUniformLocation(program, name);
+    const uYaw = uniform('uYaw'), uTime = uniform('uTime'), uVoice = uniform('uVoice'), uBright = uniform('uBright'), uMode = uniform('uMode');
+    const palette = PALETTE[props.twin];
+    gl.uniform3f(uniform('uDark'), palette.dark[0], palette.dark[1], palette.dark[2]);
+    gl.uniform3f(uniform('uLit'), palette.lit[0], palette.lit[1], palette.lit[2]);
+    gl.uniform1f(uniform('uPx'), Math.max(1, ratio * Math.sqrt(props.size / 190) * (small ? 0.9 : 1.1)));
+    gl.viewport(0, 0, element.width, element.height);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.clearColor(0, 0, 0, 0);
+
+    const phase = props.twin === 'vyom' ? 0 : 1.9;
     const still = reducedMotion();
     let frame = 0;
     let last = 0;
-
     const draw = (time: number): void => {
       const state = stateRef.current;
-      const speaking = state === 'speaking';
       const t = time / 1000;
-      const yaw = still ? -0.25 : Math.sin(t * 0.35 + phase) * 0.5;
-      const cos = Math.cos(yaw);
-      const sin = Math.sin(yaw);
-      const scale = size * 0.36;
-      const centerX = size / 2;
-      const centerY = size * 0.47;
-      const base = state === 'dim' ? 0.32 : state === 'idle' ? 0.7 : 1;
-      const pulse = speaking ? 0.75 + 0.25 * Math.sin(t * 12) : 1;
-      const jitter = speaking ? 0.012 : 0.003;
-      const scanY = ((t * 0.45) % 1.6) - 0.6;
-      context.clearRect(0, 0, size, size);
-      context.globalCompositeOperation = 'lighter';
-      for (const point of points) {
-        const wobble = still ? 0 : Math.sin(t * 3 + point.y * 9 + point.x * 5) * jitter;
-        const x = point.x * cos + point.z * sin + wobble;
-        const z = -point.x * sin + point.z * cos;
-        const perspective = 1 / (1.9 - z * 0.45);
-        const px = centerX + x * scale * perspective * 1.9;
-        const py = centerY - (point.y + wobble) * scale * perspective * 1.9;
-        const depth = (z + 1.2) / 2.4;
-        const scan = Math.abs(point.y - scanY) < 0.05 ? 0.6 : 0;
-        const alpha = Math.min(1, (0.18 + depth * 0.62 + scan) * base * pulse * (point.hair ? 0.85 : 1));
-        const dot = (0.55 + depth * 0.9) * (size > 120 ? 1 : 0.8);
-        context.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
-        context.fillRect(px - dot / 2, py - dot / 2, dot, dot);
+      gl.uniform1f(uYaw, still ? (props.twin === 'vyom' ? 0.3 : -0.3) : -0.15 + Math.sin(t * 0.22 + phase) * 0.45);
+      gl.uniform1f(uTime, t);
+      gl.uniform1f(uVoice, state === 'speaking' ? 0.5 + 0.5 * Math.abs(Math.sin(t * 9)) : 0);
+      gl.uniform1f(uBright, BRIGHTNESS[state]);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      bind(pointBuffer);
+      gl.uniform1f(uMode, 0);
+      gl.drawArrays(gl.POINTS, 0, hazeCount);
+      gl.uniform1f(uMode, 1);
+      gl.drawArrays(gl.POINTS, 0, detailCount);
+      if (strandCount > 0) {
+        bind(strandBuffer);
+        gl.uniform1f(uMode, 2);
+        gl.drawArrays(gl.LINES, 0, strandCount);
       }
-      context.globalCompositeOperation = 'source-over';
     };
-
     const loop = (time: number): void => {
       frame = window.requestAnimationFrame(loop);
-      const state = stateRef.current;
-      // Idle twins move slowly at a low frame rate; a speaking twin gets smooth frames.
-      const interval = state === 'speaking' ? 33 : 66;
-      if (document.hidden || time - last < interval) return;
+      if (document.hidden || time - last < INTERVAL[stateRef.current]) return;
       last = time;
       draw(time);
     };
-
     if (still) draw(0);
     else frame = window.requestAnimationFrame(loop);
-    return () => window.cancelAnimationFrame(frame);
-  }, [props.twin, props.size, stillKey]);
+    element.dataset.drawn = 'true';
+    return () => {
+      window.cancelAnimationFrame(frame);
+      gl.deleteBuffer(pointBuffer);
+      gl.deleteBuffer(strandBuffer);
+      gl.deleteProgram(program);
+      gl.deleteShader(vertex);
+      gl.deleteShader(fragment);
+    };
+  }
 
   return (
     <canvas
