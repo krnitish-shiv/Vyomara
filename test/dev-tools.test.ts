@@ -5,13 +5,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { loadConfig } from '../src/config/config.ts';
-import { FileOperationApprovalManager } from '../src/desktop/file-operation-approval.ts';
-import type { ActionProposal, ActionToolPorts } from '../src/tools/action-tools.ts';
-import { ShellCommandRunner } from '../src/tools/command-runner.ts';
+import { FileOperationApprovalManager } from '../src/empire/governance/safety/file-operation-approval.ts';
+import type { ActionProposal, ActionToolPorts } from '../src/tools/actions/index.ts';
+import { ShellCommandRunner } from '../src/connectors/shell/runner.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
-import { registerFilesystemTools } from '../src/tools/filesystem-tools.ts';
-import { registerGitTools } from '../src/tools/git-tools.ts';
-import { detectChecks, parseProblems } from '../src/tools/problems-tool.ts';
+import { registerFilesystemTools } from '../src/tools/filesystem/index.ts';
+import { registerGitTools } from '../src/tools/git/index.ts';
+import { detectChecks, parseProblems } from '../src/tools/problems/index.ts';
 
 const signal = new AbortController().signal;
 
@@ -135,7 +135,7 @@ test('background commands keep running, report new output, and stop', async t =>
 });
 
 test('command permissions match exact commands and safe * prefixes in a folder', async () => {
-  const { ApprovalMemory, commandMatches, parseGrantId } = await import('../src/tools/action-tools.ts');
+  const { ApprovalMemory, commandMatches, parseGrantId } = await import('../src/tools/actions/index.ts');
   assert.ok(commandMatches('pnpm test*', 'pnpm test'));
   assert.ok(commandMatches('pnpm test*', 'pnpm test --watch=false'));
   assert.ok(!commandMatches('pnpm test*', 'pnpm testing'));
@@ -229,7 +229,7 @@ test('the github tool reads without approval and shows every write first', async
 });
 
 test('a path typed in a different case is the same folder on macOS, not a link', { skip: process.platform !== 'darwin' }, async t => {
-  const { resolveSafeFilesystemPath } = await import('../src/tools/filesystem-tools.ts');
+  const { resolveSafeFilesystemPath } = await import('../src/tools/filesystem/index.ts');
   const root = await folder(t);
   await mkdir(join(root, 'Projects', 'Shop'), { recursive: true });
   const resolved = await resolveSafeFilesystemPath(join(root, 'projects', 'shop'), configFor(root), 'directory', signal);

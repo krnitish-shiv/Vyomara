@@ -3,7 +3,7 @@ import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { extractWhisperTranscriptions, LocalWhisperRunner } from '../src/desktop/local-whisper.ts';
+import { extractWhisperTranscriptions, LocalWhisperRunner } from '../src/engines/stt/local-whisper.ts';
 
 test('Whisper transcription parser extracts clean lines from VAD output', () => {
   const output = [

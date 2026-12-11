@@ -3,6 +3,126 @@
 All notable changes to Vyomara are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [2.1.0] — 2026-12-11
+
+The Saltanat (empire) release: the twins are two separate people with their
+own memory, mood and daily life, and behind them ten desks do the work. See
+`docs/empire-spec.md` and `docs/empire-design.html` (v10) for the design.
+
+### Empire
+- **Ten desks** behind the twins: Vishwa (engineering), Khoj (research),
+  Sandesh (writing and messages), Samay (planner), Kosh (money), Griha (home
+  and health), Yatra (travel), Guru (learning and career), Kala (creative),
+  Kavach (devices and security), each with six skills. A desk can ask another
+  for help once; Vishwa's code is checked by a verifier before it reports.
+- **Bahi-khata**: every farmaan has a ledger with budget, progress checks,
+  loop stops and resume after a crash. Up to five farmaans can now wait in a
+  line while one runs; each shows its place and can be cancelled.
+- **Teach a skill once**: "jab main bolun 'office mode' …" is saved, after
+  your approval, as a skill the twin or a desk uses again (Yaad-khana → Hunar;
+  ADR-0040).
+- **Twins as people**: identity cards (Pehchaan), mood with a cause that fades
+  (dil), an evolving self with a changelog, a nightly diary, a daily routine
+  (now part of each turn), and weekly "about the owner" and "about my twin"
+  summaries. Secrets told to one twin never reach the other (checked before
+  anything is shown or spoken).
+- **Safety and wellbeing**: a fixed reply with Indian helplines for self-harm
+  talk, gentle hints after long screen time or late at night, proactive
+  messages only under a daily cap, and no-pressure goodbyes (ADR-0037).
+- **New connectors**: Notes, Contacts, Music and Photos (`mac_apps`);
+  WhatsApp and Slack drafts that you send yourself (`draft_message`); Apple
+  Maps (`open_maps`); your Shortcuts, for HomeKit devices, asking every time
+  even in full control (`shortcuts`, ADR-0039); Mail inbox and drafts; Calendar
+  and Reminders; reading the screen; making images (optional).
+- **Engines**: a fast talker for small talk, work modes (Voice + work, Deep
+  work with Qwen3-Coder-30B as `vyom-deep`), pinned contexts
+  (`pnpm setup:modelfiles`, which now also takes a local GGUF), circuit
+  breakers and fallbacks, and an optional cloud helper that is off by default.
+- **Saltanat page** for engines, memory use, breakers, voices and privacy;
+  traces of every request with token counts and prefill time.
+- An empty or unreadable model reply is retried with a short nudge instead of
+  failing the request.
+
+### Voice
+- New **Hinglish** speech model (Models panel → Voice, or `pnpm setup:hinglish`):
+  hears Hindi and mixed Hindi-English speech correctly, in Roman letters, and
+  about five times faster than before. Used automatically once installed (ADR-0030).
+- Spoken replies start while they are still being written: the first words
+  come in about half a second instead of after the whole answer.
+- "Vyomara" and "Vyom" are recognised far more reliably (from 16 to 29 of 33
+  test clips across nine voices), and the twin you call by name answers;
+  switching twins no longer re-reads the prompt.
+- A request spoken with pauses is transcribed again as one recording, so
+  words cut at the pauses come out right.
+- The twins no longer hear themselves: the microphone stays muted while they
+  speak and for 0.6 s after, and anything heard that matches what the twin just
+  said is dropped. Talking over the twin to interrupt is off for now (press the
+  orb); their voice plays inside the app, ready for it (ADR-0031).
+- During long jobs the twins give a short spoken update about every 9 s
+  ("Yatra abhi mausam dekh rahi hai", "Abhi command chala raha hoon").
+- The twins say a short line the moment they start working ("Khoj ko de rahi
+  hoon", "Ek second, dekh raha hoon"), so you never wait in silence.
+- Your turn ends sooner when the sentence sounds finished and waits longer
+  when it trails off ("…aur", "…ki"): about 0.9 s from your last word to the
+  request instead of 2.3–2.6 s.
+- Misheard names ("Vyaanm", "Vivaara", "vio mara") are corrected to Vyom and
+  Vyomara, and phrases whisper invents from silence ("Thanks for watching")
+  are dropped.
+- Natural local voice (Kokoro): run `pnpm setup:voice` once; replies are then
+  read by a natural female (Vyomara) or male (Vyom) voice, including Hindi,
+  with the system voice as automatic fallback (ADR-0028).
+- Speech recognition now runs with voice-activity detection and non-speech
+  suppression, so noise no longer turns into invented words.
+
+### Interface
+- Frosted-glass look: translucent panels over a slow blue-violet aurora.
+- Fits every screen: on an external monitor the whole interface grows with
+  the window (up to 1.75×) and returns to normal on the laptop screen; narrow
+  windows turn the task panel into a drawer, and very narrow ones show the
+  navigation as a row of icons. Small labels are easier to read.
+- **Pehchaan** (side navigation → Identity cards): edit each twin's identity
+  card (age feel, backstory, values, strengths, tastes, way of talking,
+  example exchanges), see exactly what the twin reads, save or reset to the
+  default. The next message uses it; name, voice and honesty rules stay fixed.
+
+### Memory
+- Memories that match what you ask come first, however they are spelled
+  (Roman Hinglish, Devanagari, or English: "dukaan" finds "दुकान").
+- One-time codes, card numbers, Aadhaar and PAN numbers, and Hinglish
+  phrasing like "mera otp 482913 hai" are never remembered; addresses with a
+  postal PIN code still are.
+- Optional index of your own notes, PDFs and Word files (`VYOM_KNOWLEDGE_FOLDERS`,
+  off by default): built on this Mac while it is idle, searched with
+  `search_my_files` by the twins and the Khoj and Guru desks (ADR-0041).
+
+### Replies (from the owner's first real test)
+- **Full control** (on by default, Permissions): the twins search, open, run
+  commands, and edit files without asking; only deletions, quitting an app, and
+  dangerous commands (sudo, rm -rf, force-push, disk erase…) still ask (ADR-0032).
+- A guessed answer to a question that needs a tool (weather, time, "open …") is
+  no longer shown or spoken before the tool runs; voice-mode examples that a
+  weak model copied into its reply ("Chrome khol diya") are gone.
+- Replies stay in Roman Hinglish when you speak Hinglish, never Devanagari;
+  the voice converts common Hindi words itself so it still pronounces them
+  right.
+- Greetings and small talk ("hi", "acha ji", "Hi, bhaiya") get one friendly
+  line and never run a tool.
+- A twin that says it opened something ("Chrome kholega") without doing it is
+  sent back to actually open it, or to say honestly that it could not.
+- Tool arguments in the wrong type ("false", "30") are fixed instead of failing.
+
+### Assistants
+- Vyom and Vyomara are the only assistants you talk to. Behind them works an
+  inner team (Khoj for research, Yatra for travel, Kavach for Mac health,
+  Lipi for writing): the twins hand tasks over with the new `delegate` tool
+  and pass the report back, and you see each step ("Yatra: Getting the
+  weather…") (ADR-0029). A per-twin character is stored for the prompt.
+- Helper agents (`explore`, `delegate`) no longer stop after 30 seconds.
+- `screen_time`: per-app time recorded locally while the app runs, and a
+  gentle break reminder after three hours of continuous use.
+
 ## [2.0.0] — 2026-11-15
 
 Vyom now works like a full coding agent on your Mac: it keeps its prompt

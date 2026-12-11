@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { asksForCurrentInfo, offersToLookItUp } from '../src/agent/agent.ts';
+import { asksForCurrentInfo, offersToLookItUp } from '../src/agent/index.ts';
 import { loadConfig } from '../src/config/config.ts';
-import { encyclopediaQuery } from '../src/tools/action-tools.ts';
-import type { ActionProposal, ActionToolPorts } from '../src/tools/action-tools.ts';
+import { encyclopediaQuery } from '../src/tools/web/index.ts';
+import type { ActionProposal, ActionToolPorts } from '../src/tools/actions/index.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
 import { createDefaultToolRegistry } from '../src/tools/default-tools.ts';
-import { convertUnits, dateMath, describeTime, evaluateExpression, registerUtilityTools, resolveTimeZone } from '../src/tools/utility-tools.ts';
+import { convertUnits, dateMath, describeTime, evaluateExpression, registerUtilityTools, resolveTimeZone } from '../src/tools/utility/index.ts';
 
 test('the calculator handles everyday arithmetic without eval', () => {
   assert.equal(evaluateExpression('(1200 + 350) * 12'), 18_600);
@@ -164,10 +164,20 @@ test('encyclopedia searches drop recency and question words', () => {
 });
 
 test('Roman Hinglish questions and Devanagari replies are recognised', async () => {
-  const { isRomanHinglish, isMostlyDevanagari } = await import('../src/agent/agent.ts');
+  const { isRomanHinglish, isMostlyDevanagari } = await import('../src/agent/index.ts');
   assert.ok(isRomanHinglish('ye total function kya karta hai, samjhao'));
   assert.ok(!isRomanHinglish('explain what the total function does'));
   assert.ok(!isRomanHinglish('यह फंक्शन क्या करता है'));
   assert.ok(isMostlyDevanagari('यह `total` फंक्शन सभी कीमतों को जोड़ता है और कुल रकम लौटाता है।'));
   assert.ok(!isMostlyDevanagari('Ye `total` function saari prices ko jodta hai aur kul rakam return karta hai.'));
+});
+
+test('weather refuses a non-place like "current" before asking for approval', async () => {
+  const { registry, asked } = utilityRegistry({});
+  const tool = registry.get('weather');
+  assert.ok(tool);
+  assert.match(String(tool.inputError?.({ place: 'current' })), /real city name/u);
+  assert.match(String(tool.inputError?.({ place: 'my location' })), /real city name/u);
+  assert.equal(tool.inputError?.({ place: 'Pune' }), undefined);
+  assert.equal(asked.length, 0);
 });

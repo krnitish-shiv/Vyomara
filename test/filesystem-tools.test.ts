@@ -8,8 +8,8 @@ import { loadConfig } from '../src/config/config.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
 import { ToolExecutionError, ToolExecutor } from '../src/tools/executor.ts';
-import { registerFilesystemTools } from '../src/tools/filesystem-tools.ts';
-import type { FilesystemToolOperations } from '../src/tools/filesystem-tools.ts';
+import { registerFilesystemTools } from '../src/tools/filesystem/index.ts';
+import type { FilesystemToolOperations } from '../src/tools/filesystem/index.ts';
 import { PolicyGateway } from '../src/tools/policy.ts';
 
 async function fixture(

@@ -24,6 +24,40 @@ await new Promise((resolveClose, rejectClose) => {
   debugPortProbe.close(error => error ? rejectClose(error) : resolveClose());
 });
 
+// An unfinished task from an "earlier run", so the continue banner shows (padaav 0 ledger).
+{
+  const { DatabaseSync } = await import('node:sqlite');
+  const { mkdirSync } = await import('node:fs');
+  mkdirSync(join(temporaryRoot, 'app-data'), { recursive: true, mode: 0o700 });
+  const ledger = new DatabaseSync(join(temporaryRoot, 'app-data', 'tasks.db'));
+  ledger.exec(`CREATE TABLE IF NOT EXISTS task (
+    id TEXT PRIMARY KEY, twin TEXT NOT NULL, request TEXT NOT NULL, session_id TEXT,
+    created_at TEXT NOT NULL, state TEXT NOT NULL,
+    facts_given TEXT, facts_to_lookup TEXT, facts_to_derive TEXT, guesses TEXT,
+    plan TEXT, replans INTEGER NOT NULL DEFAULT 0, stall_count INTEGER NOT NULL DEFAULT 0,
+    budget TEXT, spent TEXT NOT NULL DEFAULT '{"toolCalls":0,"wallSeconds":0}')`);
+  ledger.prepare('INSERT INTO task (id, twin, request, created_at, state) VALUES (?, ?, ?, ?, ?)')
+    .run('7d1f0c52-3a0e-4f7e-9a51-2f4f3c6a9b10', 'vyom', 'Fix the failing cart test', '2026-01-01T00:00:00.000Z', 'working');
+  ledger.close();
+  // A secret in Vyom's vault, kept from Vyomara, so the Memories panel shows vaults. Vyom (the
+  // default twin) may know it, so his chats stream unvetted below (spec §4.2 check before speak).
+  const memory = new DatabaseSync(join(temporaryRoot, 'app-data', 'memory.db'));
+  memory.exec(`CREATE TABLE IF NOT EXISTS memory_item (
+    id TEXT PRIMARY KEY, kind TEXT NOT NULL, owner TEXT NOT NULL, subject TEXT NOT NULL, visibility TEXT NOT NULL,
+    heard_by TEXT NOT NULL, source TEXT NOT NULL, secret_from TEXT, text TEXT NOT NULL, text_raw TEXT, keywords TEXT,
+    importance INTEGER NOT NULL, valence REAL, project TEXT, valid_from TEXT, valid_to TEXT,
+    learned_at TEXT NOT NULL, last_accessed_at TEXT, access_count INTEGER NOT NULL DEFAULT 0,
+    supersedes_id TEXT, derived_from_ids TEXT,
+    user_pinned INTEGER NOT NULL DEFAULT 0, user_hidden INTEGER NOT NULL DEFAULT 0, deleted_at TEXT);
+    CREATE TABLE IF NOT EXISTS memory_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);`);
+  memory.prepare(`INSERT INTO memory_item (id, kind, owner, subject, visibility, heard_by, source, secret_from, text, importance, learned_at)
+    VALUES ('m1', 'fact', 'vyom', 'user', 'private', '["vyom"]', 'user_said', '["vyomara"]', 'The user is planning a surprise gift for Vyomara.', 7, '2026-11-01T00:00:00.000Z')`).run();
+  // Vyom's nightly diary entry (spec §4.5): private to him, shown only in Yaad-khana's Diary view.
+  memory.prepare(`INSERT INTO memory_item (id, kind, owner, subject, visibility, heard_by, source, text, importance, learned_at, derived_from_ids)
+    VALUES ('d1', 'diary', 'vyom', 'vyom', 'private', '["vyom"]', 'reflection', '2026-11-01. Aaj ka din: ek baat yaad rahi, jo main sambhal kar rakh raha hoon.', 4, '2026-11-01T22:00:00.000Z', '["m1"]')`).run();
+  memory.close();
+}
+
 const child = spawn(
   resolve(projectRoot, 'node_modules/electron/dist/Electron.app/Contents/MacOS/Electron'),
   [
@@ -35,8 +69,11 @@ const child = spawn(
     cwd: projectRoot,
     env: {
       // Editors such as VS Code set ELECTRON_RUN_AS_NODE, which makes Electron reject app flags.
-      ...Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'ELECTRON_RUN_AS_NODE')),
+      // The cloud helper's key and switch are dropped too: the panel must show "off, no key" and no cloud call may happen.
+      ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !['ELECTRON_RUN_AS_NODE', 'COARENA_API_KEY', 'VYOM_CLOUD_HELPER'].includes(key))),
       VYOM_PROVIDER: 'placeholder',
+      // Motion checks must not depend on which app is in front.
+      VYOMARA_KEEP_ANIMATIONS: '1',
       VYOM_DATA_DIR: join(temporaryRoot, 'app-data'),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -90,6 +127,15 @@ async function send(method, params = {}) {
     });
     socket.send(JSON.stringify({ id, method, params }));
   });
+}
+
+/** With VYOMARA_SMOKE_SHOTS=<dir>, saves a PNG of the window there (for looking at a screen by eye). */
+async function shot(name) {
+  const directory = process.env.VYOMARA_SMOKE_SHOTS;
+  if (!directory) return;
+  const { data } = await send('Page.captureScreenshot', { format: 'png' });
+  const { writeFileSync: write } = await import('node:fs');
+  write(join(directory, `${name}.png`), Buffer.from(data, 'base64'));
 }
 
 async function evaluate(expression) {
@@ -153,7 +199,7 @@ try {
   });
 
   await waitFor(
-    async () => (await evaluate('document.body?.innerText ?? ""')).includes('Deterministic placeholder'),
+    async () => (await evaluate('document.body?.innerText ?? ""')).includes('Placeholder · no model'),
     'waiting for the desktop shell',
   );
   const voiceCapabilities = await evaluate(`(async () => ({
@@ -166,9 +212,40 @@ try {
     voiceCapabilities.speechSetup.listeningEnabled === false,
     'startup does not enable microphone capture without a saved user preference',
   );
+  // First run: the twins introduce themselves (who, that they are AI, privacy, mic test).
+  const intro = await waitFor(async () => (await evaluate(`document.querySelector('.onboarding')?.textContent ?? ''`)) || undefined, 'the first-run introduction');
+  assert(
+    intro.includes('STEP 1 OF 4') && intro.includes('Main Vyom hoon') && intro.includes('AI twins') &&
+      await evaluate(`document.activeElement?.id === 'onboarding-title'`),
+    'a fresh install opens with both twins introducing themselves, focus on the heading',
+  );
+  // Voice is best effort in the smoke; turn it off so the steps do not wait on speech.
+  await evaluate(`[...document.querySelectorAll('.onboarding button')].find(button => button.textContent === 'Voice on').click()`);
+  const nextStep = async expected => {
+    await evaluate(`[...document.querySelectorAll('.onboarding button')].find(button => button.textContent === 'Next').click()`);
+    return waitFor(async () => {
+      const text = await evaluate(`document.querySelector('.onboarding')?.textContent ?? ''`);
+      return text.includes(expected) ? text : undefined;
+    }, expected);
+  };
+  const aiStep = await nextStep('STEP 2 OF 4');
+  const privacyStep = await nextStep('STEP 3 OF 4');
+  const micStep = await nextStep('STEP 4 OF 4');
+  assert(
+    aiStep.includes('Hum AI hain, insaan nahi') && privacyStep.includes('isi Mac par') && privacyStep.includes('Cloud helper tab tak band hai'),
+    'the introduction says plainly that the twins are AI and that data stays on the Mac',
+  );
+  assert(
+    micStep.includes('Test the microphone') && await evaluate(`document.querySelector('.onboarding [role="meter"]') !== null`),
+    'the last step offers a microphone test with a level meter',
+  );
+  await shot('onboarding');
+  await evaluate(`[...document.querySelectorAll('.onboarding button')].find(button => button.textContent === 'Shuru karein').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('.onboarding') === null`)) || undefined, 'the introduction to close');
+  assert(await evaluate('window.vyomara.getOnboardingDone()'), 'finishing the introduction is remembered, so it shows only once');
   assert(
     await evaluate(`Boolean(document.querySelector('nav[aria-label="Main navigation"]') &&
-      document.querySelector('aside[aria-label="Task activity"]') &&
+      document.querySelector('aside[aria-label="Bahi-khata"]') &&
       document.querySelector('.welcome-card'))`),
     'assistant opens with navigation, chat-first welcome, and task activity',
   );
@@ -640,6 +717,50 @@ try {
       document.body.scrollHeight <= document.body.clientHeight`),
     'longer conversations do not create an outer page scrollbar',
   );
+  // Reply feedback: 👎 opens a note; the rating and note land in feedback.db as an eval candidate.
+  await evaluate(`[...document.querySelectorAll('.message-assistant')].at(-1).querySelector('button[aria-label="Bad reply"]').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('.reply-feedback-note input') !== null`)) || undefined, 'the feedback note');
+  await evaluate(`(() => {
+    const input = document.querySelector('.reply-feedback-note input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'placeholder reply, not useful');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  await evaluate(`document.querySelector('.reply-feedback-note button[type="submit"]').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('.reply-feedback-status')?.textContent ?? ''`)).includes('shukriya') || undefined, 'the feedback thanks');
+  const { DatabaseSync: FeedbackDatabase } = await import('node:sqlite');
+  const feedbackDb = new FeedbackDatabase(join(temporaryRoot, 'app-data', 'feedback.db'));
+  const savedFeedback = feedbackDb.prepare("SELECT rating, note, prompt, reply FROM feedback WHERE rating = 'down'").all();
+  feedbackDb.close();
+  assert(
+    savedFeedback.length === 1 && savedFeedback[0].note === 'placeholder reply, not useful' && savedFeedback[0].prompt === 'Tell me one more thing.' && String(savedFeedback[0].reply).includes('Placeholder'),
+    '👎 with a note on a reply is saved with its request as an eval candidate',
+  );
+  assert(await evaluate(`document.activeElement?.getAttribute('aria-label') === 'Bad reply'`), 'sending the note puts focus back on the 👎 button');
+  await evaluate(`document.getElementById('prompt').focus()`);
+  const farmaanCard = await evaluate(`document.querySelector('aside[aria-label="Bahi-khata"] .farmaan-card')?.textContent ?? ''`);
+  assert(
+    farmaanCard.includes('FARMAAN') && farmaanCard.includes('Tell me one more thing.') && /of \d+ tool calls/u.test(farmaanCard),
+    'the Bahi-khata shows the last farmaan with its budget used',
+  );
+  const stage = await evaluate(`[...document.querySelectorAll('.twin-stage .twin-card')].map(card => ({ label: card.getAttribute('aria-label'), lit: card.getAttribute('aria-pressed') }))`);
+  assert(
+    stage.length === 2 && stage[0].label.startsWith('Vyom, AI twin') && stage[0].lit === 'true' && stage[1].lit === 'false',
+    'the twin stage shows both twins with an AI label, the active twin (Vyom) lit and Vyomara dimmed',
+  );
+  const typeDraft = text => evaluate(`(() => {
+    const textarea = document.querySelector('.composer textarea');
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(textarea, ${JSON.stringify(text)});
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  await typeDraft('Vyomara, kaise ho?');
+  const litStarted = Date.now();
+  await waitFor(async () => (await evaluate(`document.querySelector('.twin-card-vyomara')?.getAttribute('aria-pressed') === 'true'`)) || undefined, 'Vyomara lit by name');
+  const litMs = Date.now() - litStarted;
+  await typeDraft('Vyomara ko mat batana');
+  await waitFor(async () => (await evaluate(`document.querySelector('.twin-card-vyom')?.getAttribute('aria-pressed') === 'true'`)) || undefined, 'Vyom lit again');
+  await typeDraft('');
+  await shot('twin-stage');
+  assert(litMs < 200, `door feedback: calling Vyomara by name lights her before sending (${litMs} ms); a mention does not`);
   await pressKey('Tab', 'Tab', 9);
   const initialFocus = await evaluate(`({
     outline: getComputedStyle(document.activeElement).outlineStyle,
@@ -647,11 +768,16 @@ try {
   })`);
   assert(initialFocus.outline === 'solid' && initialFocus.width === '2px', 'keyboard focus has a visible outline');
 
-  const removedSections = await evaluate(`['Memory', 'Project workspace', 'Settings']
+  const removedSections = await evaluate(`['Memory', 'Project workspace', 'Settings', 'Models', 'Permissions', 'Approvals']
     .every(label => ![...document.querySelectorAll('.side-nav button')]
       .some(button => button.innerText.trim() === label))`);
-  assert(removedSections, 'removed configuration and project sections are absent from navigation');
-  await clickButton('History');
+  assert(removedSections, 'settings live in Saltanat, not in the rail (no Models, Permissions or Approvals items)');
+  const railLabels = await evaluate(`[...document.querySelectorAll('.side-nav .side-nav-text')].map(label => label.textContent)`);
+  assert(
+    ['Baat', 'Bahi-khata', 'Yaad-khana', 'Pehchaan', 'Itihaas', 'Saltanat'].every(label => railLabels.includes(label)),
+    `the rail uses the empire words with tooltips (${railLabels.join(', ')})`,
+  );
+  await clickButton('Itihaas');
   await waitFor(() => evaluate('document.getElementById("history-panel") !== null'), 'opening History');
   assert(
     await evaluate('document.activeElement?.textContent.trim() === "History"'),
@@ -659,7 +785,7 @@ try {
   );
   assert(
     await evaluate(`(() => {
-      const trigger = [...document.querySelectorAll('button')].find(button => button.innerText.trim().endsWith('History'));
+      const trigger = [...document.querySelectorAll('button')].find(button => button.innerText.trim().endsWith('Itihaas'));
       return trigger?.getAttribute('aria-expanded') === 'true' &&
         trigger.getAttribute('aria-controls') === 'history-panel';
     })()`),
@@ -676,7 +802,7 @@ try {
     expanded: document.activeElement?.getAttribute('aria-expanded'),
   })`);
   assert(
-    historyRestoredFocus.text?.trim().endsWith('History') === true,
+    historyRestoredFocus.text?.trim().endsWith('Itihaas') === true,
     `History Escape restores focus to its toolbar trigger: ${JSON.stringify(historyRestoredFocus)}`,
   );
 
@@ -705,6 +831,284 @@ try {
       motion.transition === '1e-05s' &&
       motion.scroll === 'auto',
     'reduced-motion preference disables animation and smooth scrolling',
+  );
+
+  // Spec §13: the chats above were traced; the activity drawer lists them and opens one span tree.
+  const traceCount = await waitFor(async () => {
+    const count = await evaluate(`(() => {
+      const card = document.querySelector('aside[aria-label="Bahi-khata"] section[aria-label="Traces"]');
+      if (!card) return 0;
+      card.querySelector('.trace-refresh').click();
+      return card.querySelectorAll('.trace-row').length;
+    })()`);
+    return count > 0 ? count : undefined;
+  }, 'the trace list');
+  await evaluate(`document.querySelector('section[aria-label="Traces"] .trace-row').click()`);
+  const spanKinds = await waitFor(async () => {
+    const kinds = await evaluate(`(() => {
+      const list = document.querySelector('section[aria-label="Traces"] .trace-spans');
+      return list ? [...list.querySelectorAll('.trace-span-kind')].map(item => item.textContent) : [];
+    })()`);
+    return kinds.length > 0 ? kinds : undefined;
+  }, 'a trace span tree');
+  assert(
+    traceCount > 0 && spanKinds.includes('door') && spanKinds.includes('route') && spanKinds.includes('model'),
+    'the activity drawer lists recent request traces and opens a span tree with door, route and model spans',
+  );
+  assert(
+    await evaluate(`window.vyomara.getTrace('not-a-trace-id').then(() => false, () => true)`),
+    'the trace IPC refuses a malformed trace id',
+  );
+  await evaluate(`document.querySelector('section[aria-label="Traces"] .trace-row').click()`);
+
+  const unfinished = await waitFor(async () => {
+    const text = await evaluate(`document.querySelector('.unfinished-task')?.textContent ?? ''`);
+    return text.includes('Fix the failing cart test') ? text : undefined;
+  }, 'the unfinished-task banner');
+  assert(unfinished.includes('Pichhla kaam adhoora') && unfinished.includes('Continue'), 'an unfinished task from an earlier run is offered with Continue');
+  await evaluate(`document.querySelector('.unfinished-dismiss').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('.unfinished-task') === null`)) || undefined, 'the banner to close');
+  assert(true, 'dismissing the unfinished task removes the banner');
+
+  // Saltanat: engines (health, memory bar, breakers), settings links, privacy.
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Saltanat')).click()`);
+  const saltanat = await waitFor(async () => {
+    const text = await evaluate(`document.querySelector('#saltanat-panel')?.textContent ?? ''`);
+    return text.includes('Ollama') ? text : undefined;
+  }, 'the Saltanat page');
+  assert(
+    saltanat.includes('Engines') && saltanat.includes('held by models') && saltanat.includes('Proactive messages') && saltanat.includes('Today: 0 of 3') && saltanat.includes('Voices') && saltanat.includes('Mode:') && saltanat.includes('Cloud helper is off') &&
+      await evaluate(`document.activeElement?.textContent === 'Saltanat'`),
+    'Saltanat shows Ollama health, the mode, the memory bar, voices, proactive messages (0 of 3 today), settings and privacy, focus on its heading',
+  );
+  await shot('saltanat');
+  await evaluate(`[...document.querySelectorAll('#saltanat-panel .saltanat-link')].find(button => button.textContent.startsWith('Pehchaan')).click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#identity-panel') !== null && document.querySelector('#saltanat-panel') === null`)) || undefined, 'Pehchaan from Saltanat');
+  assert(true, 'a Saltanat link opens that setting in place of the page');
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Yaad-khana')).click()`);
+  const memoriesText = await waitFor(async () => {
+    const text = await evaluate(`document.querySelector('#memories-panel')?.textContent ?? ''`);
+    return text.includes('surprise gift') ? text : undefined;
+  }, 'Yaad-khana');
+  assert(
+    memoriesText.includes('Niji (private)') && memoriesText.includes('kept from Vyomara') && memoriesText.includes('heard by Vyom') && memoriesText.includes('you said'),
+    'Yaad-khana opens on Vyom’s tab with his private vault and each item’s provenance (who heard it, how, kept from whom)',
+  );
+  await evaluate(`document.querySelector('#memory-tab-vyomara').click()`);
+  const vyomaraTab = await waitFor(async () => {
+    const state = await evaluate(`({ selected: document.querySelector('#memory-tab-vyomara')?.getAttribute('aria-selected'), text: document.querySelector('#memory-tabpanel')?.textContent ?? '' })`);
+    return state.selected === 'true' ? state : undefined;
+  }, 'Vyomara’s tab');
+  assert(!vyomaraTab.text.includes('surprise gift'), 'Vyomara’s tab does not show what is kept from her');
+  await evaluate(`document.querySelector('#memory-tab-vyom').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#memory-tabpanel')?.textContent ?? ''`)).includes('surprise gift') || undefined, 'Vyom’s tab again');
+  await evaluate(`document.querySelector('#memories-panel button[aria-label^="Pin:"]').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#memories-panel .memory-pinned button[aria-pressed="true"]') !== null`)) || undefined, 'the pinned memory');
+  assert(true, 'Pin marks a memory as pinned');
+  await evaluate(`document.querySelector('#memories-panel button[aria-label^="Edit:"]').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#memories-panel .memory-edit input') !== null`)) || undefined, 'the memory editor');
+  await evaluate(`(() => {
+    const input = document.querySelector('#memories-panel .memory-edit input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'The user is planning a surprise gift and a cake for Vyomara.');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  await evaluate(`document.querySelector('#memories-panel .memory-edit button[type="submit"]').click()`);
+  const editedText = await waitFor(async () => {
+    const text = await evaluate(`document.querySelector('#memory-tabpanel')?.textContent ?? ''`);
+    return text.includes('and a cake') ? text : undefined;
+  }, 'the edited memory');
+  await shot('yaad-khana');
+  assert(editedText.includes('you edited') && editedText.includes('kept from Vyomara'), 'Edit saves the new wording, marks it as edited by you, and keeps it private');
+  const memoryActions = await evaluate(`[...document.querySelectorAll('#memories-panel .memory-actions button')].map(button => button.textContent)`);
+  assert(memoryActions.includes('Export all') && memoryActions.includes('Forget today'), 'Yaad-khana offers Export all and Forget today');
+  await evaluate(`[...document.querySelectorAll('#memories-panel .memory-actions button')].find(button => button.textContent === 'Forget today').click()`);
+  const forgetConfirm = await waitFor(async () => {
+    const text = await evaluate(`document.querySelector('#memories-panel .memory-actions')?.textContent ?? ''`);
+    return text.includes('Forget everything learned today?') ? text : undefined;
+  }, 'the Forget today confirmation');
+  assert(forgetConfirm.includes('Cancel'), 'Forget today asks to confirm before forgetting anything');
+  await evaluate(`[...document.querySelectorAll('#memories-panel .memory-actions button')].find(button => button.textContent === 'Cancel').click()`);
+  await waitFor(async () => (await evaluate(`[...document.querySelectorAll('#memories-panel .memory-actions button')].some(button => button.textContent === 'Export all')`)) || undefined, 'the memory actions after Cancel');
+  assert(true, 'cancelling Forget today keeps every memory');
+  assert(!(await evaluate(`document.querySelector('#memory-tabpanel')?.textContent ?? ''`)).includes('sambhal kar'), 'diary entries are not listed among memories');
+  await evaluate(`[...document.querySelectorAll('#memories-panel .memory-views button')].find(button => button.textContent.startsWith('Diary')).click()`);
+  const diaryText = await waitFor(async () => {
+    const text = await evaluate(`document.querySelector('#memory-tabpanel')?.textContent ?? ''`);
+    return text.includes('sambhal kar rakh raha hoon') ? text : undefined;
+  }, 'Vyom’s diary');
+  await shot('yaad-khana-diary');
+  assert(diaryText.includes('Hide') && diaryText.includes('Forget'), 'the Diary view shows Vyom’s entry with Hide and Forget');
+  await evaluate(`document.querySelector('#memory-tab-vyomara').click()`);
+  const herDiary = await waitFor(async () => {
+    const state = await evaluate(`({ selected: document.querySelector('#memory-tab-vyomara')?.getAttribute('aria-selected'), text: document.querySelector('#memory-tabpanel')?.textContent ?? '' })`);
+    return state.selected === 'true' ? state.text : undefined;
+  }, 'Vyomara’s diary');
+  assert(!herDiary.includes('sambhal kar rakh raha') && herDiary.includes('no diary entries yet'), 'Vyomara’s diary does not show Vyom’s entry');
+  await evaluate(`document.querySelector('#memory-tab-vyom').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#memory-tabpanel')?.textContent ?? ''`)).includes('sambhal kar') || undefined, 'Vyom’s diary again');
+  await evaluate(`document.querySelector('#memories-panel button[aria-label^="Hide diary entry"]').click()`);
+  const hiddenDiary = await waitFor(async () => {
+    const text = await evaluate(`document.querySelector('#memory-tabpanel')?.textContent ?? ''`);
+    return text.includes('Hidden entry') ? text : undefined;
+  }, 'the hidden diary entry');
+  assert(!hiddenDiary.includes('sambhal kar') && hiddenDiary.includes('Show'), 'Hide folds the diary entry away and offers Show');
+  await evaluate(`document.querySelector('#memories-panel button[aria-label^="Show diary entry"]').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#memory-tabpanel')?.textContent ?? ''`)).includes('sambhal kar') || undefined, 'the shown diary entry');
+  assert(true, 'Show brings the diary entry back');
+  await evaluate(`[...document.querySelectorAll('#memories-panel .memory-views button')].find(button => button.textContent === 'Yaadein').click()`);
+
+  // ⌘K (Meta = 4 in CDP modifiers) opens the palette; Escape closes it without closing the open panel.
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75, modifiers: 4 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75, modifiers: 4 });
+  await waitFor(async () => (await evaluate(`document.activeElement?.classList.contains('palette-input') === true`)) || undefined, 'the command palette');
+  await evaluate(`(() => {
+    const input = document.querySelector('.palette-input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'pehch');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  const paletteTop = await waitFor(async () => (await evaluate(`document.querySelector('.palette-option-active .palette-label')?.textContent ?? ''`)) || undefined, 'palette results');
+  assert(paletteTop === 'Pehchaan', `⌘K opens the command palette and typing finds Pehchaan first (${paletteTop})`);
+  await pressKey('Escape', 'Escape', 27);
+  await waitFor(async () => (await evaluate(`document.querySelector('.palette') === null`)) || undefined, 'the palette to close');
+  assert(await evaluate(`document.querySelector('#memories-panel') !== null`), 'Escape closes the palette and leaves the open panel alone');
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75, modifiers: 4 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75, modifiers: 4 });
+  await waitFor(async () => (await evaluate(`document.activeElement?.classList.contains('palette-input') === true`)) || undefined, 'the command palette again');
+  await evaluate(`(() => {
+    const input = document.querySelector('.palette-input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'surprise');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  const memoryHit = await waitFor(async () => (await evaluate(`document.querySelector('.palette-option-active')?.textContent ?? ''`)).includes('surprise gift') || undefined, 'a memory in the palette');
+  await shot('palette');
+  await pressKey('Enter', 'Enter', 13);
+  await waitFor(async () => (await evaluate(`document.querySelector('.palette') === null && document.querySelector('#memories-panel') !== null`)) || undefined, 'Yaad-khana from the palette');
+  assert(memoryHit, 'the palette finds memories and Enter opens Yaad-khana');
+
+  const incognitoOff = await evaluate(`document.querySelector('.composer .composer-incognito')?.getAttribute('aria-pressed')`);
+  await evaluate(`document.querySelector('.composer .composer-incognito').click()`);
+  const incognitoNote = await waitFor(async () => {
+    const state = await evaluate(`({
+      pressed: document.querySelector('.composer .composer-incognito')?.getAttribute('aria-pressed'),
+      note: document.querySelector('.composer .composer-incognito-note')?.textContent ?? '',
+    })`);
+    return state.pressed === 'true' ? state : undefined;
+  }, 'the incognito switch');
+  assert(
+    incognitoOff === 'false' && incognitoNote.note.includes('this conversation writes no memory'),
+    'the composer has an Incognito switch, off by default, that says this conversation writes no memory',
+  );
+  await evaluate(`document.querySelector('.composer .composer-incognito').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('.composer .composer-incognito')?.getAttribute('aria-pressed') === 'false'`)) || undefined, 'incognito to switch off');
+  assert(true, 'the Incognito switch turns off again');
+
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Saltanat')).click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#saltanat-panel .saltanat-link') !== null`)) || undefined, 'Saltanat for Permissions');
+  await evaluate(`[...document.querySelectorAll('#saltanat-panel .saltanat-link')].find(button => button.textContent.startsWith('Permissions')).click()`);
+  const cloudSwitch = await waitFor(async () => {
+    const state = await evaluate(`(() => {
+      const row = document.querySelector('#permissions-panel .cloud-helper-row');
+      const input = row?.querySelector('input[role=switch]');
+      if (!row || !input || input.disabled) return undefined;
+      return { checked: input.checked, name: input.getAttribute('aria-label'), text: row.textContent };
+    })()`);
+    return state ?? undefined;
+  }, 'the cloud helper switch');
+  assert(
+    cloudSwitch.name === 'Cloud helper' && cloudSwitch.checked === false &&
+      cloudSwitch.text.includes('Memory, secrets and files never leave this Mac') &&
+      cloudSwitch.text.includes('Key: not set') && !cloudSwitch.text.includes('Today left'),
+    'Permissions has a Cloud helper switch, off by default, that says what stays on the Mac and that the key is missing',
+  );
+
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Saltanat')).click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#saltanat-panel .saltanat-link') !== null`)) || undefined, 'Saltanat for Models');
+  await evaluate(`[...document.querySelectorAll('#saltanat-panel .saltanat-link')].find(button => button.textContent.startsWith('Models')).click()`);
+  const workMode = await waitFor(async () => {
+    const state = await evaluate(`(() => {
+      const section = document.querySelector('#models-panel #work-mode');
+      if (!section) return undefined;
+      return {
+        modes: [...section.querySelectorAll('[role=radio]')].map(button => ({ text: button.textContent, checked: button.getAttribute('aria-checked') })),
+        detail: section.querySelector('#work-mode-detail')?.textContent ?? '',
+      };
+    })()`);
+    return state ?? undefined;
+  }, 'the work mode switch');
+  assert(
+    workMode.modes.length === 2 &&
+      workMode.modes.some(mode => mode.text === 'Voice + work' && mode.checked === 'true') &&
+      workMode.modes.some(mode => mode.text === 'Deep work' && mode.checked === 'false') &&
+      workMode.detail.startsWith('Voice + work:'),
+    'Models shows the work mode switch (spec §9.2), Voice + work by default, with Deep work one visible click away',
+  );
+
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Pehchaan')).click()`);
+  const identity = await waitFor(async () => {
+    const state = await evaluate(`(() => {
+      const panel = document.querySelector('#identity-panel');
+      if (!panel || !panel.querySelector('.identity-preview')) return undefined;
+      return {
+        twins: [...panel.querySelectorAll('[role=radiogroup][aria-label=Twin] [role=radio]')].map(button => button.textContent),
+        save: [...panel.querySelectorAll('button')].some(button => button.textContent === 'Save'),
+        headingFocused: document.activeElement === panel.querySelector('h2'),
+        preview: panel.querySelector('.identity-preview').textContent,
+      };
+    })()`);
+    return state?.preview ? state : undefined;
+  }, 'the identity card panel');
+  assert(
+    identity.twins.includes('Vyom') && identity.twins.includes('Vyomara') && identity.save && identity.headingFocused,
+    'Pehchaan opens with both twins, a Save button and focus on its heading',
+  );
+  await evaluate(`[...document.querySelectorAll('#identity-panel [role=radio]')].find(button => button.textContent === 'Vyomara').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#identity-panel .identity-preview')?.textContent ?? ''`)).includes('Vyomara, female') || undefined, 'Vyomara’s card');
+  assert(true, 'switching to Vyomara shows her card in the preview');
+
+  // Evolving self (spec §3.2): the note, an owner edit logged in the changelog, and Revert.
+  const selfStart = await waitFor(async () => {
+    const state = await evaluate(`(() => {
+      const section = document.querySelector('#identity-panel .identity-self');
+      const text = section?.querySelector('textarea');
+      if (!section || !text || text.value === '') return undefined;
+      return { value: text.value, empty: section.textContent.includes('No changes yet'), aria: section.getAttribute('aria-label') };
+    })()`);
+    return state ?? undefined;
+  }, 'the evolving self section');
+  assert(
+    selfStart.empty && selfStart.aria.includes('Vyomara') && !/[ऀ-ॿ]/u.test(selfStart.value),
+    'Pehchaan shows Vyomara’s evolving self in Roman script with an empty changelog',
+  );
+  await evaluate(`(() => {
+    const text = document.querySelector('#identity-panel .identity-self textarea');
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(text, 'Vyomara ab gardening seekh rahi hai.');
+    text.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  await evaluate(`[...document.querySelectorAll('#identity-panel .identity-self button')].find(button => button.textContent === 'Save self note').click()`);
+  await waitFor(async () => (await evaluate(`[...document.querySelectorAll('#identity-panel .identity-change')].length === 1`)) || undefined, 'the changelog entry');
+  assert(
+    await evaluate(`document.querySelector('#identity-panel .identity-change')?.textContent.includes('You')`),
+    'saving the self note adds a changelog entry by the owner',
+  );
+  await evaluate(`[...document.querySelectorAll('#identity-panel .identity-change button')].find(button => button.textContent === 'Revert').click()`);
+  const reverted = await waitFor(async () => {
+    const state = await evaluate(`(() => {
+      const section = document.querySelector('#identity-panel .identity-self');
+      if (!section || section.querySelectorAll('.identity-change').length !== 2) return undefined;
+      return { value: section.querySelector('textarea').value, marked: section.textContent.includes('Reverted') };
+    })()`);
+    return state ?? undefined;
+  }, 'the revert');
+  assert(reverted.value === selfStart.value && reverted.marked, 'Revert puts the earlier self note back and logs the revert');
+
+  // Mood (spec §5): words and a cause under the twin picker, never numbers.
+  const moodLine = await waitFor(async () => {
+    const text = await evaluate(`document.querySelector('.twin-stage .mood-line')?.textContent ?? ''`);
+    return text ? { text, title: await evaluate(`document.querySelector('.twin-stage .mood-line').getAttribute('title')`) } : undefined;
+  }, 'the mood line');
+  assert(
+    moodLine.title.startsWith('Mood: ') && !/\d/u.test(moodLine.text) && !/[ऀ-ॿ]/u.test(moodLine.text),
+    'the twin stage shows the lit twin’s mood in words, without numbers or Devanagari',
   );
 
   console.log('Desktop UI accessibility smoke checks: PASS');

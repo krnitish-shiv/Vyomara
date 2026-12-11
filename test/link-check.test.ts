@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { urlsIn, verifyLinks } from '../src/shared/link-check.ts';
+import { urlsIn, verifyLinks } from '../src/core/text/link-check.ts';
 
 const TOOL_RESULT = JSON.stringify({ results: [{ url: 'https://news.google.com/rss/articles/CBMiXEFVX3lxTE53WjRpT3VBUmlpUGlaYnp?oc=5' }, { url: 'https://en.wikipedia.org/wiki/Khesari_Lal_Yadav' }] });
 
@@ -26,4 +26,12 @@ test('links from tool results and search links stay; invented or garbled links a
 
 test('a reply without links is unchanged', () => {
   assert.deepEqual(verifyLinks('No links here.', new Set()), { text: 'No links here.', removed: 0 });
+});
+
+test('a link inside JSON keeps its closing quote, so a desk report stays valid JSON', () => {
+  const known = new Set(['https://nodejs.org/en']);
+  const report = '{"evidence":[{"kind":"url","ref":"https://nodejs.org/en"},{"kind":"url","ref":"https://made.up/x"}]}';
+  const { text, removed } = verifyLinks(report, known);
+  assert.equal(removed, 1);
+  assert.deepEqual(JSON.parse(text), { evidence: [{ kind: 'url', ref: 'https://nodejs.org/en' }, { kind: 'url', ref: '_(link removed: not from a source)_' }] });
 });

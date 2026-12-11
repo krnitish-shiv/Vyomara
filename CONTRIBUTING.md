@@ -23,7 +23,7 @@ pnpm eval                       # every scenario once
 pnpm eval -- --runs 3 --only fix-bug --model qwen2.5-coder:14b
 ```
 
-Add a scenario to `scripts/eval-agent.ts` for each new capability. Record
+Add a scenario to `evals/agent.ts` for each new capability. Record
 notable results in [docs/ollama.md](./docs/ollama.md#how-well-it-works).
 
 ## Project rules
@@ -33,6 +33,8 @@ notable results in [docs/ollama.md](./docs/ollama.md#how-well-it-works).
   The runtime today is just React and Electron.
 - **Local-first.** Never add a network call to anything other than the
   loopback Ollama service without an ADR and a visible disclosure to the user.
+  The one exception so far is the opt-in cloud helper of ADR-0035 (off by
+  default, behind the privacy wall in `empire/governance/privacy.ts`).
 - **The user approves every change to the world.**
   - New tools that edit files, run programs, open things, or reach the network
     must go through an approval port (`FileOperationApprovalPort` or
@@ -43,7 +45,8 @@ notable results in [docs/ollama.md](./docs/ollama.md#how-well-it-works).
 - **No routing by regex.** The model decides which tool to use; the code
   validates and enforces. Heuristics on prompts or replies are allowed only as
   bounded nudges (see `announcesNextStep`). They must never block a request or
-  rewrite tool arguments.
+  rewrite tool arguments. The one allowed pre-model route is the bounded
+  talker route of ADR-0034 (doubt → worker).
 - **Truthful output.** Anything that says "done" must come from a tool result
   (see `verifiedAction` in `src/agent/agent.ts`). Errors are shown, never turned
   into success.
@@ -88,8 +91,8 @@ notable results in [docs/ollama.md](./docs/ollama.md#how-well-it-works).
   - 2-space indent, single quotes, semicolons, trailing commas.
   - Lines of about 100 characters.
   - Keep functions small enough to read in one screen. Split a file when it
-    mixes responsibilities. `App.tsx` and `filesystem-tools.ts` are already
-    candidates.
+    mixes responsibilities. `App.tsx` and `main/index.ts` are already
+    candidates (see docs/code-organisation.md, Step R).
 - **Logs and diagnostics** record IDs, codes, and timings only. Never log
   prompts, arguments, file contents, or command output.
 
@@ -111,13 +114,14 @@ notable results in [docs/ollama.md](./docs/ollama.md#how-well-it-works).
 |---|---|
 | `src/agent/` | Loop, system prompt and environment discovery, context fitting |
 | `src/tools/` | Registry, executor, policy, filesystem and action tools, shell runner |
-| `src/providers/` | Model provider port and the Ollama adapter |
+| `src/engines/` | Models: `llm/` (provider port, Ollama), `stt/` (whisper), `tts/` (voices) |
 | `src/app/` | Request service shared by the CLI and the desktop |
-| `src/desktop/` | Approval managers, macOS launcher, speech, IPC contracts and validation (main process side) |
+| `src/desktop/` | Approval managers, macOS launcher, IPC contracts and validation (main process side; being dissolved in Step R) |
 | `src/main/`, `src/preload/` | Electron main process and the typed `window.vyomara` bridge |
 | `src/renderer/` | React UI |
 | `src/storage/`, `src/session/`, `src/tasks/`, `src/diagnostics/` | Persistence, conversation state, task lifecycle, audit events |
-| `src/shared/` | Code with no Node APIs, safe for the renderer too |
+| `src/core/` | Pure helpers with no Node APIs, safe for the renderer too |
+| `src/voice/shared/` | Renderer-safe voice logic (wake, turn-taking, phrases) |
 | `docs/` | Product direction, architecture, tools, Ollama guide, ADRs |
 
 ## Documentation and decisions

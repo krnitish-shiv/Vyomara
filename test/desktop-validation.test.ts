@@ -71,3 +71,20 @@ test('microphone requests are trusted only from Vyomara\'s own page', async () =
   assert.equal(isTrustedPageRequest('http://localhost:5173/', page, 'http://localhost:5173'), true);
   assert.equal(isTrustedPageRequest('http://localhost:9999/', page, 'http://localhost:5173'), false);
 });
+
+test('desktop IPC carries the incognito switch only as a boolean', () => {
+  assert.deepEqual(
+    parseDesktopChatRequest({ prompt: 'hi', requestId: validRequestId, incognito: true }, 100),
+    { prompt: 'hi', requestId: validRequestId, incognito: true },
+  );
+  assert.deepEqual(
+    parseDesktopChatRequest({ prompt: 'hi', requestId: validRequestId, incognito: false }, 100),
+    { prompt: 'hi', requestId: validRequestId },
+  );
+  for (const incognito of ['yes', 1, null, {}]) {
+    assert.throws(
+      () => parseDesktopChatRequest({ prompt: 'hi', requestId: validRequestId, incognito }, 100),
+      /Chat request is invalid/,
+    );
+  }
+});

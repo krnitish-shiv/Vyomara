@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadConfig } from '../src/config/config.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
-import { decodeEntities, htmlToText } from '../src/shared/html-text.ts';
-import { ApprovalMemory, isPrivateHost } from '../src/tools/action-tools.ts';
-import type { ActionProposal, ApprovalDecision } from '../src/tools/action-tools.ts';
+import { decodeEntities, htmlToText } from '../src/core/text/html-text.ts';
+import { ApprovalMemory } from '../src/tools/actions/index.ts';
+import { isPrivateHost } from '../src/tools/web/index.ts';
+import type { ActionProposal, ApprovalDecision } from '../src/tools/actions/index.ts';
 import { createDefaultToolRegistry } from '../src/tools/default-tools.ts';
 import { ToolExecutionError, ToolExecutor } from '../src/tools/executor.ts';
 import { PolicyGateway } from '../src/tools/policy.ts';
-import { HttpWebClient } from '../src/tools/web-client.ts';
+import { HttpWebClient } from '../src/connectors/web/client.ts';
 
 type Route = (url: URL) => Response;
 
@@ -278,7 +279,7 @@ test('the browser tool drives a browser port: one Chrome grant covers browsing, 
 });
 
 test('ChromeBrowser lists the window tabs and reports an input that is gone', async () => {
-  const { ChromeBrowser } = await import('../src/desktop/chrome-browser.ts');
+  const { ChromeBrowser } = await import('../src/connectors/chrome.ts');
   const chrome = new ChromeBrowser(async (lines, args) => {
     if (lines.some(line => line.includes('active tab index of front window as string'))) return '2\n1\tDocs\thttps://docs.example/\n2\tnpm\thttps://www.npmjs.com/\n';
     if (args[0]?.includes('data-vyom-input="')) return 'missing';

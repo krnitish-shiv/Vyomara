@@ -13,5 +13,7 @@ coverage/
 *.sqlite-shm
 *.sqlite-wal
 eval-results.json
+eval-*-results.json
 release/
 
+.claude/worktrees/

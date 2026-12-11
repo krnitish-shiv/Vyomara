@@ -1,4 +1,4 @@
-import type { DiagnosticEvent } from './diagnostics/logger.ts';
+import type { DiagnosticEvent } from './core/contracts/diagnostics.ts';
 
 export interface ToolInvocationContext {
   readonly taskId: string;

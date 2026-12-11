@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { runAgent } from '../src/agent/agent.ts';
+import { runAgent } from '../src/agent/index.ts';
 import { summaryCut, transcriptForSummary } from '../src/agent/context.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
-import type { ModelProvider } from '../src/providers/provider.ts';
+import type { ModelProvider } from '../src/engines/llm/index.ts';
 import { Session } from '../src/session/session.ts';
 import type { SessionMessage } from '../src/session/session.ts';
 import { ToolExecutor } from '../src/tools/executor.ts';

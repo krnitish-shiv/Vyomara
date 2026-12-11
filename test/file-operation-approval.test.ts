@@ -6,11 +6,11 @@ import { join } from 'node:path';
 import { loadConfig } from '../src/config/config.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
 import type { DesktopFileOperationProposal } from '../src/desktop/contracts.ts';
-import { FileOperationApprovalManager } from '../src/desktop/file-operation-approval.ts';
+import { FileOperationApprovalManager } from '../src/empire/governance/safety/file-operation-approval.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
 import { ToolExecutionError, ToolExecutor } from '../src/tools/executor.ts';
 import { PolicyGateway } from '../src/tools/policy.ts';
-import { registerFilesystemTools } from '../src/tools/filesystem-tools.ts';
+import { registerFilesystemTools } from '../src/tools/filesystem/index.ts';
 
 async function fixture(t: TestContext, autoApproveRepeatedProposal = false) {
   const parent = await mkdtemp(join(tmpdir(), 'vyomara-review-'));

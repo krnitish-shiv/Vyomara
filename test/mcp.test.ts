@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import type { ActionProposal } from '../src/tools/action-tools.ts';
+import type { ActionProposal } from '../src/tools/actions/index.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';
-import { McpManager, readMcpConfig } from '../src/tools/mcp-client.ts';
-import { convertSchema, mcpToolId, registerMcpTools, toMcpArguments } from '../src/tools/mcp-tools.ts';
+import { McpManager, readMcpConfig } from '../src/connectors/mcp/client.ts';
+import { convertSchema, mcpToolId, registerMcpTools, toMcpArguments } from '../src/tools/mcp/index.ts';
 
 const server = fileURLToPath(new URL('../test-fixtures/fake-mcp-server.mjs', import.meta.url));
 const signal = new AbortController().signal;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { decodeXmlText, parseFeed } from '../src/shared/rss.ts';
+import { decodeXmlText, parseFeed } from '../src/core/text/rss.ts';
 
 const GOOGLE_NEWS = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Top stories</title>
 <item><title>India wins the series 3-1 - The Hindu</title><link>https://news.google.com/rss/articles/abc?oc=5</link>

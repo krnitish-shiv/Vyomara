@@ -1,0 +1,117 @@
+/* The Mini window. (split from ui/styles.css in order; keep @import order in index.css) */
+/* --- Mini controller (PiP) --- */
+body.pip-body { min-width: 0; width: 100vw; background: transparent !important; overflow: hidden; }
+body.pip-body #root { height: 100vh; }
+.pip {
+  -webkit-app-region: drag;
+  position: relative; box-sizing: border-box; height: 100vh;
+  display: grid; grid-template-columns: 92px minmax(0, 1fr) 30px; align-items: center; column-gap: 6px;
+  padding: 8px 8px 8px 4px; border-radius: 22px;
+  border: 1px solid rgba(118, 132, 255, .32);
+  background: linear-gradient(135deg, rgba(14, 18, 48, .78), rgba(8, 11, 28, .72));
+  color: #e9ecf6; font: 12px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  transition: border-color .25s ease, box-shadow .25s ease;
+}
+.pip button { -webkit-app-region: no-drag; cursor: pointer; font: inherit; }
+.pip-listening { border-color: rgba(39, 217, 255, .55); box-shadow: inset 0 0 22px rgba(39, 217, 255, .08); }
+.pip-busy { border-color: rgba(189, 156, 255, .5); }
+.pip-speaking { border-color: rgba(120, 140, 255, .7); box-shadow: inset 0 0 24px rgba(120, 140, 255, .14); }
+.pip-approval { border-color: rgba(237, 198, 154, .75); box-shadow: inset 0 0 24px rgba(237, 198, 154, .1); }
+
+/* The live orbiter from the main window, scaled down. */
+.pip-orb-slot { display: grid; place-items: center; width: 92px; height: 100%; }
+/* The mini orb moves only while it listens, records, or speaks. Over other
+   apps an always-moving orb costs GPU time the local model needs; while the
+   model works, the small dots show progress instead. */
+:is(.pip-idle, .pip-busy, .pip-approval) .pip-orb-slot *,
+:is(.pip-idle, .pip-busy, .pip-approval) .pip-orb-slot *::before,
+:is(.pip-idle, .pip-busy, .pip-approval) .pip-orb-slot *::after { animation-play-state: paused !important; }
+.voice-orbit-mini { min-height: 0; margin: 0; gap: 0; }
+.voice-orbit-mini .voice-waveform { display: none; }
+.voice-orbit-mini .voice-orb-button { width: 58px; height: 58px; -webkit-app-region: no-drag; box-shadow: 0 0 0 3px rgba(42, 91, 245, .16), 0 0 18px rgba(56, 83, 255, .45), inset 0 0 12px rgba(148, 127, 255, .62); }
+.voice-orbit-mini .voice-orb-button::before { inset: -7px; }
+.voice-orbit-mini .voice-orb-button::after { inset: 9px -12px; border-width: 1.2px; }
+.voice-orbit-mini .voice-orb-current { inset: 5px; }
+.voice-orbit-mini .voice-orb-meteor { inset: 11px -7px; }
+.voice-orbit-mini .voice-orb-meteor::before { width: 12px; height: 3px; }
+.voice-orbit-mini .voice-orb-meteor::after { left: calc(50% + 4px); width: 3px; height: 3px; }
+.voice-orbit-mini .voice-orb-mark { inset: 12px; }
+.voice-orbit-mini .voice-orb-button:hover:not(:disabled) { transform: scale(1.06); }
+.voice-orbit-mini .voice-orb-button:focus-visible { outline-offset: 5px; }
+
+.pip-text { min-width: 0; display: grid; gap: 4px; padding: 10px 0; }
+.pip-status { display: flex; align-items: center; gap: 7px; margin: 0; min-width: 0; color: #f6f4ff; font-size: 12.5px; font-weight: 650; letter-spacing: .01em; }
+.pip-status-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pip-plan { flex: 0 0 auto; padding: 0 6px; border: 1px solid rgba(169, 155, 255, .45); border-radius: 999px; color: #c9bfff; font-size: 10px; font-weight: 600; }
+.pip-detail { margin: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: #aeb7cc; font-size: 11.5px; line-height: 1.4; }
+.pip-approval .pip-detail { color: #f3dcc0; }
+.pip-actions { display: flex; gap: 6px; margin-top: 2px; }
+.pip-actions button { padding: 4px 12px; border-radius: 9px; font-size: 11.5px; font-weight: 600; transition: transform .12s ease, filter .12s ease; }
+.pip-actions button:hover { filter: brightness(1.15); }
+.pip-actions button:active { transform: scale(.96); }
+.pip-yes { border: 1px solid #6f78ff; background: linear-gradient(180deg, #4048d8, #2c31a8); color: #fff; }
+.pip-no { border: 1px solid rgba(240, 140, 160, .45); background: rgba(60, 22, 34, .7); color: #ffc2cc; }
+.pip-link { justify-self: start; padding: 0; border: 0; background: none; color: #8fb3ff; font-size: 11px; }
+
+.pip-wave { display: inline-flex; align-items: center; gap: 2px; height: 14px; }
+.pip-wave i { width: 2.5px; height: 100%; border-radius: 2px; background: linear-gradient(180deg, #39d8ff, #7b5cff); animation: voice-wave 650ms ease-in-out infinite alternate; }
+.pip-wave i:nth-child(2) { animation-delay: 120ms; }
+.pip-wave i:nth-child(3) { animation-delay: 240ms; }
+.pip-wave i:nth-child(4) { animation-delay: 360ms; }
+.pip-wave i:nth-child(5) { animation-delay: 480ms; }
+.pip-dots { display: inline-flex; gap: 3px; }
+.pip-dots i { width: 4px; height: 4px; border-radius: 50%; background: #bda4ff; animation: pulse .9s ease-in-out infinite alternate; }
+.pip-dots i:nth-child(2) { animation-delay: .2s; }
+.pip-dots i:nth-child(3) { animation-delay: .4s; }
+@media (prefers-reduced-motion: reduce) {
+  .pip-wave i, .pip-dots i { animation: none; }
+}
+
+/* Mini window: one middle area that is either status or a message box, and a vertical control rail. */
+.pip-recording { border-color: rgba(248, 112, 132, .6); box-shadow: inset 0 0 22px rgba(248, 112, 132, .08); }
+.pip-composing:not(.pip-recording) { border-color: rgba(140, 160, 255, .6); }
+
+.pip-text { align-self: stretch; align-content: center; }
+.pip-type-hint { -webkit-app-region: no-drag; justify-self: start; margin-top: 2px; padding: 0; border: 0; background: none; color: #7f8aa6; font-size: 11px; cursor: text; }
+.pip-type-hint:hover { color: #b9c3e0; }
+
+.pip-compose { -webkit-app-region: no-drag; align-self: stretch; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 2px 0; }
+.pip-recording-badge { display: flex; align-items: center; gap: 6px; margin: 0; color: #ffb3c0; font-size: 10.5px; font-weight: 600; }
+.pip-recording-badge span { width: 7px; height: 7px; border-radius: 50%; background: #ff5f7a; box-shadow: 0 0 8px rgba(255, 95, 122, .8); animation: pulse .8s ease-in-out infinite alternate; }
+.pip-textarea {
+  -webkit-app-region: no-drag; flex: 1; min-height: 0; width: 100%; resize: none;
+  padding: 8px 10px; border: 1px solid rgba(118, 132, 255, .3); border-radius: 12px; outline: 0;
+  background: rgba(5, 9, 24, .55); color: #eef0fa; font: 12.5px/1.45 -apple-system, BlinkMacSystemFont, sans-serif;
+}
+.pip-textarea:focus { border-color: rgba(140, 160, 255, .7); background: rgba(5, 9, 24, .75); }
+.pip-recording .pip-textarea { border-color: rgba(248, 112, 132, .55); }
+.pip-textarea::placeholder { color: #7f8aa6; }
+
+.pip-rail { -webkit-app-region: no-drag; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pip-rail-gap { flex: 1; }
+.pip-rail button { width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .05); color: #9aa6c4; }
+.pip-rail button:hover:not(:disabled) { background: rgba(255, 255, 255, .14); color: #fff; }
+.pip-rail button:disabled { opacity: .35; cursor: default; }
+.pip-rail svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.pip-rail .pip-rail-mic, .pip-rail .pip-rail-send { width: 27px; height: 27px; border-radius: 50%; }
+.pip-rail .pip-rail-mic { border: 1px solid rgba(118, 132, 255, .45); background: rgba(40, 46, 120, .55); color: #c9d2ff; }
+.pip-rail .pip-rail-send { border: 1px solid #6f78ff; background: linear-gradient(180deg, #4048d8, #2c31a8); color: #fff; }
+.pip-rail .pip-rail-mic svg, .pip-rail .pip-rail-send svg { width: 14px; height: 14px; stroke-width: 2.1; }
+.pip-rail .pip-mic-recording { border-color: rgba(248, 112, 132, .85); background: rgba(130, 28, 50, .8); color: #ffd0d8; animation: mic-recording-pulse 1.4s ease-in-out infinite; }
+.pip-rail .pip-mic-recording svg { fill: currentColor; stroke: none; }
+@media (prefers-reduced-motion: reduce) { .pip-rail .pip-mic-recording, .pip-recording-badge span { animation: none; } }
+
+/* Message box: a slim vertical rail of two quiet, equal buttons. */
+.composer { grid-template-columns: minmax(0, 1fr) 34px; column-gap: 12px; padding: 10px 10px 10px 14px; }
+.composer textarea { min-height: 74px; padding-top: 6px; }
+.composer-rail { gap: 6px; }
+.composer-rail .voice-input-button,
+.composer-rail .send-button { width: 34px; height: 34px; border-radius: 11px; }
+.composer-rail .voice-input-button { border: 1px solid rgba(120, 150, 230, .2); background: rgba(255, 255, 255, .035); color: #9fb0d8; }
+.composer-rail .voice-input-button:hover:not(:disabled) { border-color: rgba(126, 158, 238, .55); background: rgba(70, 100, 190, .22); color: #eef3ff; }
+.composer-rail .send-button { border: 1px solid transparent; box-shadow: 0 4px 14px rgba(60, 110, 255, .28); }
+.composer-rail .send-button:disabled { border-color: rgba(255, 255, 255, .06); background: rgba(255, 255, 255, .03); color: #4c5668; box-shadow: none; }
+.composer-rail .voice-input-button svg { width: 16px; height: 16px; stroke-width: 1.9; }
+.composer-rail .send-button svg { width: 16px; height: 16px; stroke-width: 2.3; }
+.composer-rail .voice-input-button.voice-input-dictating { border-color: rgba(248, 112, 132, .75); background: rgba(130, 32, 56, .45); color: #ffc2cc; box-shadow: 0 0 0 3px rgba(248, 112, 132, .12); }
+

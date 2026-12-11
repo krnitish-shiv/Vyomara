@@ -1,0 +1,5 @@
+# Vyomara talker (spec §9.1, ADR-0034): the small model for instant small
+# talk, context pinned to 4096 (engines/talker.ts TALKER_NUM_CTX).
+# To use it: VYOM_TALKER_MODEL=vyom-talker.
+FROM qwen3:4b-instruct-2507-q4_K_M
+PARAMETER num_ctx 4096

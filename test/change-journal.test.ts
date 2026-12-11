@@ -4,8 +4,8 @@ import { mkdtemp, mkdir, readFile, realpath, rm, stat, writeFile } from 'node:fs
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from '../src/config/config.ts';
-import { ChangeJournal, sha256 } from '../src/desktop/change-journal.ts';
-import { FileOperationApprovalManager } from '../src/desktop/file-operation-approval.ts';
+import { ChangeJournal, sha256 } from '../src/empire/governance/safety/change-journal.ts';
+import { FileOperationApprovalManager } from '../src/empire/governance/safety/file-operation-approval.ts';
 
 async function fixture(t: TestContext) {
   const parent = await mkdtemp(join(tmpdir(), 'vyomara-undo-'));
