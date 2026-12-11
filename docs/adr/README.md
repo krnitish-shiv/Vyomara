@@ -49,6 +49,7 @@ proposed decisions must not be presented as current implementation choices.
 | [0037](./0037-safety-wellbeing-proactivity.md) | Safety path (helplines), wellbeing hints, the proactive gate, mood without pressure | Accepted |
 | [0038](./0038-knowledge-index-and-exclusive-engines.md) | Knowledge index and exclusive heavy engines (embedder, images, text-only Deep work), off by default | Accepted |
 | [0039](./0039-chat-drafts-maps-and-shortcuts.md) | WhatsApp/Slack drafts (never sent), Apple Maps, and Shortcuts runs that always ask (even in full control) | Accepted |
+| [0041](./0041-file-knowledge-index.md) | File knowledge index: the owner's chosen folders, bounded idle job, `search_my_files`, off by default | Accepted |
 
 ## Open decisions
 

@@ -1,6 +1,9 @@
 /**
  * The background jobs the scheduler runs (spec §4.5, §12, §14 phase 2):
  * - `knowledge-index` (every 15 min, idle): embeds new memory items when `VYOM_EMBEDDINGS=on`.
+ * - `file-index` (every 20 min, idle): reads new or changed files from the
+ *   folders in `VYOM_KNOWLEDGE_FOLDERS` (bounded per run), embeds some chunks
+ *   when embeddings are on too.
  * - `nightly-life` (03:30, idle, on power): per twin, reflection, the diary
  *   entry and today's invented events (fiction, capped at 2);
  * - `reflection-threshold` (every 30 min, idle): reflect early when a twin has
@@ -26,7 +29,7 @@ import { dailyFiction, runDriftProbes, writeDriftReport } from '../empire/twins/
 import type { ModelProvider } from '../engines/llm/index.ts';
 import { createProvider } from './providers.ts';
 import { addMoodEvent } from './twin-state.ts';
-import { indexMemories } from './knowledge.ts';
+import { indexFiles, indexMemories } from './knowledge.ts';
 
 const TWINS: readonly TwinId[] = ['vyom', 'vyomara'];
 /** Ten quiet minutes before a nightly job may start. */
@@ -164,6 +167,18 @@ export function backgroundJobs(options: BackgroundJobOptions): readonly Schedule
         const config = configured();
         if (!config.embeddings) return 'skipped';
         return (await indexMemories(config, signal)) > 0 ? 'done' : 'skipped';
+      },
+    },
+    {
+      // File knowledge index (spec §4.3): the owner's chosen folders, a bounded slice per run, only when idle.
+      id: 'file-index',
+      schedule: { kind: 'every', minutes: 20 },
+      idleSeconds: 120,
+      timeoutMs: 8 * 60_000,
+      run: async (signal): Promise<JobResult> => {
+        const run = await indexFiles(configured(), signal);
+        if (!run) return 'skipped';
+        return run.indexed + run.skipped + run.removed + run.embedded > 0 ? 'done' : 'skipped';
       },
     },
   ];

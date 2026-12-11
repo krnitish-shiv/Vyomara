@@ -10,6 +10,7 @@ import { PolicyGateway } from '../tools/policy.ts';
 import type { Logger } from '../types.ts';
 import type { RequestOptions } from './request.ts';
 import type { TwinAskPort } from '../tools/agent/twin-ask.ts';
+import { fileKnowledgePort } from './knowledge.ts';
 
 export function createTools(config: AppConfig, logger: Logger, memory: MemoryPort, options: RequestOptions, explore: ExplorePort = {}, delegate: DelegatePort = {}, twinAsk: TwinAskPort = {}): ToolExecutor {
   // The roster follows `config.cloudHelper`: fixed per process in the CLI (environment), and
@@ -22,6 +23,8 @@ export function createTools(config: AppConfig, logger: Logger, memory: MemoryPor
       // Always registered (an empty port when priming) so the tool list, and Ollama's cached prefix, never change.
       delegate,
       twinAsk,
+      // The file knowledge index: on only when the owner chose folders, fixed for the process (cached prefix).
+      ...(config.knowledgeFolders && config.knowledgeFolders.length > 0 ? { fileKnowledge: fileKnowledgePort(config) } : {}),
       ...(options.includeFilesystemTools === undefined ? {} : { includeFilesystemTools: options.includeFilesystemTools }),
       ...(options.fileOperationApproval ? { fileOperationApproval: options.fileOperationApproval } : {}),
       ...(options.actions ? { actions: options.actions } : {}),

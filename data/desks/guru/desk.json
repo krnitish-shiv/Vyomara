@@ -16,6 +16,7 @@
     "fetch_url",
     "news_headlines",
     "read_file",
+    "search_my_files",
     "planner"
   ],
   "skills": [
