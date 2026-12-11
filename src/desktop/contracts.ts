@@ -5,12 +5,12 @@
  */
 import type { PersonaId } from '../core/persona.ts';
 import type { DiagnosticEvent } from '../core/contracts/diagnostics.ts';
-import type { DesktopAudioPlayEvent, DesktopChatRequest, DesktopChatResponse, DesktopChatTextChunk, DesktopLiveSpeechEvent, DesktopPlan, DesktopToolActivity } from './contracts/chat.ts';
+import type { DesktopAudioPlayEvent, DesktopChatRequest, DesktopChatResponse, DesktopChatTextChunk, DesktopLiveSpeechEvent, DesktopPlan, DesktopQueuedFarmaan, DesktopQueueRequest, DesktopToolActivity } from './contracts/chat.ts';
 import type { DesktopActionProposal, DesktopFileOperationProposal, DesktopPermissions, DesktopUndoResult, DesktopUndoStatus } from './contracts/approvals.ts';
 import type { DesktopCloudHelper, DesktopEngineStatus, DesktopModelList, DesktopModelPullProgress, DesktopModelSettings, DesktopProviderStatus, DesktopWorkMode } from './contracts/models.ts';
 import type { DesktopSessionExportResult, DesktopSessionHistory, DesktopSessionSummary, DesktopTrace, DesktopTraceSummary, DesktopUnfinishedTask } from './contracts/sessions.ts';
 import type { DesktopPipCommand, DesktopPipState, DesktopSpeechRecognitionEvent, DesktopSpeechResult, DesktopSpeechSetupStatus } from './contracts/voice.ts';
-import type { DesktopFeedback, DesktopIdentityCard, DesktopIdentityPreview, DesktopIdentityView, DesktopMemory, DesktopMoodView, DesktopProactive, DesktopProactiveMessage, DesktopSelfView } from './contracts/twins.ts';
+import type { DesktopFeedback, DesktopIdentityCard, DesktopIdentityPreview, DesktopIdentityView, DesktopMemory, DesktopMoodView, DesktopProactive, DesktopProactiveMessage, DesktopSelfView, DesktopTaughtSkill } from './contracts/twins.ts';
 
 export type * from './contracts/chat.ts';
 export type * from './contracts/approvals.ts';
@@ -110,6 +110,16 @@ export interface VyomaraDesktopApi {
   setPipEnabled(enabled: boolean): Promise<boolean>;
   /** Open a link from a reply in the user's default browser. */
   openLink(url: string): Promise<void>;
+  /** Farmaans waiting in line behind the running one (ADR-0040), next first. */
+  listFarmaanLine(): Promise<readonly DesktopQueuedFarmaan[]>;
+  /** Puts a farmaan in line while one runs; fails when the line is full. */
+  queueFarmaan(request: DesktopQueueRequest): Promise<readonly DesktopQueuedFarmaan[]>;
+  /** Takes a waiting farmaan out of line; the running one is never touched. */
+  cancelQueuedFarmaan(id: string): Promise<readonly DesktopQueuedFarmaan[]>;
+  onFarmaanLine(listener: (line: readonly DesktopQueuedFarmaan[]) => void): () => void;
+  /** Skills the owner taught the twins and desks (ADR-0040). */
+  listTaughtSkills(): Promise<readonly DesktopTaughtSkill[]>;
+  deleteTaughtSkill(owner: string, name: string): Promise<readonly DesktopTaughtSkill[]>;
   /** What the assistant remembers across conversations. */
   listMemories(): Promise<readonly DesktopMemory[]>;
   forgetMemory(id: string): Promise<readonly DesktopMemory[]>;

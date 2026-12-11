@@ -110,6 +110,8 @@ export interface AgentOptions {
   readonly plan?: string;
   /** A wellbeing hint for this turn (spec §11: long screen time, late night), from empire/governance; per-turn context only. */
   readonly wellbeing?: string;
+  /** The owner-taught skills this turn may use (ADR-0040), name and when-to-use only; per-turn context only. */
+  readonly skills?: string;
   /** User-written character for that assistant, woven into the system prompt. */
   readonly character?: string;
   /** The spoken reply is read by a voice that handles Devanagari (the natural voice). */

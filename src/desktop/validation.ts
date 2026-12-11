@@ -1,4 +1,4 @@
-import type { DesktopChatRequest } from './contracts.ts';
+import type { DesktopChatRequest, DesktopQueueRequest } from './contracts.ts';
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -81,7 +81,8 @@ export function parseDesktopChatRequest(
   const record = value as Record<string, unknown>;
   const keys = Object.keys(record);
   if (
-    keys.some(key => !['prompt', 'sessionId', 'requestId', 'voice', 'planOnly', 'images', 'incognito'].includes(key)) ||
+    keys.some(key => !['prompt', 'sessionId', 'requestId', 'voice', 'planOnly', 'images', 'incognito', 'queuedTaskId'].includes(key)) ||
+    (record.queuedTaskId !== undefined && (typeof record.queuedTaskId !== 'string' || !uuidPattern.test(record.queuedTaskId))) ||
     (record.voice !== undefined && typeof record.voice !== 'boolean') ||
     (record.incognito !== undefined && typeof record.incognito !== 'boolean') ||
     (record.planOnly !== undefined && typeof record.planOnly !== 'boolean') ||
@@ -105,6 +106,7 @@ export function parseDesktopChatRequest(
     ...(record.planOnly === true ? { planOnly: true } : {}),
     ...(record.incognito === true ? { incognito: true } : {}),
     ...(Array.isArray(record.images) && record.images.length > 0 ? { images: record.images as string[] } : {}),
+    ...(typeof record.queuedTaskId === 'string' ? { queuedTaskId: record.queuedTaskId } : {}),
   };
 }
 
@@ -136,4 +138,25 @@ export function isTrustedPageRequest(requestingUrl: string, pageUrl: string, dev
     }
   }
   return requestingUrl.split('#')[0] === pageUrl;
+}
+
+/** A farmaan joining the line (ADR-0040): text only (pictures wait for the composer), same input limit. */
+export function parseDesktopQueueRequest(value: unknown, maxInputChars: number): DesktopQueueRequest {
+  if (typeof value !== 'object' || value === null || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype) {
+    throw new Error('Queue request is invalid.');
+  }
+  const record = value as Record<string, unknown>;
+  if (
+    Object.keys(record).some(key => !['prompt', 'voice', 'planOnly', 'incognito'].includes(key)) ||
+    typeof record.prompt !== 'string' || record.prompt.trim() === '' || record.prompt.length > maxInputChars ||
+    ['voice', 'planOnly', 'incognito'].some(key => record[key] !== undefined && typeof record[key] !== 'boolean')
+  ) {
+    throw new Error('Queue request is invalid or exceeds the configured input limit.');
+  }
+  return {
+    prompt: record.prompt,
+    ...(record.voice === true ? { voice: true } : {}),
+    ...(record.planOnly === true ? { planOnly: true } : {}),
+    ...(record.incognito === true ? { incognito: true } : {}),
+  };
 }

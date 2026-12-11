@@ -16,7 +16,6 @@ const ALLOW_BARGE_IN = false;
 
 export function useAppRefs() {
   const imageInput = useRef<HTMLInputElement>(null);
-  const queuedVoiceCommands = useRef<string[]>([]);
   /** Wake phrase, follow-up window, and spoken approvals. */
   const voiceSession = useRef(new VoiceSession());
   const lastVoiceQuestion = useRef('');
@@ -83,7 +82,7 @@ export function useAppRefs() {
   const identityHeading = useRef<HTMLHeadingElement>(null);
   const permissionsHeading = useRef<HTMLHeadingElement>(null);
   return {
-    imageInput, queuedVoiceCommands, voiceSession, lastVoiceQuestion, voiceListeningRef,
+    imageInput, voiceSession, lastVoiceQuestion, voiceListeningRef,
     pendingFileProposals, pendingActionProposals, handleVoiceCommand, askByVoice, handlePipCommand,
     voiceCapture, handleHeard, startCapture, releaseCapture, personaRef, personaPicker, personaTrigger,
     greeted, greetingRun, greetOnLaunch, speakingRef, speechPlayer, interruptSpeakingRef, speechDone,

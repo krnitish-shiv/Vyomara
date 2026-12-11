@@ -66,6 +66,10 @@ export function describeToolCall(toolId: string, args: Readonly<Record<string, u
       return `Searching the web for “${clip(String(args.query ?? ''), 50)}”`;
     case 'git_info':
       return `Git ${String(args.action ?? 'status')}${args.target ? ` ${clip(String(args.target), 40)}` : ''} in ${shortPath(args.path)}`;
+    case 'learn_skill':
+      return `Learning the skill “${clip(String(args.name ?? ''), 40)}”`;
+    case 'open_skill':
+      return `Opening the skill “${clip(String(args.name ?? ''), 40)}”`;
     case 'explore':
       return `Asking a helper: ${clip(String(args.task ?? ''), 60)}`;
     case 'delegate': {

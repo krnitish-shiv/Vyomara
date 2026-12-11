@@ -94,6 +94,11 @@ export const terminalActionApproval: ActionApprovalPort = {
       process.stderr.write(`\n${bold(`▶ ${action.action} ${action.application}`)}\n`);
       return askYesNo('Allow?');
     }
+    if (action.kind === 'skill') {
+      // ADR-0040: the whole skill, so the owner reads every word before it is kept.
+      process.stderr.write(`\n${bold(`▶ ${action.replaces ? 'Replace' : 'Learn'} skill “${action.name}”`)} ${dim(`for ${action.ownerLabel}`)}\n  ${dim('When:')} ${action.when}\n${action.steps.map((step, index) => `  ${index + 1}. ${step}`).join('\n')}\n`);
+      return askYesNo('Save it?');
+    }
     if (action.kind === 'system') {
       process.stderr.write(`\n${bold('▶ Mac')} ${action.detail}\n`);
       return askYesNo('Allow?');

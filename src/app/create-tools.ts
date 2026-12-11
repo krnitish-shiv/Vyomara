@@ -10,6 +10,8 @@ import { PolicyGateway } from '../tools/policy.ts';
 import type { Logger } from '../types.ts';
 import type { RequestOptions } from './request.ts';
 import type { TwinAskPort } from '../tools/agent/twin-ask.ts';
+import { DEFAULT_PERSONA } from '../core/persona.ts';
+import { createSkillsPort } from './skills.ts';
 import { fileKnowledgePort } from './knowledge.ts';
 
 export function createTools(config: AppConfig, logger: Logger, memory: MemoryPort, options: RequestOptions, explore: ExplorePort = {}, delegate: DelegatePort = {}, twinAsk: TwinAskPort = {}): ToolExecutor {
@@ -23,6 +25,8 @@ export function createTools(config: AppConfig, logger: Logger, memory: MemoryPor
       // Always registered (an empty port when priming) so the tool list, and Ollama's cached prefix, never change.
       delegate,
       twinAsk,
+      // Always registered (priming too): open_skill, and learn_skill where the owner can approve.
+      skills: createSkillsPort(config.dataDirectory, options.persona ?? DEFAULT_PERSONA),
       // The file knowledge index: on only when the owner chose folders, fixed for the process (cached prefix).
       ...(config.knowledgeFolders && config.knowledgeFolders.length > 0 ? { fileKnowledge: fileKnowledgePort(config) } : {}),
       ...(options.includeFilesystemTools === undefined ? {} : { includeFilesystemTools: options.includeFilesystemTools }),

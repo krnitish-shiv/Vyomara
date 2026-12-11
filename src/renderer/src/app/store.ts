@@ -9,6 +9,7 @@ import type {
   DesktopFileOperationProposal,
   DesktopPlan,
   DesktopProviderStatus,
+  DesktopQueuedFarmaan,
   DesktopSessionSummary,
   DesktopSpeechSetupStatus,
   DesktopToolActivity,
@@ -60,6 +61,8 @@ export interface AppState {
   readonly sentPrompt: string | undefined;
   /** The request in flight or the last one, for the Bahi-khata's farmaan card. */
   readonly farmaan: { readonly text: string; readonly startedAt: number; readonly endedAt?: number } | undefined;
+  /** Farmaans waiting behind the running one (ADR-0040), next first; mirrored from main. */
+  readonly farmaanLine: readonly DesktopQueuedFarmaan[];
   readonly requestError: string | undefined;
   readonly speechSetup: DesktopSpeechSetupStatus | undefined;
   readonly voiceListening: boolean;
@@ -124,6 +127,7 @@ export const initialAppState: AppState = {
   requestPending: false,
   sentPrompt: undefined,
   farmaan: undefined,
+  farmaanLine: [],
   requestError: undefined,
   speechSetup: undefined,
   voiceListening: false,
@@ -192,6 +196,7 @@ export interface AppSetters {
   readonly setRequestPending: Dispatch<SetStateAction<AppState['requestPending']>>;
   readonly setSentPrompt: Dispatch<SetStateAction<AppState['sentPrompt']>>;
   readonly setFarmaan: Dispatch<SetStateAction<AppState['farmaan']>>;
+  readonly setFarmaanLine: Dispatch<SetStateAction<AppState['farmaanLine']>>;
   readonly setRequestError: Dispatch<SetStateAction<AppState['requestError']>>;
   readonly setSpeechSetup: Dispatch<SetStateAction<AppState['speechSetup']>>;
   readonly setVoiceListening: Dispatch<SetStateAction<AppState['voiceListening']>>;
@@ -257,6 +262,7 @@ export function useAppStore(): readonly [AppState, AppSetters] {
     setRequestPending: setter(dispatch, 'requestPending'),
     setSentPrompt: setter(dispatch, 'sentPrompt'),
     setFarmaan: setter(dispatch, 'farmaan'),
+    setFarmaanLine: setter(dispatch, 'farmaanLine'),
     setRequestError: setter(dispatch, 'requestError'),
     setSpeechSetup: setter(dispatch, 'speechSetup'),
     setVoiceListening: setter(dispatch, 'voiceListening'),

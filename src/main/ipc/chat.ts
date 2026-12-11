@@ -1,7 +1,8 @@
 /**
  * IPC for the chat request (`vyomara:chat-send`, `vyomara:chat-cancel`): one
  * request at a time, its file and action approvals, live speech for voice
- * requests, and the twin who answered becoming the active twin.
+ * requests, and the twin who answered becoming the active twin. A farmaan
+ * that waited in line (ADR-0040) starts only from the head, with its stored words.
  */
 import { ipcMain, shell } from 'electron';
 import { runRequest } from '../../app/application.ts';
@@ -10,7 +11,8 @@ import { isSmallTalk } from '../../agent/index.ts';
 import type { AppConfig } from '../../config/config.ts';
 import { canShowDiff, type VSCodeDiffPreview } from '../../connectors/vscode/diff.ts';
 import { personaFor } from '../../core/persona.ts';
-import type { DesktopFileOperationProposal } from '../../desktop/contracts.ts';
+import type { DesktopChatRequest, DesktopFileOperationProposal } from '../../desktop/contracts.ts';
+import type { DesktopFarmaanLine } from './farmaan-line.ts';
 import { parseDesktopChatRequest } from '../../desktop/validation.ts';
 import { deskHelper } from '../../empire/desks/index.ts';
 import { ActionApprovalError, ActionApprovalManager } from '../../empire/governance/safety/action-approval.ts';
@@ -47,6 +49,8 @@ export interface ChatDeps {
   readonly assistant: AssistantState;
   readonly pip: PipWindow;
   readonly twinDataFolder: string;
+  /** Farmaans waiting behind the running one (ADR-0040); only the head may start. */
+  readonly farmaanLine: DesktopFarmaanLine;
 }
 
 /** The running chat request and its approvals, read by the approval IPC and the busy checks. */
@@ -64,8 +68,18 @@ export function registerChatIpc(context: MainContext, chat: ChatRequests, deps: 
   ipcMain.handle('vyomara:chat-send', async (_event, input: unknown) => {
     const config = context.config();
     if (!config) throw new Error('Application configuration is unavailable.');
-    const request = parseDesktopChatRequest(input, config.maxInputChars);
+    const parsed = parseDesktopChatRequest(input, config.maxInputChars);
+    // One request at a time (one GPU). The renderer puts a farmaan sent meanwhile in the line instead.
     if (chat.activeRequest) throw new Error('A request is already in progress.');
+    // ADR-0040: the line runs first in, first out; a queued farmaan runs the words it was queued with.
+    const line = deps.farmaanLine;
+    if (parsed.queuedTaskId === undefined && line.size > 0) throw new Error('Farmaans are waiting in line; this one joins the line too.');
+    const queued = parsed.queuedTaskId === undefined ? undefined : line.takeHead(parsed.queuedTaskId);
+    if (parsed.queuedTaskId !== undefined && !queued) throw new Error('That farmaan is no longer next in line.');
+    // Only the conversation and request id come from the renderer; words and switches are the ones queued.
+    const request: DesktopChatRequest = queued
+      ? { requestId: parsed.requestId, ...(parsed.sessionId ? { sessionId: parsed.sessionId } : {}), prompt: queued.prompt, ...queued.options }
+      : parsed;
 
     const controller = new AbortController();
     chat.activeRequest = controller;
@@ -135,6 +149,7 @@ export function registerChatIpc(context: MainContext, chat: ChatRequests, deps: 
           ...(request.planOnly ? { planOnly: true } : {}),
           ...(request.incognito ? { incognito: true } : {}),
           ...(request.images ? { images: request.images } : {}),
+          ...(queued ? { taskId: queued.id } : {}),
           persona: assistant.persona,
           ...(assistant.character === undefined ? {} : { character: assistant.character }),
           characters: { ...assistant.characters },

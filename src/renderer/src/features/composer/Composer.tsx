@@ -2,6 +2,9 @@
 import type { Dispatch, FormEvent, RefObject, SetStateAction } from 'react';
 import { MAX_ATTACHMENTS, type Attachment } from './attachments.ts';
 
+/** The farmaan line's cap (main's MAX_WAITING, ADR-0040); main refuses a sixth anyway. */
+const MAX_WAITING_FARMAANS = 5;
+
 export function Composer(props: {
   /** A visual mood class for the box (e.g. while a reply is being written). */
   readonly mood: string | undefined;
@@ -15,6 +18,11 @@ export function Composer(props: {
   readonly setPrompt: (value: string) => void;
   readonly placeholder: string;
   readonly requestPending: boolean;
+  /**
+   * Farmaans waiting in line (ADR-0040). While a request runs the box stays
+   * open: what is sent then joins the line (at most five wait).
+   */
+  readonly waiting?: number;
   readonly isDictating: () => boolean;
   readonly onStopDictation: () => void;
   readonly dictation: 'main' | 'pip' | undefined;
@@ -33,6 +41,9 @@ export function Composer(props: {
   readonly setIncognito: Dispatch<SetStateAction<boolean>>;
 }) {
   const { prompt, requestPending, dictation, attachments, planMode, incognito } = props;
+  const waiting = props.waiting ?? 0;
+  /** Text can still be sent while a request runs: it joins the line. Full line: wait. */
+  const lineFull = requestPending && waiting >= MAX_WAITING_FARMAANS;
   return (
       <form
         className={`composer${props.mood ? ` composer-${props.mood}` : ''}${props.hearing ? ' composer-hearing' : ''}`}
@@ -53,10 +64,10 @@ export function Composer(props: {
           onChange={event => {
             props.setPrompt(event.target.value);
           }}
-          placeholder={props.placeholder}
+          placeholder={lineFull ? 'Line bhari hai, ek kaam khatam hone dijiye…' : props.placeholder}
           rows={1}
           maxLength={32000}
-          disabled={requestPending}
+          disabled={lineFull}
           onPaste={event => {
             const files = [...event.clipboardData.files].filter(file => file.type.startsWith('image/'));
             if (files.length === 0) return;
@@ -102,8 +113,8 @@ export function Composer(props: {
             <button
               className="send-button"
               type="submit"
-              disabled={requestPending || (!prompt.trim() && attachments.length === 0)}
-              aria-label="Send message"
+              disabled={lineFull || (!prompt.trim() && attachments.length === 0) || (requestPending && attachments.length > 0)}
+              aria-label={requestPending ? 'Add to the line' : 'Send message'}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 19V5m-7 7 7-7 7 7" />
@@ -165,6 +176,9 @@ export function Composer(props: {
             </ul>
           )}
         </div>
+        {waiting > 0 && (
+          <p className="composer-voice-status composer-line-note" role="status">{waiting} farmaan line mein · Bahi-khata mein dekhiye ya hataiye</p>
+        )}
         {incognito && (
           <p className="composer-voice-status composer-incognito-note" role="status">Incognito: this conversation writes no memory.</p>
         )}

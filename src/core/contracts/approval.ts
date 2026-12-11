@@ -31,6 +31,22 @@ export type ActionProposal =
     readonly kind: 'system';
     readonly action: string;
     readonly detail: string;
+  }
+  | {
+    /**
+     * Save a skill the owner taught (ADR-0040), shown in full. Never
+     * remembered and never approved by full control: it is text that later
+     * returns to the model, so the owner reads every word once.
+     */
+    readonly kind: 'skill';
+    /** Desk id or twin id, and how people say it ("Kavach desk", "Vyomara"). */
+    readonly owner: string;
+    readonly ownerLabel: string;
+    readonly name: string;
+    readonly when: string;
+    readonly steps: readonly string[];
+    /** A taught skill with this name already exists and is replaced. */
+    readonly replaces: boolean;
   };
 
 /**

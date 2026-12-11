@@ -5,11 +5,12 @@ import { readImage, MAX_ATTACHMENTS, type Attachment } from '../composer/attachm
 import { isUndoRequest, speechText } from '../../../../voice/shared/wake.ts';
 import { PERSONAS } from '../../../../core/persona.ts';
 import type { AppActions, AppCore } from '../../app/types.ts';
+import type { DesktopQueuedFarmaan } from '../../../../desktop/contracts.ts';
 
 export function useChat(app: AppCore) {
   const {
     messages, attachments, planMode, incognito, undoing, sessionId, prompt, composerFocusRequest,
-    requestPending, persona,
+    requestPending, persona, farmaanLine,
   } = app.state;
   const {
     setMessages, setAttachments, setPlanMode, setIncognito, setUndoStatus, setUndoing,
@@ -85,15 +86,37 @@ export function useChat(app: AppCore) {
     }
   }
 
-  async function submitPrompt(value: string, speakResponse = false, options: { readonly planOnly?: boolean; readonly images?: readonly Attachment[]; readonly sessionId?: string } = {}): Promise<void> {
+  async function submitPrompt(value: string, speakResponse = false, options: { readonly planOnly?: boolean; readonly images?: readonly Attachment[]; readonly sessionId?: string; readonly queued?: DesktopQueuedFarmaan } = {}): Promise<void> {
     const sentImages = options.images ?? [];
     const trimmed = value.trim() || (sentImages.length > 0 ? 'Look at the attached picture.' : '');
-    if (!trimmed || requestPending) return;
+    if (!trimmed) return;
+    // ADR-0040: while a farmaan runs (or others wait), a new one joins the line instead of being dropped.
+    if (!options.queued && (requestPending || farmaanLine.length > 0)) {
+      if (sentImages.length > 0 || isUndoRequest(trimmed)) {
+        setRequestError('Pehle chal raha kaam khatam hone dijiye; tasveer aur undo line mein nahi lagte.');
+        return;
+      }
+      const error = await app.actions.queueFarmaan({
+        prompt: trimmed,
+        ...(speakResponse ? { voice: true } : {}),
+        ...(options.planOnly ? { planOnly: true } : {}),
+        ...(incognito ? { incognito: true } : {}),
+      });
+      if (error) setRequestError(error);
+      else {
+        setPrompt('');
+        setRequestError(undefined);
+      }
+      return;
+    }
     const planOnly = options.planOnly === true;
     const targetSession = options.sessionId ?? sessionId;
-    setPrompt('');
-    setAttachments([]);
-    if (planOnly) setPlanMode(false);
+    // A farmaan from the line starts on its own: the owner's draft in the box stays.
+    if (!options.queued) {
+      setPrompt('');
+      setAttachments([]);
+      if (planOnly) setPlanMode(false);
+    }
     setRequestError(undefined);
     // Sending a message returns to the latest reply.
     followLatest.current = true;
@@ -128,6 +151,7 @@ export function useChat(app: AppCore) {
         ...(planOnly ? { planOnly: true } : {}),
         ...(incognito ? { incognito: true } : {}),
         ...(sentImages.length > 0 ? { images: sentImages.map(image => image.base64) } : {}),
+        ...(options.queued ? { queuedTaskId: options.queued.id } : {}),
       });
       setSessionId(result.sessionId);
       // "Vyomara, …": the twin called by name answered; show them, quietly (main already made them active).

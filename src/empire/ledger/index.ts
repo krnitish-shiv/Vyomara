@@ -83,6 +83,27 @@ export class TaskLedger {
     }
   }
 
+  /**
+   * Starts a task that waited in line (ADR-0040): its `submitted` row becomes
+   * `working`. Falls back to a new row when it is gone or no longer waiting,
+   * so the request is still recorded. Takes ownership of `store`.
+   */
+  static claim(
+    store: LedgerStore,
+    taskId: string,
+    request: { twin: string; text: string; sessionId?: string },
+    now: () => Date = () => new Date(),
+  ): TaskLedger | undefined {
+    try {
+      if (store.claim(taskId, { twin: request.twin, ...(request.sessionId ? { sessionId: request.sessionId } : {}) })) {
+        return new TaskLedger(store, taskId, now);
+      }
+    } catch {
+      // Fall through: a fresh row is better than no record.
+    }
+    return TaskLedger.start(store, request, now);
+  }
+
   /** Records a tool step. Each tool call counts once, when it starts running. */
   tool(activity: LedgerToolActivity): void {
     if (activity.status === 'running') this.#toolCalls += 1;

@@ -22,7 +22,7 @@ export function useVoice(app: AppCore) {
     setVoiceError, setSpeechError, setVoiceHearing, setVyomSpeaking, setLiveTurn,
   } = app.set;
   const {
-    queuedVoiceCommands, voiceSession, lastVoiceQuestion, voiceListeningRef, pendingFileProposals,
+    voiceSession, lastVoiceQuestion, voiceListeningRef, pendingFileProposals,
     pendingActionProposals, handleVoiceCommand, askByVoice, voiceCapture, handleHeard, startCapture,
     releaseCapture, greetingRun, speakingRef, speechPlayer, interruptSpeakingRef, speechDone, handleTurn,
     turn, dictationRef, pendingTranscriptions, currentVoiceRequest, currentRequestPending, promptInput,
@@ -87,16 +87,6 @@ export function useVoice(app: AppCore) {
     }, 120_000);
     return () => clearTimeout(timer);
   }, [voiceListening, voiceHearing, vyomSpeaking, requestPending, voiceTranscript]);
-
-  useEffect(() => {
-    if (
-      requestPending ||
-      queuedVoiceCommands.current.length === 0
-    ) return;
-    const transcript = queuedVoiceCommands.current.shift();
-    if (!transcript) return;
-    void submitPrompt(transcript, true);
-  }, [requestPending]);
 
   // Keep refs in sync for listeners registered once at mount.
   voiceListeningRef.current = voiceListening;
@@ -299,7 +289,8 @@ export function useVoice(app: AppCore) {
         break;
       case 'queue':
         cue('sent');
-        queuedVoiceCommands.current.push(decision.text);
+        // ADR-0040: a spoken farmaan while one runs joins the same line as typed ones.
+        void app.actions.queueFarmaan({ prompt: decision.text, voice: true }).then(error => { if (error) setVoiceError(error); });
         break;
       case 'end':
         void speak('Theek hai. Jab zarurat ho, orb dabaiye.').then(() => {

@@ -322,7 +322,8 @@ export function approvalQuestion(proposal:
   | { readonly kind: 'web'; readonly operation: string; readonly host: string }
   | { readonly kind: 'app-control'; readonly action: string; readonly application: string }
   | { readonly kind: 'mcp'; readonly server: string; readonly tool: string }
-  | { readonly kind: 'system'; readonly action: string; readonly detail: string },
+  | { readonly kind: 'system'; readonly action: string; readonly detail: string }
+  | { readonly kind: 'skill'; readonly name: string },
 ): string {
   const name = (path: string): string => path.split('/').filter(Boolean).at(-1) ?? path;
   switch (proposal.kind) {
@@ -346,6 +347,8 @@ export function approvalQuestion(proposal:
       return `${proposal.server} ka ${proposal.tool} tool chalaun?`;
     case 'system':
       return `Mac par ye karun: ${proposal.detail}?`;
+    case 'skill':
+      return `${proposal.name} wala hunar yaad rakh lun? Steps screen par dekh lijiye.`;
     default:
       return `${proposal.application} ko ${proposal.action} karun?`;
   }

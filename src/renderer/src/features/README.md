@@ -4,7 +4,7 @@ One folder per screen feature (docs/code-organisation.md §3.3, §5.3). Each hol
 
 - `topbar/`: `Topbar.tsx`, the top bar (brand, orbital rails, compact orb, engine status).
 - `welcome/`: `WelcomeCard.tsx`, the card before the first message.
-- `ledger/`: `UnfinishedTasks.tsx`, the "continue unfinished work" banner (padaav 0); `FarmaanCard.tsx` + `bahi-khata.ts`, the top of the Bahi-khata drawer: the current farmaan, budget used (tool calls and minutes against the task budget), desks at work, help requests between desks, verifier and cloud checks.
+- `ledger/`: `UnfinishedTasks.tsx`, the "continue unfinished work" banner (padaav 0); `FarmaanCard.tsx` + `bahi-khata.ts`, the top of the Bahi-khata drawer: the current farmaan, budget used (tool calls and minutes against the task budget), desks at work, help requests between desks, verifier and cloud checks. `FarmaanLineCard.tsx` ("Line mein": waiting farmaans with place and cancel) and `useFarmaanLine.ts` (mirrors main's line, queues while busy, starts the head when idle), ADR-0040.
 - `history/`: `HistoryPanel.tsx` (saved conversations: groups, search, two-click delete) and `sessions.ts` (pure helpers).
 - `activity/`: `ActivityPanel.tsx`, the Bahi-khata drawer (was Tasks & Activity): the farmaan card, plan, tool steps, current task with Stop, traces, voice status.
 - `trace/`: `TraceViewer.tsx` + `trace.css`, the trace viewer inside the activity drawer (spec §13): recent requests and the chosen one's span tree with timings; `trace-view.ts` holds the pure helpers.
@@ -20,7 +20,7 @@ One folder per screen feature (docs/code-organisation.md §3.3, §5.3). Each hol
 - `palette/`: `CommandPalette.tsx` (⌘K: twins, actions, panels, conversations, memories) and `palette.ts` (pure ranking).
 - `identity/`: `IdentityPanel.tsx` + CSS, the Pehchaan-patra editor (twin switch, card fields, Save, Reset to default, preview of the rendered card); `SelfSection.tsx`, the evolving self below it (note, Save, changelog with Revert).
 - `mood/`: `MoodLine.tsx` + CSS, the mood line (words · cause) under the twin picker.
-- `memory/`: `YaadKhanaPanel.tsx` + `memory.css`, Yaad-khana: one tab per twin (what that twin can read, by the SQL access rule), groups Niji / About the twin / About you / About the other twin / the world / projects, a provenance line per item (heard by, when, how, kept from), Pin, Edit, Forget, Export all, two-click Forget today. A Yaadein | Diary switch shows the twin's nightly diary (`DiaryView.tsx`: read, Hide/Show, Forget). `yaad-khana.ts` holds the pure grouping, diary and provenance helpers. See `memory/README.md`.
+- `memory/`: `YaadKhanaPanel.tsx` + `memory.css`, Yaad-khana: one tab per twin (what that twin can read, by the SQL access rule), groups Niji / About the twin / About you / About the other twin / the world / projects, a provenance line per item (heard by, when, how, kept from), Pin, Edit, Forget, Export all, two-click Forget today. A Yaadein | Diary | Hunar switch shows the twin's nightly diary (`DiaryView.tsx`: read, Hide/Show, Forget) and the skills the owner taught (`TaughtSkillsView.tsx`: steps, Delete; ADR-0040). `yaad-khana.ts` holds the pure grouping, diary and provenance helpers. See `memory/README.md`.
 - `pip/`: `PipView.tsx`, the Mini window.
 - `voice/`: `voice-capture`, `voice-dictation`, `speech-player` (microphone, dictation, playback).
 - `activity/activity.ts`: labels and icons for tool activity.

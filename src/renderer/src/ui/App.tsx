@@ -28,6 +28,7 @@ import { usePanels } from '../features/navigation/usePanels.ts';
 import { useHistory } from '../features/history/useHistory.ts';
 import { useChat } from '../features/chat/useChat.ts';
 import { useVoice } from '../features/voice/useVoice.ts';
+import { useFarmaanLine } from '../features/ledger/useFarmaanLine.ts';
 import { usePersona } from '../features/twin-stage/usePersona.ts';
 import { useApprovals } from '../features/approvals/useApprovals.ts';
 import { usePipBridge } from '../features/pip/usePipBridge.ts';
@@ -46,6 +47,7 @@ export function App() {
   useChat(app);
   useDesktopEvents(app);
   useVoice(app);
+  useFarmaanLine(app);
   usePersona(app);
   useApprovals(app);
   useHistory(app);
@@ -134,7 +136,7 @@ export function App() {
             : voiceHearing
               ? 'Listening…'
               : 'Listening… speak whenever you’re ready')
-        : `Message ${assistantName}…`;
+        : requestPending ? 'Agla farmaan likhiye, line mein lagega…' : `Message ${assistantName}…`;
   const voiceOrbDisabled = !speechSetup?.runtimeAvailable || voiceStarting || voiceDownloading;
   const voiceOrbTitle = speechSetup?.runtimeAvailable === false
     ? 'Install whisper.cpp to enable offline voice'
@@ -327,6 +329,7 @@ export function App() {
             setPrompt={setPrompt}
             placeholder={composerPlaceholder}
             requestPending={requestPending}
+            waiting={state.farmaanLine.length}
             isDictating={() => Boolean(dictationRef.current)}
             onStopDictation={() => void stopDictation()}
             dictation={dictation}

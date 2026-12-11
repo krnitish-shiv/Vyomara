@@ -29,6 +29,11 @@ export function verifiedAction(
   if (toolId === 'remember' && result.ok === true) {
     return { ok: true, text: `Remembered: “${clip(String(result.remembered ?? ''), 120)}”` };
   }
+  if (toolId === 'learn_skill') {
+    const name = `“${clip(String(result.name ?? args.name ?? ''), 40)}”`;
+    if (result.status === 'saved') return { ok: true, text: `Learned the skill ${name} for ${clip(String(result.owner ?? ''), 30)}` };
+    if (result.status === 'rejected') return { ok: false, text: `You did not approve the skill ${name} (not saved)` };
+  }
   if (toolId === 'run_command') {
     const command = `\`${clip(String(result.command ?? args.command ?? ''), 70)}\``;
     if (result.status === 'rejected') return { ok: false, text: `You rejected running ${command}` };

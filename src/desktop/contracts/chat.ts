@@ -13,6 +13,32 @@ export interface DesktopChatRequest {
   readonly images?: readonly string[];
   /** Incognito: this conversation writes no memory (reading memories still works). */
   readonly incognito?: boolean;
+  /**
+   * Run the farmaan at the head of the line (ADR-0040): its ledger task id.
+   * Main runs the words stored when it joined the line, not `prompt`.
+   */
+  readonly queuedTaskId?: string;
+}
+
+/** A farmaan sent while another runs, joining the line (ADR-0040). */
+export interface DesktopQueueRequest {
+  readonly prompt: string;
+  readonly voice?: boolean;
+  readonly planOnly?: boolean;
+  readonly incognito?: boolean;
+}
+
+/** One farmaan waiting in line ("line mein"), first = next to run. */
+export interface DesktopQueuedFarmaan {
+  /** Its ledger task id (state `submitted` until it runs). */
+  readonly id: string;
+  readonly prompt: string;
+  /** 1 = runs next. */
+  readonly position: number;
+  readonly submittedAt: string;
+  readonly voice?: boolean;
+  readonly planOnly?: boolean;
+  readonly incognito?: boolean;
 }
 
 export interface DesktopChatTextChunk {

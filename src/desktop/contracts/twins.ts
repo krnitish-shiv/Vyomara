@@ -115,3 +115,13 @@ export interface DesktopMemory {
   /** The owner hid it: no twin recalls it, and the viewer folds it away until shown again. */
   readonly hidden?: true;
 }
+
+/** A skill the owner taught (ADR-0040), as Yaad-khana lists it. */
+export interface DesktopTaughtSkill {
+  /** Desk id or twin id. */
+  readonly owner: string;
+  readonly ownerLabel: string;
+  readonly name: string;
+  readonly when: string;
+  readonly steps: readonly string[];
+}

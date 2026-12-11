@@ -1,6 +1,6 @@
 /** The shape every app hook shares: the store's state and setters, the refs, and the actions the hooks define. */
 import type { FormEvent } from 'react';
-import type { DesktopActionProposal, DesktopFileOperationProposal, DesktopUnfinishedTask } from '../../../desktop/contracts.ts';
+import type { DesktopActionProposal, DesktopFileOperationProposal, DesktopQueuedFarmaan, DesktopQueueRequest, DesktopUnfinishedTask } from '../../../desktop/contracts.ts';
 import type { PersonaId } from '../../../core/persona.ts';
 import type { Attachment } from '../features/composer/attachments.ts';
 import type { AppSetters, AppState } from './store.ts';
@@ -9,7 +9,9 @@ import type { AppRefs } from './refs.ts';
 /** Functions defined by one hook and called by others (assigned each render, like hoisted function declarations). */
 export interface AppActions {
   readonly addAttachments: (files: readonly File[]) => Promise<void>;
-  readonly submitPrompt: (value: string, speakResponse?: boolean, options?: { readonly planOnly?: boolean; readonly images?: readonly Attachment[]; readonly sessionId?: string }) => Promise<void>;
+  readonly submitPrompt: (value: string, speakResponse?: boolean, options?: { readonly planOnly?: boolean; readonly images?: readonly Attachment[]; readonly sessionId?: string; readonly queued?: DesktopQueuedFarmaan }) => Promise<void>;
+  /** Puts a farmaan in line (ADR-0040); resolves to an error the owner can act on, or undefined. */
+  readonly queueFarmaan: (request: DesktopQueueRequest) => Promise<string | undefined>;
   readonly submit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
   readonly cancel: () => Promise<void>;
   readonly refreshUndoStatus: () => Promise<void>;

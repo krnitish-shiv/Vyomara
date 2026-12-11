@@ -11,6 +11,9 @@ import {
   primeModel,
   createTalkerProvider,
   withMode,
+  FarmaanLine,
+  submitTask,
+  cancelSubmittedTask,
 } from '../app/application.ts';
 import type { SavedModelSettings } from '../app/application.ts';
 import { coarenaHelper, loadConfig, validateOllamaModel, withCloudHelper } from '../config/config.ts';
@@ -28,6 +31,8 @@ import {
 import { ActionApprovalManager } from '../empire/governance/safety/action-approval.ts';
 import { readMcpConfig } from '../connectors/mcp/client.ts';
 import { registerTaskIpc } from './ipc/tasks.ts';
+import { registerFarmaanLineIpc, type DesktopFarmaanLine } from './ipc/farmaan-line.ts';
+import { registerSkillIpc } from './ipc/skills.ts';
 import { registerTraceIpc } from './ipc/traces.ts';
 import { registerSessionIpc } from './ipc/sessions.ts';
 import { registerMemoryIpc } from './ipc/memory.ts';
@@ -70,6 +75,14 @@ let mainWindow: BrowserWindow | undefined;
 let quitting = false;
 /** The running chat request and its approvals. */
 const chat = new ChatRequests();
+/**
+ * Farmaans sent while one runs wait here (ADR-0040): at most five, first in first out,
+ * each a `submitted` ledger row. The running request is never in the line.
+ */
+const farmaanLine: DesktopFarmaanLine = new FarmaanLine({
+  submit: prompt => (config ? submitTask(config, { twin: assistant.persona, text: prompt }) : undefined),
+  cancel: id => { if (config) cancelSubmittedTask(config, id); },
+});
 const permissions = new PermissionsService(join(app.getPath('userData'), 'permissions.json'));
 /** The owner's cloud helper switch (ADR-0035), off by default; it decides for desktop requests. */
 const cloudHelper = new CloudHelperService(join(app.getPath('userData'), 'cloud.json'));
@@ -136,6 +149,8 @@ function showMainWindow(): void {
         if (mainWindow === window) {
           mainWindow = undefined;
           chat.activeRequest?.abort();
+          // Nobody is left to see the line: the waiting farmaans are canceled, not run unseen.
+          farmaanLine.clear();
         }
       },
     });
@@ -230,8 +245,11 @@ registerChatIpc(mainContext, chat, {
   assistant,
   pip,
   twinDataFolder: app.getPath('userData'),
+  farmaanLine,
 });
 registerTaskIpc(mainContext);
+registerFarmaanLineIpc(mainContext, farmaanLine);
+registerSkillIpc(mainContext);
 registerTraceIpc(mainContext);
 registerSessionIpc(mainContext);
 registerMemoryIpc(mainContext);
@@ -359,6 +377,8 @@ app.whenReady().then(async () => {
         if (mainWindow === window) {
           mainWindow = undefined;
           chat.activeRequest?.abort();
+          // Nobody is left to see the line: the waiting farmaans are canceled, not run unseen.
+          farmaanLine.clear();
         }
       },
     });
@@ -418,6 +438,7 @@ app.on('before-quit', () => {
   quitting = true;
   pip.destroy();
   chat.activeRequest?.abort();
+  farmaanLine.clear();
   cancelModelPull();
   activePrime?.abort();
   tools.shellCommandRunner.stopAll();
