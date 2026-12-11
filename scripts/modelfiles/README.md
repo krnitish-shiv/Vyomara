@@ -14,6 +14,8 @@ Create them (never downloads: a missing base is skipped with the `ollama pull` l
 pnpm setup:modelfiles                                    # all three
 pnpm setup:modelfiles -- --only vyom-deep --deep-base qwen3-coder:30b-a3b
 pnpm setup:modelfiles -- --dry-run
+# Deep work on the downloaded Qwen3-Coder GGUF (imported 2026-12-11; adds Ollama's qwen3-coder renderer and parser for its tool calls):
+pnpm setup:modelfiles -- --only vyom-deep --deep-base ~/.cache/vyomara-models/Qwen3-Coder-30B-A3B-Instruct-UD-Q3_K_XL.gguf
 ```
 
 Check the exact base tags on ollama.com/library before pulling. The app passes the same context numbers as the Modelfiles (`engines/modes.ts` `DEEP_NUM_CTX`, `engines/talker.ts` `TALKER_NUM_CTX`), so a request never asks for a different size.
