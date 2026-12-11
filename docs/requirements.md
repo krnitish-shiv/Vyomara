@@ -3,13 +3,19 @@
 > **Historical document.** [Vyomara Product Direction](./product-direction.md)
 > and [ADR-0015](./adr/0015-coding-agent-loop-and-approved-actions.md) are
 > authoritative and supersede any conflicting MVP, phase, interaction, scope,
-> or acceptance decision below. In particular, Vyomara is now a coding agent
-> that is typed first and voice later. It edits files through reviewed
-> operations and runs shell commands, opens apps, and opens web pages only
-> after per-action approval. See [the agent tools](./tools.md). The read-only,
-> no-shell, and "out of scope for MVP" statements below describe the original
-> MVP, not the current product. The wake phrase is now “Hello Vyomara”, with
-> no end phrase; listening stays on until it is turned off.
+> or acceptance decision below. In particular, Vyomara (version 3.0.0) is now
+> two assistants, the twins Vyom and Vyomara, who work by text and voice, with
+> ten internal desks behind them ([ADR-0033](./adr/0033-empire-architecture.md)).
+> It edits files through reviewed operations and runs shell commands, opens
+> apps, and opens web pages after approval, or under full control
+> ([ADR-0032](./adr/0032-full-control.md)), which still asks for deletions and
+> dangerous steps. Memory is retrieved into each turn, and an opt-in cloud
+> helper exists ([ADR-0035](./adr/0035-opt-in-cloud-helper.md)). See
+> [the agent tools](./tools.md). The read-only, no-shell, single-agent, and
+> "out of scope for MVP" statements below describe the original MVP, not the
+> current product. The wake phrase is now a twin's name, for example “Hello
+> Vyomara” or “Hey Vyom”, with no end phrase; listening stays on until it is
+> turned off.
 
 ## 1. Product vision and target user
 

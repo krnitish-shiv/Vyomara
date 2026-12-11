@@ -5,11 +5,18 @@ All notable changes to Vyomara are listed here. Versions follow
 
 ## [Unreleased]
 
-## [2.1.0] — 2026-12-11
+## [3.0.0] — 2026-12-11
 
 The Saltanat (empire) release: the twins are two separate people with their
 own memory, mood and daily life, and behind them ten desks do the work. See
 `docs/empire-spec.md` and `docs/empire-design.html` (v10) for the design.
+
+A major version because the architecture changed underneath: the inner team
+became ten desks with skills, memory moved to one table with per-twin access
+(old memories are imported once), the twins now act on their own within caps
+(proactive messages, wellbeing hints), and new connectors reach Notes,
+Contacts, Music, Photos, WhatsApp, Slack, Maps and Shortcuts. Settings and
+data from 2.0.0 carry over.
 
 ### Empire
 - **Ten desks** behind the twins: Vishwa (engineering), Khoj (research),

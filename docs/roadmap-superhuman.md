@@ -17,11 +17,11 @@ Background research:
 |---|---|---|---|
 | 1 | **Twins and inner team** | Only Vyom and Vyomara can be picked (app and CLI). A `delegate` tool hands tasks to the inner team (Khoj research, Yatra travel, Kavach Mac health, Lipi writing). Each member runs in its own context with a tool whitelist, and the cache-safe prefix is unchanged. Activity rows show "Khoj: …" progress. ADR-0029. | done (2026-11-21) |
 | 2 | **Hearing** | A Hinglish-tuned whisper model option. VAD threshold, padding and minimum speech tuned. The names are biased in the prompt and fuzzy-fixed afterwards. Phantom phrases are filtered. Replies play through Web Audio so echo cancellation works and Vyom doesn't hear himself. | done; echo cancellation and barge-in added too (ADR-0030, ADR-0031) |
-| 3 | **Speed** | Thinking off in voice mode. Clause-by-clause streaming TTS (done, ADR-0030). A shorter end-of-turn wait (done with word-aware pauses, about 0.9 s instead of 2.3–2.6 s; Smart Turn v3 audio model still to evaluate). Acknowledgement lines when work starts (done). Every stage is timed. Qwen3-Coder-30B-A3B and gpt-oss:20b are evaluated against qwen3:14b. | planned |
-| 4 | **Voices** | A Maya 2 Native (MLX) sidecar with two consistent cloned character voices. Kokoro stays as the instant fallback. Samples are played to the owner before switching. | planned |
-| 5 | **Talker and worker** | A small, fast model answers or acknowledges within about 1 s, while the main model works and its progress is spoken. | planned |
-| 6 | **Twin stage UI** | Glass look and responsive layout for laptop and external monitor (done, 2026-11-21). Still to do: A hologram avatar for each twin (WebGL point cloud, voice-reactive), presence modes (floating bar or notch), a sound design system, voiced onboarding, and a Visual Hub for structured answers. | planned |
-| 7 | **Mind** | Awareness that can speak first, with visible restraint. Memory search tuned for Hinglish (a consonant skeleton is done; FTS5 for larger stores is still to do). Memory extraction only from verified quotes. | planned |
+| 3 | **Speed** | Thinking off in voice mode. Clause-by-clause streaming TTS (done, ADR-0030). A shorter end-of-turn wait (done with word-aware pauses, about 0.9 s instead of 2.3–2.6 s; Smart Turn v3 audio model still to evaluate). Acknowledgement lines when work starts (done). Every stage is timed. Qwen3-Coder-30B-A3B and gpt-oss:20b are evaluated against qwen3:14b. | done in 3.0.0: thinking off by default, clause streaming, word-aware turn end, acknowledgement lines and spoken progress (Smart Turn v3 not evaluated) |
+| 4 | **Voices** | A Maya 2 Native (MLX) sidecar with two consistent cloned character voices. Kokoro stays as the instant fallback. Samples are played to the owner before switching. | done in 3.0.0: Maya 2 sidecar (`pnpm setup:maya`), voices chosen in Saltanat (Ritvik for Vyom, Ahana for Vyomara), Kokoro and Mac voices as fallback |
+| 5 | **Talker and worker** | A small, fast model answers or acknowledges within about 1 s, while the main model works and its progress is spoken. | done in 3.0.0: fast talker (ADR-0034) and Deep work mode |
+| 6 | **Twin stage UI** | Glass look and responsive layout for laptop and external monitor (done, 2026-11-21). Still to do: A hologram avatar for each twin (WebGL point cloud, voice-reactive), presence modes (floating bar or notch), a sound design system, voiced onboarding, and a Visual Hub for structured answers. | partly done in 3.0.0: twin stage with the lit twin, mood line and voice-reactive orb; hologram avatar, presence modes and sound design still to do |
+| 7 | **Mind** | Awareness that can speak first, with visible restraint. Memory search tuned for Hinglish (a consonant skeleton is done; FTS5 for larger stores is still to do). Memory extraction only from verified quotes. | done in 3.0.0: proactive messages under a daily cap (ADR-0037), FTS5 + embeddings with RRF, write pipeline (opt-in), diary and reflection |
 
 ## Open work (kept up to date; nothing here is forgotten)
 
@@ -33,11 +33,11 @@ From the owner's real test on 2026-11-21. They rated the reply quality "very bad
 - [x] Conversation eval with the owner's real requests (`pnpm eval:talk`). Results so far:
   - qwen3:14b: 7/8 passed, about 2 s per warm reply, 47 s cold, weak Hinglish.
   - qwen3.6-27b: 8/8 passed, good Hinglish, about 7 s per warm reply, 95 s cold.
-- [ ] **Model choice.** Run `eval:talk` and `eval` on Qwen3-Coder-30B-A3B (downloading) and gpt-oss:20b (download paused), then pick the default. Goal: Hinglish as good as qwen3.6-27b at qwen3:14b speed or better.
+- [ ] **Model choice.** Qwen3-Coder-30B-A3B is imported as `vyom-deep` for Deep work (3.0.0); still run `eval:talk` and `eval` on it (and gpt-oss:20b) before changing the default worker. Goal: Hinglish as good as qwen3.6-27b at qwen3:14b speed or better.
 - [ ] **Cold first reply** (47–95 s). Shrink the ~8k-token fixed prompt (tool descriptions), keep the model loaded longer than 30 minutes, and give a spoken acknowledgement during the wait.
 - [x] **Listening.** A turn spoken in pieces is transcribed again as one recording at the end (+~0.35 s), so whisper hears the whole sentence.
 - [x] **UI corner space.** Outer margin 18–24px → 6px, corners 18 → 12px, no width cap.
-- [ ] **Voices.** Maya 2 Native samples for Vyom and Vyomara (5 voices each, model downloading); the owner listens and chooses; then a Maya sidecar with Kokoro as fallback.
+- [x] **Voices.** Maya 2 Native sidecar with Kokoro as fallback; the owner chose Ritvik (Vyom) and Ahana (Vyomara), changeable in Saltanat.
 - [ ] **Talker/worker (milestone 5).** A small fast model for instant replies while the main model works.
 - [ ] **Twin hologram (milestone 6).** Design it with the owner and attach it to the orb.
 - [ ] **Awareness (milestone 7).** The twin can speak first, with visible restraint.
@@ -121,11 +121,11 @@ Aap
 |---|---|---|---|
 | 1 | Engineering | Vishwa | Architect, Coder, Debugger, Tester, Reviewer, DevOps |
 | 2 | Research | Khoj | Web researcher, Fact-checker, Librarian, Summarizer, Analyst, News |
-| 3 | Communication & Writing | Sandesh | Writer, Editor, Translator, Inbox, Meetings, Relationships |
-| 4 | Planner | Samay | Calendar, Reminders, Tasks, Routines, Brief, Focus |
-| 5 | Money | Kosh | Expenses, Bills, Budget, Shopping, Invest, Tax |
-| 6 | Home & Health | Griha | Groceries, Kitchen, Home services, Fitness, Rest, Medicine |
-| 7 | Travel | Yatra | Trip planner, Tickets, Stays, Local guide, Commute, Packing |
+| 3 | Communication & Writing | Sandesh | done in 3.0.0: thinking off by default, clause streaming, word-aware turn end, acknowledgement lines and spoken progress (Smart Turn v3 not evaluated) |
+| 4 | Planner | Samay | done in 3.0.0: Maya 2 sidecar (`pnpm setup:maya`), voices chosen in Saltanat (Ritvik for Vyom, Ahana for Vyomara), Kokoro and Mac voices as fallback |
+| 5 | Money | Kosh | done in 3.0.0: fast talker (ADR-0034) and Deep work mode |
+| 6 | Home & Health | Griha | partly done in 3.0.0: twin stage with the lit twin, mood line and voice-reactive orb; hologram avatar, presence modes and sound design still to do |
+| 7 | Travel | Yatra | done in 3.0.0: proactive messages under a daily cap (ADR-0037), FTS5 + embeddings with RRF, write pipeline (opt-in), diary and reflection |
 | 8 | Learning & Career | Guru | Teacher, Language coach, Practice, Courses, Career, Interview |
 | 9 | Creative & Media | Kala | Designer, Editor, Slides, Music, Photos, Social |
 | 10 | Devices & Security | Kavach | Mac health, Operator, Files, Backup, Security, Smart devices |

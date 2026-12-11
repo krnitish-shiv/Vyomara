@@ -21,7 +21,7 @@ user states an outcome and the agent does the work:
 
 ## Phases
 
-1. **Coding agent, typed (current focus).** Make Vyom reliable at coding work
+1. **Coding agent, typed (built; 2.0.0).** Make Vyom reliable at coding work
    in the desktop chat and CLI:
    - Discovery: project folders, name/glob search, content search, and
      ranged reads.
@@ -29,21 +29,27 @@ user states an outcome and the agent does the work:
    - Approved shell commands for tests, builds, and git.
    - Honest verified-action reporting.
    - Model choice in the UI.
-2. **Apps and the web.** Today, each after approval:
+2. **Apps and the web (built; 3.0.0 adds the Mac apps).** Each after approval, or under full control:
    - Open any app, optionally with a file or folder.
    - Open web pages or Google searches in a chosen browser.
    - Read web pages itself, telling the user which site receives the request.
    - Search the web through a configured SearXNG instance.
 
-   Next:
-   - Richer app integrations (VS Code workspace/terminal, Finder, Notes,
-     Calendar).
-   - Reusable task recipes.
-3. **Voice-first.** Make the existing offline voice input and spoken replies
+   Built in 3.0.0:
+   - Richer app integrations: VS Code, Mail (drafts only), Calendar and
+     Reminders, Notes, Contacts, Music, Photos, WhatsApp and Slack drafts,
+     Apple Maps, and Shortcuts for smart devices.
+   - Reusable task recipes: skills the owner teaches once (`learn_skill`).
+3. **Voice-first (built; 3.0.0).** Make the existing offline voice input and spoken replies
    the primary way to work:
    - Wake phrase ("Hello Vyomara").
    - Spoken approvals with a visible confirmation.
    - Concise spoken summaries of long results.
+4. **The Saltanat (built; 3.0.0).** Two twins who are separate people (identity,
+   mood, memory, daily life) and ten desks behind them, with a ledger, budgets
+   and governance in code ([ADR-0033](./adr/0033-empire-architecture.md),
+   [the spec](./empire-spec.md)). Still open: the phone/remote connector, the
+   hologram twin stage, and the 30-day owner-use gate.
 
 ## Desktop app
 

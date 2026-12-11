@@ -113,16 +113,20 @@ notable results in [docs/ollama.md](./docs/ollama.md#how-well-it-works).
 | Path | Contents |
 |---|---|
 | `src/agent/` | Loop, system prompt and environment discovery, context fitting |
-| `src/tools/` | Registry, executor, policy, filesystem and action tools, shell runner |
-| `src/engines/` | Models: `llm/` (provider port, Ollama), `stt/` (whisper), `tts/` (voices) |
+| `src/tools/` | Registry, executor, policy, and every tool group (filesystem, actions, git, Mac apps, messages, maps, shortcuts, knowledge, agent tools) |
+| `src/engines/` | Models: `llm/` (provider port, Ollama, the opt-in cloud engine), `stt/` (whisper), `tts/` (voices), talker, modes, breakers, embedder, image |
+| `src/empire/` | The Saltanat: the door, twins (identity, mood, self, routine), memory, desks, ledger, governance (safety, privacy, resources), scheduler, tracing, knowledge index |
+| `src/connectors/` | The outside world: Mac apps (JXA), Chrome, VS Code, MCP, web, shell |
 | `src/app/` | Request service shared by the CLI and the desktop |
-| `src/desktop/` | Approval managers, macOS launcher, IPC contracts and validation (main process side; being dissolved in Step R) |
+| `src/desktop/` | IPC contracts (`contracts/*.ts`), their validation, session export and UI scale; approvals moved to `src/empire/governance/safety/` |
 | `src/main/`, `src/preload/` | Electron main process and the typed `window.vyomara` bridge |
 | `src/renderer/` | React UI |
 | `src/storage/`, `src/session/`, `src/tasks/`, `src/diagnostics/` | Persistence, conversation state, task lifecycle, audit events |
-| `src/core/` | Pure helpers with no Node APIs, safe for the renderer too |
+| `src/core/` | Pure helpers with no Node APIs, safe for the renderer too, and `contracts/` (types and ports the lower layers share) |
 | `src/voice/shared/` | Renderer-safe voice logic (wake, turn-taking, phrases) |
-| `docs/` | Product direction, architecture, tools, Ollama guide, ADRs |
+| `data/` | Desk cards and skills (`desks/`), the twins' default identity cards and routines (`twins/`) |
+| `evals/` | Real-model evaluations (`agent.ts`, `talk.ts`, and the gated `suites/`) |
+| `docs/` | Product direction, the Saltanat spec and picture, code map, architecture, tools, Ollama guide, ADRs |
 
 ## Documentation and decisions
 
