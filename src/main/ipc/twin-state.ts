@@ -16,8 +16,8 @@ function moodView(mood: TwinMood, twin: TwinId): DesktopMoodView {
   const view = mood.view(twin);
   return {
     twin,
-    label: view.label,
-    ...(view.cause ? { cause: view.cause } : {}),
+    label: view.ownerLabel,
+    ...(view.cause && view.causeEvent ? { cause: EVENT_LABELS[view.causeEvent].toLowerCase() } : {}),
     ...(view.causeAt ? { causeAt: view.causeAt } : {}),
     recent: view.recent.map(entry => ({ label: EVENT_LABELS[entry.event], at: entry.at })),
   };

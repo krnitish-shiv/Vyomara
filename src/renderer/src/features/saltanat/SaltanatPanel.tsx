@@ -68,11 +68,11 @@ export function SaltanatPanel({
   );
 
   return (
-    <aside id="saltanat-panel" className="activity-panel permissions-panel" aria-label="Saltanat">
+    <aside id="saltanat-panel" className="activity-panel permissions-panel" aria-label="Settings">
       <div className="panel-heading">
         <div>
-          <p className="eyebrow">HOW THE EMPIRE RUNS</p>
-          <h2 ref={headingRef} tabIndex={-1}>Saltanat</h2>
+          <p className="eyebrow">ENGINES, MODELS AND PRIVACY</p>
+          <h2 ref={headingRef} tabIndex={-1}>Settings</h2>
         </div>
         <button className="history-close" type="button" onClick={onClose}>Close</button>
       </div>
@@ -129,12 +129,12 @@ export function SaltanatPanel({
         </section>
 
         <section className="saltanat-section" aria-labelledby="saltanat-settings">
-          <p id="saltanat-settings" className="history-review-title">Settings</p>
+          <p id="saltanat-settings" className="history-review-title">More settings</p>
           <div className="saltanat-links">
             {link('models', 'Models', 'Worker, talker, context, voice model, work mode')}
             {link('permissions', 'Permissions', cloud ? `Full control, cloud helper ${cloud.enabled ? 'on' : 'off'}` : 'Full control, cloud helper')}
-            {link('identity', 'Pehchaan', 'Identity cards and the evolving self')}
-            {link('memories', 'Yaad-khana', 'Memories and diaries, edit or forget')}
+            {link('identity', 'Twins', 'Identity cards and the evolving self')}
+            {link('memories', 'Memory', 'Memories, diaries and skills; edit or forget')}
             {link('introduction', 'Introduction', 'Replay the first-run introduction and mic test')}
           </div>
           <label className="saltanat-switch">

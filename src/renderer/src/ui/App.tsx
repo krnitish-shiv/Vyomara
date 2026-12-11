@@ -57,7 +57,7 @@ export function App() {
     provider, providerError, messages, attachments, planMode, incognito, undoStatus, undoing,
     fileOperationProposals, actionProposals, toolActivities, plan, modelsOpen, permissionsOpen, memoriesOpen,
     identityOpen, saltanatOpen, workModeLabel, pipEnabled, fileOperationConfirmations,
-    fileOperationActionPending, actionPendingId, activity, sessionId, historyOpen, sessions, historyLoading,
+    fileOperationActionPending, actionPendingId, sessionId, historyOpen, sessions, historyLoading,
     historyError, historyNotice, prompt, requestPending, sentPrompt, farmaan, requestError, speechSetup,
     voiceListening, dictation, voiceStarting, voiceDownloading, voiceDownloadProgress, voiceTranscript,
     voiceError, speechError, voiceHearing, vyomSpeaking, persona, personaSaving, liveTurn, showJumpToLatest,
@@ -136,7 +136,7 @@ export function App() {
             : voiceHearing
               ? 'Listening…'
               : 'Listening… speak whenever you’re ready')
-        : requestPending ? 'Agla farmaan likhiye, line mein lagega…' : `Message ${assistantName}…`;
+        : requestPending ? 'Type the next request; it will wait in line…' : `Message ${assistantName}…`;
   const voiceOrbDisabled = !speechSetup?.runtimeAvailable || voiceStarting || voiceDownloading;
   const voiceOrbTitle = speechSetup?.runtimeAvailable === false
     ? 'Install whisper.cpp to enable offline voice'
@@ -160,7 +160,7 @@ export function App() {
         brandActive={requestPending || voiceListening || vyomSpeaking}
         orb={orb}
         statusRef={modelsTrigger}
-        statusTitle={`${providerError ?? providerTitle} · open Saltanat for engines and models`}
+        statusTitle={`${providerError ?? providerTitle} · open Settings for engines and models`}
         status={headerStatus}
         statusError={Boolean(providerError)}
         saltanatOpen={saltanatOpen}
@@ -416,7 +416,6 @@ export function App() {
           {...(farmaan ? { farmaan } : {})}
           {...(provider?.budget ? { budget: provider.budget } : {})}
           plan={plan}
-          activity={activity}
           toolActivities={toolActivities}
           taskState={currentTaskState}
           taskDetail={currentTaskDetail}

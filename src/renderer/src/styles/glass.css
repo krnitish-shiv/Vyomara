@@ -89,7 +89,7 @@ body::after {
 /* Cards and controls inside the pane: lighter glass with a top highlight. */
 .side-nav-item:hover:not(:disabled) { background: rgba(120, 140, 255, .08); border-color: rgba(156, 178, 255, .14); }
 .side-nav-item-active, .persona-current { background: linear-gradient(135deg, rgba(70, 100, 230, .30), rgba(140, 90, 240, .22)) !important; border-color: var(--glass-border-strong) !important; box-shadow: var(--glass-highlight), 0 6px 20px rgba(60, 70, 200, .18); }
-.privacy-card, .pip-toggle, .new-chat-button, .persona-menu {
+.pip-toggle, .new-chat-button, .persona-menu {
   border-color: var(--glass-border) !important;
   background: var(--glass-bg-soft) !important;
   -webkit-backdrop-filter: var(--glass-blur);
@@ -124,6 +124,4 @@ body::after {
 .message-text, .message-markdown { font-size: 14px; }
 .composer textarea { font-size: 14px; }
 .activity-list li { font-size: 12px; }
-.privacy-card h3 { font-size: 12px; }
-.privacy-card p { font-size: 11px; }
 

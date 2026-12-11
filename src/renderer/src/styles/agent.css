@@ -66,3 +66,17 @@
 .permission-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; border: 1px solid rgba(65, 91, 156, .25); border-radius: 8px; background: rgba(6, 15, 36, .55); color: #c6ccd6; font-size: 10px; }
 .permission-row button { flex: 0 0 auto; }
 
+
+/* Activity drawer: one task card, a steps list, traces folded away. */
+.activity-section-title { margin: 0 0 8px; color: #8e9bbb; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.activity-empty-line { margin: 0; padding: 12px; border: 1px dashed rgba(80, 107, 171, .3); border-radius: 10px; color: #8391a8; font-size: 11px; line-height: 1.55; }
+.activity-panel .activity-content { flex: 0 1 auto; min-height: 0; padding-top: 14px; }
+.activity-traces { margin-top: 12px; border: 1px solid rgba(65, 91, 156, .27); border-radius: 10px; background: rgba(7, 17, 41, .5); }
+.activity-traces > summary { cursor: pointer; padding: 10px 12px; color: #c9d3ea; font-size: 11px; font-weight: 600; list-style: none; }
+.activity-traces > summary::-webkit-details-marker { display: none; }
+.activity-traces > summary::before { content: '▸'; display: inline-block; margin-right: 8px; color: #8e9bbb; transition: transform .15s ease; }
+.activity-traces[open] > summary::before { transform: rotate(90deg); }
+.activity-traces > summary small { margin-left: 6px; color: #75839a; font-weight: 400; }
+.activity-traces .trace-card { border: 0; border-top: 1px solid rgba(65, 91, 156, .2); border-radius: 0 0 10px 10px; background: transparent; }
+.farmaan-card .activity-cancel { margin-top: 10px; }
+.voice-status-card { margin-top: 12px; }

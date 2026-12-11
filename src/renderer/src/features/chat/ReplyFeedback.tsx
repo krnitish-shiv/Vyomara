@@ -25,7 +25,7 @@ export function ReplyFeedback({ onRate }: { readonly onRate: (rating: Rating, no
     setStatus(undefined);
     try {
       await onRate(next, withNote);
-      setStatus(next === 'up' ? 'Shukriya!' : withNote ? 'Note mil gaya, shukriya. Isse hum behtar honge.' : undefined);
+      setStatus(next === 'up' ? 'Thanks!' : withNote ? 'Thanks, your note is saved. It helps the twins improve.' : undefined);
     } catch {
       setStatus('Feedback save nahi hua.');
     }

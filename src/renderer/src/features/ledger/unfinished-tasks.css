@@ -1,5 +1,5 @@
 /* Unfinished work from an earlier run (padaav 0 ledger). */
-.unfinished-tasks { display: grid; gap: 8px; margin: 12px auto 0; width: min(100%, 960px); padding: 0 16px; box-sizing: border-box; }
+.unfinished-tasks { display: grid; flex-shrink: 0; gap: 8px; margin: 4px auto 8px; width: min(100%, 960px); padding: 0 16px; box-sizing: border-box; }
 .unfinished-task { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255, 196, 92, 0.35); background: rgba(255, 196, 92, 0.08); backdrop-filter: blur(12px); font-size: 0.9rem; }
 .unfinished-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .unfinished-continue { border: 0; border-radius: 8px; padding: 6px 12px; font: inherit; font-weight: 600; cursor: pointer; background: rgba(255, 196, 92, 0.9); color: #1b1408; }

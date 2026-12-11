@@ -130,7 +130,7 @@ test('the twin hands a hard task to Badal; the cloud sees only the task text', a
   assert.ok(!call.body.includes('Chikmagalur'), 'no memory view');
   assert.ok(!call.body.includes('Ek mushkil sawaal'), 'not the owner\'s words, only the twin\'s task');
   assert.ok(!/Ritvik|judwa|backstory/u.test(call.body), 'no identity card');
-  assert.ok(activity.some(line => line === 'cloud_helper:done:Badal (Ergo) se madad li'));
+  assert.ok(activity.some(line => line === 'cloud_helper:done:Help from Badal (Ergo)'));
   const used = events.find(event => event.kind === 'cloud.used');
   assert.equal(used?.payload.model, 'ergo-1-0');
   assert.equal(typeof used?.payload.chars_sent, 'number');

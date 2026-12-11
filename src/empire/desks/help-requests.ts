@@ -11,7 +11,7 @@
  *    summaries. The resumed run cannot ask again.
  *
  * Every hop is a ledger note (`desk.help_requested`, `desk.help_done`) and a
- * line in the activity drawer ("Vishwa ne Khoj se madad maangi").
+ * line in the activity drawer ("Vishwa asked Khoj for help").
  *
  * 4. A desk with `verify: true` (Vishwa) that changed files gets the
  *    clean-context verifier on its final run (spec §10.3). On `fail` the desk
@@ -145,7 +145,7 @@ async function verified(
 
 async function check(desk: DeskCard, input: VerifierInput, attempt: number, signal: AbortSignal, verify: NonNullable<HelpDeps['verify']>, deps: HelpDeps): Promise<Verdict> {
   const id = `verify-${randomUUID()}`;
-  const label = `${desk.name} ka kaam jaancha`;
+  const label = `Checked ${desk.name}’s work`;
   deps.onActivity?.({ id, toolId: 'desk_verify', label, status: 'running' });
   let verdict: Verdict;
   try {
@@ -184,7 +184,7 @@ function withVerdict(report: DeskReport, verdict: Verdict): DeskReport {
 
 async function askHelper(from: DeskCard, to: DeskCard, request: DeskHelpRequest, signal: AbortSignal, deps: HelpDeps): Promise<DeskReport> {
   const id = `help-${randomUUID()}`;
-  const label = `${from.name} ne ${to.name} se madad maangi`;
+  const label = `${from.name} asked ${to.name} for help`;
   deps.note?.('desk.help_requested', { from: from.id, to: to.id, need: request.need });
   deps.onActivity?.({ id, toolId: 'desk_help', label, status: 'running', detail: request.need });
   // Only the request travels: no memory view, no transcript, no requester context.

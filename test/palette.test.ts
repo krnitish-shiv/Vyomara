@@ -8,7 +8,7 @@ const command = (id: string, group: PaletteCommand['group'], label: string, keyw
 
 const COMMANDS = [
   command('memories', 'Memories', 'Owner likes chai'),
-  command('yaad', 'Open', 'Yaad-khana', 'memories memory'),
+  command('yaad', 'Open', 'Memory', 'memories memory'),
   command('vyomara', 'Twins', 'Talk to Vyomara'),
   command('vyom', 'Twins', 'Talk to Vyom'),
   command('chat', 'Conversations', 'Fix the cart test'),

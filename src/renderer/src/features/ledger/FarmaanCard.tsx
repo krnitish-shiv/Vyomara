@@ -11,7 +11,7 @@ export interface Farmaan {
 }
 
 /**
- * The current farmaan at the top of the Bahi-khata (code-organisation §5.3):
+ * The current task at the top of Activity (code-organisation §5.3):
  * what was asked, budget used (tool calls and time against the task budget),
  * which desks are working, their help requests, and the verifier.
  */
@@ -19,10 +19,13 @@ export function FarmaanCard({
   farmaan,
   activities,
   budget,
+  onStop,
 }: {
   readonly farmaan: Farmaan;
   readonly activities: readonly DesktopToolActivity[];
   readonly budget?: { readonly toolCalls: number; readonly wallSeconds: number };
+  /** Shown while the task runs. */
+  readonly onStop?: () => void;
 }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -49,8 +52,8 @@ export function FarmaanCard({
   );
 
   return (
-    <section className="farmaan-card" aria-label="Current farmaan">
-      <p className="farmaan-kicker">{farmaan.endedAt === undefined ? 'FARMAAN · CHAL RAHA HAI' : 'FARMAAN · HO GAYA'}</p>
+    <section className="farmaan-card" aria-label="Current task">
+      <p className="farmaan-kicker">{farmaan.endedAt === undefined ? 'TASK · RUNNING' : 'TASK · DONE'}</p>
       <p className="farmaan-text">{farmaan.text}</p>
       {used && (
         <div className="farmaan-budget">
@@ -60,9 +63,10 @@ export function FarmaanCard({
           <small>{used.text}</small>
         </div>
       )}
-      {list('Vibhaag (desks)', summary.desks)}
-      {list('Madad (help requests)', summary.help)}
-      {list('Jaanch (checks)', summary.checks)}
+      {list('Desks', summary.desks)}
+      {list('Help between desks', summary.help)}
+      {list('Checks', summary.checks)}
+      {farmaan.endedAt === undefined && onStop && <button className="activity-cancel" type="button" onClick={onStop}>Stop task</button>}
     </section>
   );
 }

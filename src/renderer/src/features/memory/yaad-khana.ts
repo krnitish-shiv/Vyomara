@@ -43,7 +43,7 @@ export function groupsFor(twin: Twin, memories: readonly DesktopMemory[]): Memor
     byProject.set(memory.project, [...(byProject.get(memory.project) ?? []), memory]);
   }
   const groups: MemoryGroup[] = [
-    { key: 'niji', title: 'Niji (private)', vault: true, items: ordered(niji) },
+    { key: 'niji', title: 'Private', vault: true, items: ordered(niji) },
     { key: 'twin', title: `About ${TWIN_NAME[twin]}`, items: ordered(general.filter(memory => memory.subject === twin)) },
     { key: 'you', title: 'About you', items: ordered(general.filter(memory => memory.subject === 'user')) },
     { key: 'other', title: `About ${TWIN_NAME[other(twin)]}`, items: ordered(general.filter(memory => memory.subject === other(twin))) },

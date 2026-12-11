@@ -43,7 +43,7 @@ export function useFarmaanLine(app: AppCore): void {
     } catch (error) {
       return error instanceof Error
         ? error.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/u, '')
-        : 'The farmaan could not join the line.';
+        : 'The task could not join the line.';
     }
   };
 

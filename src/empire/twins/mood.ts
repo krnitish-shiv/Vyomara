@@ -208,6 +208,8 @@ export interface MoodView {
   readonly label: string;
   /** Why, e.g. "abhi ek kaam theek se ho gaya"; absent when nothing recent moved it. */
   readonly cause?: string;
+  /** The same feeling in plain English for the app's interface, e.g. "happy, a little tired". */
+  readonly ownerLabel: string;
   readonly causeEvent?: MoodEvent;
   readonly causeAt?: string;
 }
@@ -254,16 +256,33 @@ function feelingWords(state: MoodRow, energy: number): string {
   return state.valence >= 0.1 ? `${main}, par ${extra}` : `${main}, aur ${extra}`;
 }
 
+/** The feeling in plain English for the interface (the model's context keeps the twin's own words). */
+function ownerFeeling(state: MoodRow, energy: number): string {
+  const main = state.valence >= 0.6 ? 'very happy'
+    : state.valence >= 0.35 ? 'happy'
+      : state.valence >= 0.1 ? 'doing fine'
+        : state.valence > -0.1 ? 'calm'
+          : state.valence > -0.35 ? 'a little low'
+            : 'low';
+  const extra = energy < 0.4 ? 'a little tired'
+    : state.arousal >= 0.4 ? 'energetic'
+      : state.arousal <= -0.2 ? 'a bit slow'
+        : undefined;
+  return extra ? `${main}, ${extra}` : main;
+}
+
 /** The owner's view and the source of the context line: words only, no numbers. */
 export function viewMood(state: MoodRow, now: Date): MoodView {
   const decayed = decayMood(state, now);
-  const label = feelingWords(decayed, energyAt(now));
+  const energy = energyAt(now);
+  const label = feelingWords(decayed, energy);
   const causeAt = decayed.causeAt ? Date.parse(decayed.causeAt) : Number.NaN;
   const fresh = Number.isFinite(causeAt) && now.getTime() - causeAt < CAUSE_FRESH_MS;
   const event = fresh && isMoodEvent(decayed.causeEvent) ? decayed.causeEvent : undefined;
   const cause = event ? causePhrase(event, state.twin) : undefined;
   return {
     label,
+    ownerLabel: ownerFeeling(decayed, energy),
     ...(cause && event ? { cause, causeEvent: event, causeAt: decayed.causeAt! } : {}),
   };
 }

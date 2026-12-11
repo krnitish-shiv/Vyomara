@@ -13,7 +13,7 @@
 .memory-vault .history-review-title { display: flex; align-items: center; gap: 6px; }
 .memory-vault .history-review-title::before { content: '🔒'; font-size: 0.85em; }
 /* Diary view: one card per night, read or folded away. */
-.memory-views { margin-bottom: 12px; }
+.model-segmented.memory-views { margin-bottom: 12px; grid-template-columns: repeat(3, 1fr); }
 .diary-entry { gap: 4px; }
 .diary-date { margin: 0; }
 .diary-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.5; }

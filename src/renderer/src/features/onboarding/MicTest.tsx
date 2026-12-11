@@ -54,12 +54,12 @@ export function MicTest() {
   }
 
   const message: Record<MicState, string> = {
-    idle: 'Button dabaiye aur kuch boliye.',
-    asking: 'Mic ki permission maangi ja rahi hai…',
-    listening: 'Sun rahe hain… kuch boliye.',
-    heard: 'Suna! Mic theek kaam kar raha hai.',
-    denied: 'Mic ki permission nahi mili. System Settings → Privacy & Security → Microphone mein Vyomara ko allow kariye.',
-    unavailable: 'Mic nahi mila. Baad mein orb se voice set up kar sakte hain; tab tak type karke baat kariye.',
+    idle: 'Press the button and say something.',
+    asking: 'Asking for microphone permission…',
+    listening: 'Listening… say something.',
+    heard: 'Heard you! The microphone works.',
+    denied: 'No microphone permission. Allow Vyomara in System Settings → Privacy & Security → Microphone.',
+    unavailable: 'No microphone found. You can set up voice later from the orb; until then, type to talk.',
   };
   return (
     <div className="mic-test">

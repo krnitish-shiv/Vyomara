@@ -202,7 +202,7 @@ later ([ADR-0040](./adr/0040-taught-skills-and-farmaan-line.md)).
   holds.
 - **Not a permission:** every action a skill leads to still asks as usual and
   stays inside the desk's tool list.
-- **Manage:** Yaad-khana → **Hunar** lists every taught skill with its steps
+- **Manage:** Memory → **Skills** lists every taught skill with its steps
   and deletes one.
 
 ## The farmaan line (desktop)
@@ -211,8 +211,8 @@ While a farmaan runs, the message box stays open: what you send then **joins
 the line** instead of being refused. At most **5** wait; the next is refused
 with a message. They run one at a time, first in first out, in the
 conversation that is open when their turn comes. Each waiting farmaan is a task
-in state `submitted`; it becomes `working` when it starts. The Bahi-khata shows
-them under **Line mein** with their place and a ✕ to take one out; that never
+in state `submitted`; it becomes `working` when it starts. Activity shows
+them under **Waiting** with their place and a ✕ to take one out; that never
 stops the running task (use **Stop task**). Pictures and "undo karo" do not
 join the line. Closing the window cancels the line. The CLI stays one request
 at a time.

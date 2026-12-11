@@ -33,8 +33,8 @@ export function FarmaanLineCard() {
 
   if (waiting.length === 0) return null;
   return (
-    <section className="farmaan-line" aria-label="Farmaans waiting in line">
-      <p className="farmaan-kicker">LINE MEIN · {waiting.length}</p>
+    <section className="farmaan-line" aria-label="Tasks waiting in line">
+      <p className="farmaan-kicker">WAITING · {waiting.length}</p>
       <ol className="farmaan-line-list">
         {waiting.map(item => (
           <li key={item.id} className="farmaan-line-item">

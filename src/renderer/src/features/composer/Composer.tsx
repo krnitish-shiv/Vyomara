@@ -177,7 +177,7 @@ export function Composer(props: {
           )}
         </div>
         {waiting > 0 && (
-          <p className="composer-voice-status composer-line-note" role="status">{waiting} farmaan line mein · Bahi-khata mein dekhiye ya hataiye</p>
+          <p className="composer-voice-status composer-line-note" role="status">{waiting} waiting in line · see or remove them in Activity</p>
         )}
         {incognito && (
           <p className="composer-voice-status composer-incognito-note" role="status">Incognito: this conversation writes no memory.</p>

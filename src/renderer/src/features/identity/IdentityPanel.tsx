@@ -209,7 +209,7 @@ export function IdentityPanel({
     <aside id="identity-panel" className="activity-panel permissions-panel identity-panel" aria-label="Identity cards">
       <div className="panel-heading">
         <div>
-          <p className="eyebrow">PEHCHAAN-PATRA</p>
+          <p className="eyebrow">WHO THE TWINS ARE</p>
           <h2 ref={headingRef} tabIndex={-1}>Identity cards</h2>
         </div>
         <button className="history-close" type="button" onClick={onClose}>Close</button>

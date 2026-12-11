@@ -11,12 +11,12 @@ test('desks, help requests and checks are picked out of the tool activity', () =
   const summary = summarize([
     activity('1', 'read_file', 'Reading cart.ts'),
     activity('2', 'delegate', 'Handing to Vishwa: fix the cart test', 'running'),
-    activity('3', 'desk_help', 'Vishwa ne Khoj se madad maangi', 'running'),
+    activity('3', 'desk_help', 'Vishwa asked Khoj for help', 'running'),
     activity('4', 'desk_verify', 'Verifier: checking the change'),
     activity('5', 'run_command', 'Running pnpm test', 'failed'),
   ]);
   assert.deepEqual(summary.desks.map(line => line.text), ['Handing to Vishwa: fix the cart test']);
-  assert.deepEqual(summary.help.map(line => line.text), ['Vishwa ne Khoj se madad maangi']);
+  assert.deepEqual(summary.help.map(line => line.text), ['Vishwa asked Khoj for help']);
   assert.deepEqual(summary.checks.map(line => line.text), ['Verifier: checking the change']);
   assert.equal(summary.toolCalls, 3, 'help requests and checks are not the twin’s tool calls');
 });

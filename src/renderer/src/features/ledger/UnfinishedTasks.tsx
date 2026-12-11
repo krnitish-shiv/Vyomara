@@ -38,7 +38,7 @@ export function UnfinishedTasks(props: {
       {tasks.slice(0, SHOWN).map(task => (
         <div className="unfinished-task" key={task.id}>
           <span className="unfinished-text">
-            Pichhla kaam adhoora reh gaya: <strong>{task.request.length > MAX_REQUEST_CHARS ? `${task.request.slice(0, MAX_REQUEST_CHARS)}…` : task.request}</strong>
+            Unfinished task: <strong>{task.request.length > MAX_REQUEST_CHARS ? `${task.request.slice(0, MAX_REQUEST_CHARS)}…` : task.request}</strong>
           </span>
           <button
             type="button"
@@ -61,5 +61,5 @@ export function UnfinishedTasks(props: {
 /** The request sent when the owner continues an unfinished task. */
 export function continuePrompt(task: DesktopUnfinishedTask): string {
   if (task.continueText) return task.continueText;
-  return `Pichhla kaam beech mein ruk gaya tha. Jo ho chuka hai use dobara mat karo, wahi se aage badho: ${task.request}`;
+  return `This task stopped midway. Do not redo the steps that are already done; continue from where it stopped: ${task.request}`;
 }

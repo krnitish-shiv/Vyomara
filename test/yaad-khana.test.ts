@@ -46,7 +46,7 @@ test('each twin tab shows only what that twin can read, vault first, pinned firs
     memory({ id: 'e', text: 'Cart tests use vitest', project: '/Users/me/shop' }),
   ];
   const vyom = groupsFor('vyom', items);
-  assert.deepEqual(vyom.map(group => group.title), ['Niji (private)', 'About you', 'About Vyomara', 'shop']);
+  assert.deepEqual(vyom.map(group => group.title), ['Private', 'About you', 'About Vyomara', 'shop']);
   assert.deepEqual(vyom.find(group => group.key === 'you')?.items.map(item => item.id), ['b', 'a'], 'pinned first, then newest');
 
   const vyomara = groupsFor('vyomara', items);

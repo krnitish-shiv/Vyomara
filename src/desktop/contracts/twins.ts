@@ -60,9 +60,9 @@ export interface DesktopFeedback {
 /** A twin's mood for the owner (spec §5, §11 "see the mood and its cause"): words only. */
 export interface DesktopMoodView {
   readonly twin: PersonaId;
-  /** A few Roman-Hinglish words, e.g. "khush, par thoda thaka hua". */
+  /** A few plain English words, e.g. "happy, a little tired". */
   readonly label: string;
-  /** Why, e.g. "abhi ek kaam theek se ho gaya"; absent when nothing recent moved it. */
+  /** Why, e.g. "a task worked"; absent when nothing recent moved it. */
   readonly cause?: string;
   readonly causeAt?: string;
   /** Recent events, newest first. */

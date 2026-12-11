@@ -5,6 +5,17 @@ All notable changes to Vyomara are listed here. Versions follow
 
 ## [Unreleased]
 
+### Interface
+- The whole interface is in English: the side navigation is now Chat,
+  Activity, Memory, Twins, History and Settings (was Baat, Bahi-khata,
+  Yaad-khana, Pehchaan, Itihaas, Saltanat), and every panel title, button,
+  status line and the twins' mood line follow. Conversations stay in the
+  language you speak; the twins' spoken lines stay Hinglish.
+- Activity is calmer: one card for the current task (with Stop), only real
+  tool steps, voice status only when it needs you, and traces folded away.
+- The unfinished-task banner no longer covers the conversation, panel titles
+  no longer show a focus box, and Memory's three views fit on one row.
+
 ## [3.0.0] — 2026-12-11
 
 The Saltanat (empire) release: the twins are two separate people with their

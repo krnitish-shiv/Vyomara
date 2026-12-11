@@ -27,7 +27,7 @@ test('the steps introduce both twins, say they are AI, cover privacy, and end wi
   assert.ok(ONBOARDING_STEPS.some(step => step.lines.some(line => line.twin === 'vyomara')));
   assert.match(text, /AI hain, insaan nahi/u);
   assert.match(text, /isi Mac par/u);
-  assert.match(text, /Yaad-khana/u);
+  assert.match(text, /Memory/u);
   assert.equal(ONBOARDING_STEPS.at(-1)?.micTest, true);
   assert.doesNotMatch(text, /[ऀ-ॿ]/u, 'screen text is Roman, never Devanagari');
 });

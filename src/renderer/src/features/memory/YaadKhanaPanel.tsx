@@ -161,11 +161,11 @@ export function YaadKhanaPanel({
   };
 
   return (
-    <aside id="memories-panel" className="activity-panel permissions-panel" aria-label="Yaad-khana">
+    <aside id="memories-panel" className="activity-panel permissions-panel" aria-label="Memory">
       <div className="panel-heading">
         <div>
           <p className="eyebrow">WHAT THE TWINS REMEMBER</p>
-          <h2 ref={headingRef} tabIndex={-1}>Yaad-khana</h2>
+          <h2 ref={headingRef} tabIndex={-1}>Memory</h2>
         </div>
         <button className="history-close" type="button" onClick={onClose}>Close</button>
       </div>
@@ -191,13 +191,13 @@ export function YaadKhanaPanel({
         </div>
         <div className="model-segmented memory-views" role="group" aria-label="Show">
           <button type="button" className={view === 'memories' ? 'model-segment-active' : ''} aria-pressed={view === 'memories'} onClick={() => setView('memories')}>
-            Yaadein
+            Memories
           </button>
           <button type="button" className={view === 'diary' ? 'model-segment-active' : ''} aria-pressed={view === 'diary'} onClick={() => setView('diary')}>
             Diary{memories ? ` (${diaryCount})` : ''}
           </button>
           <button type="button" className={view === 'skills' ? 'model-segment-active' : ''} aria-pressed={view === 'skills'} onClick={() => setView('skills')} title="Skills you taught the twins and desks">
-            Hunar
+            Skills
           </button>
         </div>
         <div id="memory-tabpanel" role="tabpanel" aria-labelledby={`memory-tab-${twin}`}>

@@ -69,7 +69,7 @@ tasks to Badal on a free cloud model; memory, secrets and files never leave.
 | *"Priya ka birthday kab hai? WhatsApp pe wish draft kar do"* | Looks her up in Contacts and opens a WhatsApp draft. **You** press send; it never sends. |
 | *"meeting notes Notes app mein save kar do"* / *"Arijit ke gaane chalao"* | Saves a new note (after you approve) / plays from your Music library. |
 | *"office se ghar ka raasta dikhao"* / *"living room ki lights band karo"* | Opens Apple Maps / runs your Shortcut for it (every Shortcut run asks first). |
-| *"office mode sikh lo: VS Code kholo, Slack kholo, focus music chalao"* | Shows you the whole skill; once you approve, *"office mode"* runs those steps later (each step still asks as usual). Manage skills in Yaad-khana → **Hunar**. |
+| *"office mode sikh lo: VS Code kholo, Slack kholo, focus music chalao"* | Shows you the whole skill; once you approve, *"office mode"* runs those steps later (each step still asks as usual). Manage skills in Memory → **Skills**. |
 
 <p align="center">
   <img src="docs/assets/screenshots/coding-answer.png" alt="Vyom answering a question about the code" width="49%">
@@ -89,7 +89,7 @@ tasks to Badal on a free cloud model; memory, secrets and files never leave.
 - 🔌 **MCP servers:** add GitHub, databases, and other tools via `mcp.json` (every call is approved).
 - ✅ **Verified actions:** every reply ends with a list built only from real tool results, so the assistant never claims work it did not do.
 - 🗂️ **History:** search past conversations, resume one, or delete it.
-- 🧵 **Farmaan line:** send the next request while one runs; up to 5 wait their turn, shown in the Bahi-khata under **Line mein** with a ✕ to take one out.
+- 🧵 **Request line:** send the next request while one runs; up to 5 wait their turn, shown in **Activity** under **Waiting** with a ✕ to take one out.
 
 ## 👑 The Saltanat: two twins, ten desks
 
@@ -104,18 +104,18 @@ You are the Samrat; you only ever talk to Vyom and Vyomara. Behind them the
   desk reports back, and the twin tells you in its own voice. A desk may ask
   other desks for help (one hop, never a chain); Vishwa's code is checked by a
   verifier.
-- **Bahi-khata** (the ledger): every request with its steps, budget, help
+- **Activity** (the task ledger): every request with its steps, budget, help
   requests and checks; a stopped task resumes where it stopped, and up to five
   requests wait in line while one runs.
-- **Two people, not one prompt:** identity cards you can edit (**Pehchaan**),
+- **Two people, not one prompt:** identity cards you can edit (**Twins**),
   a mood with a cause that fades, a daily routine, a nightly diary, and an
   evolving self with a changelog. They never pressure you and always say they
   are AI when sincerely asked.
-- **Memory with privacy in code (Yaad-khana):** shared facts about you, what
+- **Memory with privacy in code:** shared facts about you, what
   each twin knows about the other, and a private vault per twin. "Vyom ko mat
   batana" stays with Vyomara, checked before anything is shown or spoken. You
   can pin, edit, forget, or go incognito.
-- **Saltanat page:** engines and work mode (Voice + work, or Deep work with a
+- **Settings page:** engines and work mode (Voice + work, or Deep work with a
   bigger coding model), memory in use, fuse status per engine, voices,
   permissions, privacy, Mini window, and the daily cap for messages the twins
   start themselves.
@@ -130,7 +130,7 @@ The design is in [the Saltanat picture](docs/empire-design.html) and
 </p>
 
 A small, always-on-top assistant for when you are working in VS Code, Chrome,
-or any other app. Turn it on in **Saltanat → Mini window over other apps**
+or any other app. Turn it on in **Settings → Mini window over other apps**
 (it is off by default). It shows:
 
 - whether it is listening, and what it heard;
@@ -184,7 +184,7 @@ Choose and manage models from the **Models** panel, with no code or config chang
 - start Ollama if it is not running.
 
 The default worker is `qwen3:14b`, with `qwen3:4b-instruct-2507-q4_K_M` as the
-fast talker for greetings and small talk. **Deep work** (Saltanat) switches to
+fast talker for greetings and small talk. **Deep work** (Settings) switches to
 a bigger coding model for large jobs: `vyom-deep`, made by
 `pnpm setup:modelfiles` from Gemma 4 26B by default, or from Qwen3-Coder-30B
 with `--deep-base <tag or .gguf file>`. A mode switch is one visible model
@@ -196,7 +196,7 @@ Speak Hindi, English, or a mix of the two. Speech recognition runs **on your Mac
 
 1. Install the speech runtime once: `brew install whisper.cpp`.
 2. In **Models → Voice recognition**, choose **Best · Hindi + English** (574 MB) or **Fast · English** (148 MB), or run `pnpm setup:hinglish` for the Hinglish model (Roman letters, about five times faster).
-3. For natural voices, run `pnpm setup:maya` (Maya 2 on Apple Silicon; pick each twin's voice in Saltanat). `pnpm setup:voice` installs the smaller Kokoro voice. Without either, the Mac's own voices speak.
+3. For natural voices, run `pnpm setup:maya` (Maya 2 on Apple Silicon; pick each twin's voice in Settings). `pnpm setup:voice` installs the smaller Kokoro voice. Without either, the Mac's own voices speak.
 4. Press the orb, or **⌥Space**, and talk.
 
 <details>
@@ -225,7 +225,7 @@ See [ADR-0018](docs/adr/0018-voice-wake-phrase-spoken-approvals.md).
 
 Nothing happens behind your back. **Full control** (Permissions, on by
 default) lets the twins search, open, run everyday commands and edit files
-without a card; every step still shows in the chat and the Bahi-khata, and the
+without a card; every step still shows in the chat and in Activity, and the
 rows below marked *always* ask even with full control on. Turn full control off
 and every action asks (ADR-0032).
 

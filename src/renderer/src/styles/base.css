@@ -291,17 +291,10 @@ h1 { color: #f0edf5; font-size: clamp(24px, 3vw, 32px); line-height: 1.2; }
 .activity-running { border-color: rgba(189, 156, 255, 0.35); color: #ceb9f5; }
 .activity-waiting { border-color: rgba(238, 174, 76, .42); color: #e6bd70; }
 .activity-content { flex: 1; min-height: 190px; padding-top: 20px; }
-.activity-empty { display: flex; align-items: flex-start; gap: 10px; margin-top: 5px; padding: 13px 11px; border: 1px dashed #303844; border-radius: 10px; color: #707d8b; }
-.activity-empty > span { font-size: 15px; }
-.activity-empty p { margin: 1px 0 0; font-size: 11px; line-height: 1.55; }
 .activity-list { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
 .activity-list li { display: flex; gap: 9px; color: #a7b0bc; font-size: 11px; line-height: 1.5; }
 .activity-check { color: var(--accent); font-size: 20px; line-height: 13px; }
 
-.privacy-card { display: flex; gap: 10px; padding: 14px 11px; border: 1px solid rgba(103, 216, 173, 0.14); border-radius: 11px; background: rgba(23, 41, 36, 0.23); }
-.privacy-icon { display: grid; place-items: center; width: 25px; height: 25px; flex: 0 0 auto; border-radius: 8px; background: rgba(103, 216, 173, 0.1); color: #77d2ad; }
-.privacy-card h3 { margin: 1px 0 5px; color: #b4e1ce; font-size: 11px; }
-.privacy-card p { margin: 0; color: #8fa79d; font-size: 10px; line-height: 1.55; }
 .planned-note { margin: 13px 2px 0; color: #697583; font-size: 9px; line-height: 1.6; }
 
 .history-panel { min-width: 0; }
@@ -420,3 +413,6 @@ h1 { color: #f0edf5; font-size: clamp(24px, 3vw, 32px); line-height: 1.2; }
 .conversation .composer { border-color: rgba(71, 105, 194, .38); border-radius: 20px; background: rgba(7, 18, 45, .94); box-shadow: 0 0 20px rgba(19, 61, 171, .12); }
 .conversation .composer:focus-within { border-color: rgba(107, 143, 235, .7); box-shadow: 0 0 0 2px rgba(51, 101, 240, .1); }
 .nav-badge { margin-left: auto; min-width: 16px; padding: 0 5px; border-radius: 999px; background: #f2c14e; color: #1a1300; font-size: 9px; font-weight: 800; line-height: 16px; text-align: center; }
+
+/* Headings that receive focus when a panel opens are a screen-reader landing spot, not a control: no ring. */
+[tabindex="-1"]:focus { outline: none; }

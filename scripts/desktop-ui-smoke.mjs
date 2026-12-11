@@ -232,7 +232,7 @@ try {
   const privacyStep = await nextStep('STEP 3 OF 4');
   const micStep = await nextStep('STEP 4 OF 4');
   assert(
-    aiStep.includes('Hum AI hain, insaan nahi') && privacyStep.includes('isi Mac par') && privacyStep.includes('Cloud helper tab tak band hai'),
+    aiStep.includes('They are AI, not people') && privacyStep.includes('isi Mac par') && privacyStep.includes('The cloud helper stays off'),
     'the introduction says plainly that the twins are AI and that data stays on the Mac',
   );
   assert(
@@ -240,12 +240,12 @@ try {
     'the last step offers a microphone test with a level meter',
   );
   await shot('onboarding');
-  await evaluate(`[...document.querySelectorAll('.onboarding button')].find(button => button.textContent === 'Shuru karein').click()`);
+  await evaluate(`[...document.querySelectorAll('.onboarding button')].find(button => button.textContent === 'Get started').click()`);
   await waitFor(async () => (await evaluate(`document.querySelector('.onboarding') === null`)) || undefined, 'the introduction to close');
   assert(await evaluate('window.vyomara.getOnboardingDone()'), 'finishing the introduction is remembered, so it shows only once');
   assert(
     await evaluate(`Boolean(document.querySelector('nav[aria-label="Main navigation"]') &&
-      document.querySelector('aside[aria-label="Bahi-khata"]') &&
+      document.querySelector('aside[aria-label="Activity"]') &&
       document.querySelector('.welcome-card'))`),
     'assistant opens with navigation, chat-first welcome, and task activity',
   );
@@ -726,7 +726,7 @@ try {
     input.dispatchEvent(new Event('input', { bubbles: true }));
   })()`);
   await evaluate(`document.querySelector('.reply-feedback-note button[type="submit"]').click()`);
-  await waitFor(async () => (await evaluate(`document.querySelector('.reply-feedback-status')?.textContent ?? ''`)).includes('shukriya') || undefined, 'the feedback thanks');
+  await waitFor(async () => (await evaluate(`document.querySelector('.reply-feedback-status')?.textContent ?? ''`)).includes('Thanks') || undefined, 'the feedback thanks');
   const { DatabaseSync: FeedbackDatabase } = await import('node:sqlite');
   const feedbackDb = new FeedbackDatabase(join(temporaryRoot, 'app-data', 'feedback.db'));
   const savedFeedback = feedbackDb.prepare("SELECT rating, note, prompt, reply FROM feedback WHERE rating = 'down'").all();
@@ -737,10 +737,10 @@ try {
   );
   assert(await evaluate(`document.activeElement?.getAttribute('aria-label') === 'Bad reply'`), 'sending the note puts focus back on the 👎 button');
   await evaluate(`document.getElementById('prompt').focus()`);
-  const farmaanCard = await evaluate(`document.querySelector('aside[aria-label="Bahi-khata"] .farmaan-card')?.textContent ?? ''`);
+  const farmaanCard = await evaluate(`document.querySelector('aside[aria-label="Activity"] .farmaan-card')?.textContent ?? ''`);
   assert(
-    farmaanCard.includes('FARMAAN') && farmaanCard.includes('Tell me one more thing.') && /of \d+ tool calls/u.test(farmaanCard),
-    'the Bahi-khata shows the last farmaan with its budget used',
+    farmaanCard.includes('TASK') && farmaanCard.includes('Tell me one more thing.') && /of \d+ tool calls/u.test(farmaanCard),
+    'Activity shows the last task with its budget used',
   );
   const stage = await evaluate(`[...document.querySelectorAll('.twin-stage .twin-card')].map(card => ({ label: card.getAttribute('aria-label'), lit: card.getAttribute('aria-pressed') }))`);
   assert(
@@ -771,13 +771,13 @@ try {
   const removedSections = await evaluate(`['Memory', 'Project workspace', 'Settings', 'Models', 'Permissions', 'Approvals']
     .every(label => ![...document.querySelectorAll('.side-nav button')]
       .some(button => button.innerText.trim() === label))`);
-  assert(removedSections, 'settings live in Saltanat, not in the rail (no Models, Permissions or Approvals items)');
+  assert(removedSections, 'settings live in Settings, not in the rail (no Models, Permissions or Approvals items)');
   const railLabels = await evaluate(`[...document.querySelectorAll('.side-nav .side-nav-text')].map(label => label.textContent)`);
   assert(
-    ['Baat', 'Bahi-khata', 'Yaad-khana', 'Pehchaan', 'Itihaas', 'Saltanat'].every(label => railLabels.includes(label)),
+    ['Chat', 'Activity', 'Memory', 'Twins', 'History', 'Settings'].every(label => railLabels.includes(label)),
     `the rail uses the empire words with tooltips (${railLabels.join(', ')})`,
   );
-  await clickButton('Itihaas');
+  await clickButton('History');
   await waitFor(() => evaluate('document.getElementById("history-panel") !== null'), 'opening History');
   assert(
     await evaluate('document.activeElement?.textContent.trim() === "History"'),
@@ -785,7 +785,7 @@ try {
   );
   assert(
     await evaluate(`(() => {
-      const trigger = [...document.querySelectorAll('button')].find(button => button.innerText.trim().endsWith('Itihaas'));
+      const trigger = [...document.querySelectorAll('button')].find(button => button.innerText.trim().endsWith('History'));
       return trigger?.getAttribute('aria-expanded') === 'true' &&
         trigger.getAttribute('aria-controls') === 'history-panel';
     })()`),
@@ -802,7 +802,7 @@ try {
     expanded: document.activeElement?.getAttribute('aria-expanded'),
   })`);
   assert(
-    historyRestoredFocus.text?.trim().endsWith('Itihaas') === true,
+    historyRestoredFocus.text?.trim().endsWith('History') === true,
     `History Escape restores focus to its toolbar trigger: ${JSON.stringify(historyRestoredFocus)}`,
   );
 
@@ -836,7 +836,7 @@ try {
   // Spec §13: the chats above were traced; the activity drawer lists them and opens one span tree.
   const traceCount = await waitFor(async () => {
     const count = await evaluate(`(() => {
-      const card = document.querySelector('aside[aria-label="Bahi-khata"] section[aria-label="Traces"]');
+      const card = document.querySelector('aside[aria-label="Activity"] section[aria-label="Traces"]');
       if (!card) return 0;
       card.querySelector('.trace-refresh').click();
       return card.querySelectorAll('.trace-row').length;
@@ -865,34 +865,34 @@ try {
     const text = await evaluate(`document.querySelector('.unfinished-task')?.textContent ?? ''`);
     return text.includes('Fix the failing cart test') ? text : undefined;
   }, 'the unfinished-task banner');
-  assert(unfinished.includes('Pichhla kaam adhoora') && unfinished.includes('Continue'), 'an unfinished task from an earlier run is offered with Continue');
+  assert(unfinished.includes('Unfinished task') && unfinished.includes('Continue'), 'an unfinished task from an earlier run is offered with Continue');
   await evaluate(`document.querySelector('.unfinished-dismiss').click()`);
   await waitFor(async () => (await evaluate(`document.querySelector('.unfinished-task') === null`)) || undefined, 'the banner to close');
   assert(true, 'dismissing the unfinished task removes the banner');
 
   // Saltanat: engines (health, memory bar, breakers), settings links, privacy.
-  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Saltanat')).click()`);
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Settings')).click()`);
   const saltanat = await waitFor(async () => {
     const text = await evaluate(`document.querySelector('#saltanat-panel')?.textContent ?? ''`);
     return text.includes('Ollama') ? text : undefined;
-  }, 'the Saltanat page');
+  }, 'the Settings page');
   assert(
     saltanat.includes('Engines') && saltanat.includes('held by models') && saltanat.includes('Proactive messages') && saltanat.includes('Today: 0 of 3') && saltanat.includes('Voices') && saltanat.includes('Mode:') && saltanat.includes('Cloud helper is off') &&
-      await evaluate(`document.activeElement?.textContent === 'Saltanat'`),
-    'Saltanat shows Ollama health, the mode, the memory bar, voices, proactive messages (0 of 3 today), settings and privacy, focus on its heading',
+      await evaluate(`document.activeElement?.textContent === 'Settings'`),
+    'Settings shows Ollama health, the mode, the memory bar, voices, proactive messages (0 of 3 today), settings and privacy, focus on its heading',
   );
   await shot('saltanat');
-  await evaluate(`[...document.querySelectorAll('#saltanat-panel .saltanat-link')].find(button => button.textContent.startsWith('Pehchaan')).click()`);
-  await waitFor(async () => (await evaluate(`document.querySelector('#identity-panel') !== null && document.querySelector('#saltanat-panel') === null`)) || undefined, 'Pehchaan from Saltanat');
-  assert(true, 'a Saltanat link opens that setting in place of the page');
-  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Yaad-khana')).click()`);
+  await evaluate(`[...document.querySelectorAll('#saltanat-panel .saltanat-link')].find(button => button.textContent.startsWith('Twins')).click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#identity-panel') !== null && document.querySelector('#saltanat-panel') === null`)) || undefined, 'Twins from Settinat');
+  assert(true, 'a Settings link opens that setting in place of the page');
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Memory')).click()`);
   const memoriesText = await waitFor(async () => {
     const text = await evaluate(`document.querySelector('#memories-panel')?.textContent ?? ''`);
     return text.includes('surprise gift') ? text : undefined;
-  }, 'Yaad-khana');
+  }, 'Memory');
   assert(
-    memoriesText.includes('Niji (private)') && memoriesText.includes('kept from Vyomara') && memoriesText.includes('heard by Vyom') && memoriesText.includes('you said'),
-    'Yaad-khana opens on Vyom’s tab with his private vault and each item’s provenance (who heard it, how, kept from whom)',
+    memoriesText.includes('Private') && memoriesText.includes('kept from Vyomara') && memoriesText.includes('heard by Vyom') && memoriesText.includes('you said'),
+    'Memory opens on Vyom’s tab with his private vault and each item’s provenance (who heard it, how, kept from whom)',
   );
   await evaluate(`document.querySelector('#memory-tab-vyomara').click()`);
   const vyomaraTab = await waitFor(async () => {
@@ -920,7 +920,7 @@ try {
   await shot('yaad-khana');
   assert(editedText.includes('you edited') && editedText.includes('kept from Vyomara'), 'Edit saves the new wording, marks it as edited by you, and keeps it private');
   const memoryActions = await evaluate(`[...document.querySelectorAll('#memories-panel .memory-actions button')].map(button => button.textContent)`);
-  assert(memoryActions.includes('Export all') && memoryActions.includes('Forget today'), 'Yaad-khana offers Export all and Forget today');
+  assert(memoryActions.includes('Export all') && memoryActions.includes('Forget today'), 'Memory offers Export all and Forget today');
   await evaluate(`[...document.querySelectorAll('#memories-panel .memory-actions button')].find(button => button.textContent === 'Forget today').click()`);
   const forgetConfirm = await waitFor(async () => {
     const text = await evaluate(`document.querySelector('#memories-panel .memory-actions')?.textContent ?? ''`);
@@ -955,7 +955,7 @@ try {
   await evaluate(`document.querySelector('#memories-panel button[aria-label^="Show diary entry"]').click()`);
   await waitFor(async () => (await evaluate(`document.querySelector('#memory-tabpanel')?.textContent ?? ''`)).includes('sambhal kar') || undefined, 'the shown diary entry');
   assert(true, 'Show brings the diary entry back');
-  await evaluate(`[...document.querySelectorAll('#memories-panel .memory-views button')].find(button => button.textContent === 'Yaadein').click()`);
+  await evaluate(`[...document.querySelectorAll('#memories-panel .memory-views button')].find(button => button.textContent === 'Memories').click()`);
 
   // ⌘K (Meta = 4 in CDP modifiers) opens the palette; Escape closes it without closing the open panel.
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'k', code: 'KeyK', windowsVirtualKeyCode: 75, modifiers: 4 });
@@ -963,11 +963,11 @@ try {
   await waitFor(async () => (await evaluate(`document.activeElement?.classList.contains('palette-input') === true`)) || undefined, 'the command palette');
   await evaluate(`(() => {
     const input = document.querySelector('.palette-input');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'pehch');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'twins');
     input.dispatchEvent(new Event('input', { bubbles: true }));
   })()`);
   const paletteTop = await waitFor(async () => (await evaluate(`document.querySelector('.palette-option-active .palette-label')?.textContent ?? ''`)) || undefined, 'palette results');
-  assert(paletteTop === 'Pehchaan', `⌘K opens the command palette and typing finds Pehchaan first (${paletteTop})`);
+  assert(paletteTop === 'Twins', `⌘K opens the command palette and typing finds Twins first (${paletteTop})`);
   await pressKey('Escape', 'Escape', 27);
   await waitFor(async () => (await evaluate(`document.querySelector('.palette') === null`)) || undefined, 'the palette to close');
   assert(await evaluate(`document.querySelector('#memories-panel') !== null`), 'Escape closes the palette and leaves the open panel alone');
@@ -982,8 +982,8 @@ try {
   const memoryHit = await waitFor(async () => (await evaluate(`document.querySelector('.palette-option-active')?.textContent ?? ''`)).includes('surprise gift') || undefined, 'a memory in the palette');
   await shot('palette');
   await pressKey('Enter', 'Enter', 13);
-  await waitFor(async () => (await evaluate(`document.querySelector('.palette') === null && document.querySelector('#memories-panel') !== null`)) || undefined, 'Yaad-khana from the palette');
-  assert(memoryHit, 'the palette finds memories and Enter opens Yaad-khana');
+  await waitFor(async () => (await evaluate(`document.querySelector('.palette') === null && document.querySelector('#memories-panel') !== null`)) || undefined, 'Memory from the palette');
+  assert(memoryHit, 'the palette finds memories and Enter opens Memory');
 
   const incognitoOff = await evaluate(`document.querySelector('.composer .composer-incognito')?.getAttribute('aria-pressed')`);
   await evaluate(`document.querySelector('.composer .composer-incognito').click()`);
@@ -1002,8 +1002,8 @@ try {
   await waitFor(async () => (await evaluate(`document.querySelector('.composer .composer-incognito')?.getAttribute('aria-pressed') === 'false'`)) || undefined, 'incognito to switch off');
   assert(true, 'the Incognito switch turns off again');
 
-  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Saltanat')).click()`);
-  await waitFor(async () => (await evaluate(`document.querySelector('#saltanat-panel .saltanat-link') !== null`)) || undefined, 'Saltanat for Permissions');
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Settings')).click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#saltanat-panel .saltanat-link') !== null`)) || undefined, 'Settings for Permissions');
   await evaluate(`[...document.querySelectorAll('#saltanat-panel .saltanat-link')].find(button => button.textContent.startsWith('Permissions')).click()`);
   const cloudSwitch = await waitFor(async () => {
     const state = await evaluate(`(() => {
@@ -1021,8 +1021,8 @@ try {
     'Permissions has a Cloud helper switch, off by default, that says what stays on the Mac and that the key is missing',
   );
 
-  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Saltanat')).click()`);
-  await waitFor(async () => (await evaluate(`document.querySelector('#saltanat-panel .saltanat-link') !== null`)) || undefined, 'Saltanat for Models');
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Settings')).click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#saltanat-panel .saltanat-link') !== null`)) || undefined, 'Settings for Models');
   await evaluate(`[...document.querySelectorAll('#saltanat-panel .saltanat-link')].find(button => button.textContent.startsWith('Models')).click()`);
   const workMode = await waitFor(async () => {
     const state = await evaluate(`(() => {
@@ -1043,7 +1043,7 @@ try {
     'Models shows the work mode switch (spec §9.2), Voice + work by default, with Deep work one visible click away',
   );
 
-  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Pehchaan')).click()`);
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Twins')).click()`);
   const identity = await waitFor(async () => {
     const state = await evaluate(`(() => {
       const panel = document.querySelector('#identity-panel');
@@ -1059,7 +1059,7 @@ try {
   }, 'the identity card panel');
   assert(
     identity.twins.includes('Vyom') && identity.twins.includes('Vyomara') && identity.save && identity.headingFocused,
-    'Pehchaan opens with both twins, a Save button and focus on its heading',
+    'Twins opens with both twins, a Save button and focus on its heading',
   );
   await evaluate(`[...document.querySelectorAll('#identity-panel [role=radio]')].find(button => button.textContent === 'Vyomara').click()`);
   await waitFor(async () => (await evaluate(`document.querySelector('#identity-panel .identity-preview')?.textContent ?? ''`)).includes('Vyomara, female') || undefined, 'Vyomara’s card');
@@ -1077,7 +1077,7 @@ try {
   }, 'the evolving self section');
   assert(
     selfStart.empty && selfStart.aria.includes('Vyomara') && !/[ऀ-ॿ]/u.test(selfStart.value),
-    'Pehchaan shows Vyomara’s evolving self in Roman script with an empty changelog',
+    'Twins shows Vyomara’s evolving self in Roman script with an empty changelog',
   );
   await evaluate(`(() => {
     const text = document.querySelector('#identity-panel .identity-self textarea');

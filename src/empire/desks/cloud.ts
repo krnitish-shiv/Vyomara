@@ -73,7 +73,7 @@ export async function runCloudDesk(desk: DeskCard, task: string, signal: AbortSi
   let reason: FallbackReason = 'capacity';
   for (const engine of deps.engines) {
     signal.throwIfAborted();
-    const label = `${desk.name} (${cloudModelLabel(engine.model)}) se madad li`;
+    const label = `Help from ${desk.name} (${cloudModelLabel(engine.model)})`;
     deps.onActivity?.({ id, toolId: 'cloud_helper', label, status: 'running' });
     try {
       const reply = await engine.provider.complete([{ role: 'user', content }], signal, [], undefined, CLOUD_SYSTEM_PROMPT);

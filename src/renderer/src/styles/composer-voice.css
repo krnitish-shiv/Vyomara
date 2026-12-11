@@ -23,9 +23,6 @@
 .tool-execution-state { margin: 0; color: #aebfe4; font-size: 9px; }
 .tool-execution-detail { margin: 0; color: #7284a9; font-size: 8px; line-height: 1.5; }
 .activity-cancel { justify-self: start; padding: 5px 8px; border: 1px solid rgba(192, 75, 96, .4); border-radius: 7px; background: rgba(97, 27, 49, .38); color: #ff9daa; font-size: 9px; cursor: pointer; }
-.privacy-card { border-color: rgba(65, 91, 156, .27); background: rgba(9, 24, 49, .6); }
-.privacy-card h3 { color: #b4c7eb; }
-.privacy-card p { color: #8194b2; }
 .voice-status-card { display: flex; align-items: center; gap: 9px; padding: 10px; border: 1px solid rgba(65, 91, 156, .26); border-radius: 9px; background: rgba(9, 20, 46, .56); }
 .voice-status-card > span { color: #a28aff; font-size: 16px; }
 .voice-status-card div { display: grid; gap: 4px; }

@@ -223,7 +223,7 @@ export function ActionApprovalCard({
             {proposal.steps.map((step, index) => <li key={index}>{step}</li>)}
           </ol>
           <p className="file-operation-warning">
-            {proposal.replaces ? 'Replaces the skill with this name. ' : ''}Saved on this Mac. It grants no permission: every step still asks you as usual. Delete it anytime in Yaad-khana.
+            {proposal.replaces ? 'Replaces the skill with this name. ' : ''}Saved on this Mac. It grants no permission: every step still asks you as usual. Delete it anytime in Memory → Skills.
           </p>
         </>
       )}

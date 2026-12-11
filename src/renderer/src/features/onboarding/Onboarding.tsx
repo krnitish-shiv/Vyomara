@@ -75,7 +75,7 @@ export function Onboarding({ onFinish }: { readonly onFinish: () => void }) {
           <span className="onboarding-spacer" />
           {step > 0 && <button className="history-close" type="button" onClick={() => setStep(index => index - 1)}>Back</button>}
           <button className="model-use" type="button" onClick={() => (last ? finish() : setStep(index => index + 1))}>
-            {last ? 'Shuru karein' : 'Next'}
+            {last ? 'Get started' : 'Next'}
           </button>
         </div>
       </div>

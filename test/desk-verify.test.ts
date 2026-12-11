@@ -52,7 +52,7 @@ test('a Vishwa change that passes is verified once; the verdict rides in the rep
   assert.deepEqual(outcome.report.verification, { verdict: 'pass', reasons: ['diff matches'], missing: [] });
   assert.equal(outcome.report.confidence, 'high');
   assert.deepEqual(deps.notes, [['verify.done', { desk: 'vishwa', verdict: 'pass', attempt: 1 }]]);
-  assert.deepEqual(deps.activity.map(item => `${item.toolId}:${item.status}:${item.label}`), ['desk_verify:running:Vishwa ka kaam jaancha', 'desk_verify:done:Vishwa ka kaam jaancha']);
+  assert.deepEqual(deps.activity.map(item => `${item.toolId}:${item.status}:${item.label}`), ['desk_verify:running:Checked Vishwa’s work', 'desk_verify:done:Checked Vishwa’s work']);
 });
 
 test('on fail Vishwa is resumed once with the reasons, then checked again with all the work', async () => {

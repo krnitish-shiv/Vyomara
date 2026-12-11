@@ -120,9 +120,9 @@ test('Vishwa asks Khoj, is resumed, the verifier passes, and the twin gets the r
   assert.deepEqual(commands, ['pnpm test']);
 
   // The drawer shows the help hop and the check.
-  assert.ok(activity.includes('desk_help:running:Vishwa ne Khoj se madad maangi'));
-  assert.ok(activity.includes('desk_help:done:Vishwa ne Khoj se madad maangi'));
-  assert.ok(activity.includes('desk_verify:done:Vishwa ka kaam jaancha'));
+  assert.ok(activity.includes('desk_help:running:Vishwa asked Khoj for help'));
+  assert.ok(activity.includes('desk_help:done:Vishwa asked Khoj for help'));
+  assert.ok(activity.includes('desk_verify:done:Checked Vishwa’s work'));
   assert.ok(activity.some(line => line.startsWith('delegate:done:Handing to Vishwa')));
 
   // The ledger: help requested, help done, verified.

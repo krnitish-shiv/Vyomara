@@ -1,7 +1,7 @@
 /**
  * Pure helpers for the Bahi-khata drawer (code-organisation §5.3): from the
  * request's tool activity, which desks (vibhaag) are working, the help
- * requests between them ("Vishwa ne Khoj se madad maangi"), the verifier, and
+ * requests between them ("Vishwa asked Khoj for help"), the verifier, and
  * how much of the task's budget is used.
  */
 import type { DesktopToolActivity } from '../../../../desktop/contracts.ts';

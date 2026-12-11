@@ -166,7 +166,7 @@ test('one hop: Vishwa asks Khoj; Khoj\'s answer resumes Vishwa; ledger and drawe
   const resumed = seen.at(-1) ?? '';
   assert.match(resumed, /Fix the failing GST cart test in \/work\/shop\.\n\nHelp from Khoj \(done\): GST on laptops is 18% \(CBIC, 2026\)\./u);
 
-  assert.deepEqual(activity.map(item => `${item.status}:${item.label}`), ['running:Vishwa ne Khoj se madad maangi', 'done:Vishwa ne Khoj se madad maangi']);
+  assert.deepEqual(activity.map(item => `${item.status}:${item.label}`), ['running:Vishwa asked Khoj for help', 'done:Vishwa asked Khoj for help']);
   assert.equal(activity[0]?.id, activity[1]?.id);
   const store = new LedgerStore(dir);
   t.after(() => store.close());

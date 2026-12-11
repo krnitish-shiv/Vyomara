@@ -20,41 +20,41 @@ export interface OnboardingStep {
 
 export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
   {
-    title: 'Namaste! Hum Vyom aur Vyomara hain.',
+    title: 'Meet Vyom and Vyomara',
     lines: [
       { twin: 'vyom', text: 'Namaste! Main Vyom hoon.' },
       { twin: 'vyomara', text: 'Aur main Vyomara. Hum dono aapke AI twins hain: do alag log, ek hi team.' },
     ],
     points: [
-      'Naam lekar bulaiye: “Vyomara, …” ya “Vyom bhai, …”. Jisko bulayenge, wahi jawab dega.',
-      'Hum code, research, planning aur roz ke kaam mein madad karte hain; peeche hamari team (desks) kaam karti hai.',
+      'Call a twin by name: “Vyomara, …” or “Vyom, …”. Only the twin you call answers.',
+      'They help with code, research, planning and everyday tasks; ten desks work behind them.',
     ],
   },
   {
-    title: 'Hum AI hain, insaan nahi.',
+    title: 'They are AI, not people',
     lines: [
       { twin: 'vyomara', text: 'Hum AI hain, insaan nahi. Galti ho sakti hai, aur jab pakka nahi pata, hum saaf bata denge.' },
-      { twin: 'vyom', text: 'Files badalne ya koi action chalane se pehle hum aapse poochenge.' },
+      { twin: 'vyom', text: 'Hum jo bhi karenge, woh aapko dikhega, aur delete jaise risky kaam se pehle hum aapse poochenge.' },
     ],
     points: [
-      'Har kaam ka hisaab Bahi-khata mein dikhta hai.',
-      'Aap kabhi bhi “stop” bol kar ya Cancel daba kar rok sakte hain.',
+      'Every task and step shows in Activity.',
+      'Say “stop” or press Cancel at any time.',
     ],
   },
   {
-    title: 'Aapka data aapke Mac par.',
+    title: 'Your data stays on your Mac',
     lines: [
       { twin: 'vyom', text: 'Aapki baatein, awaaz aur yaadein isi Mac par rehti hain.' },
-      { twin: 'vyomara', text: 'Hum jo yaad rakhte hain, woh aap Yaad-khana mein dekh, badal aur mita sakte hain.' },
+      { twin: 'vyomara', text: 'Hum jo yaad rakhte hain, woh aap Memory mein dekh, badal aur mita sakte hain.' },
     ],
     points: [
-      'Incognito: us conversation mein kuch yaad nahi rakha jaata.',
-      'Passwords aur keys kabhi save nahi hote.',
-      'Cloud helper tab tak band hai jab tak aap khud Permissions mein on na karein.',
+      'Incognito: nothing from that conversation is remembered.',
+      'Passwords and keys are never saved.',
+      'The cloud helper stays off unless you turn it on in Permissions.',
     ],
   },
   {
-    title: 'Mic test',
+    title: 'Microphone test',
     lines: [
       { twin: 'vyomara', text: 'Ab mic check kar lete hain. Kuch boliye, jaise “Vyomara, kaise ho?”' },
     ],
