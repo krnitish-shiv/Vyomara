@@ -1,6 +1,6 @@
 /** The model port every engine implements, and its typed errors. */
 import type { SessionMessage } from '../../session/session.ts';
-import type { ModelToolDefinition } from '../../tools/contracts.ts';
+import type { ModelToolDefinition } from '../../core/contracts/tool.ts';
 
 /** What one model call cost, when the engine reports it (Ollama's done line). Counts and times only. */
 export interface ProviderUsage {

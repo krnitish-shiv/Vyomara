@@ -23,7 +23,7 @@ import { runRequest } from '../../../src/app/application.ts';
 import { loadConfig, validateOllamaModel, type AppConfig } from '../../../src/config/config.ts';
 import type { PersonaId } from '../../../src/core/persona.ts';
 import { createLogger } from '../../../src/diagnostics/logger.ts';
-import { FileOperationApprovalManager } from '../../../src/desktop/file-operation-approval.ts';
+import { FileOperationApprovalManager } from '../../../src/empire/governance/safety/file-operation-approval.ts';
 import { MemoryItemStore } from '../../../src/storage/memory-items.ts';
 import type { ActionApprovalPort } from '../../../src/tools/actions/index.ts';
 import { ShellCommandRunner } from '../../../src/connectors/shell/runner.ts';

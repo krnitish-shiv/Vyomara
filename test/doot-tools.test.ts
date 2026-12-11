@@ -13,7 +13,7 @@ import { MacShortcuts } from '../src/connectors/mac/shortcuts.ts';
 import { mapsUrl } from '../src/core/maps.ts';
 import { normalizePhone, slackUrl, waMeUrl, whatsappUrl, type MessageDraft } from '../src/core/messages.ts';
 import { MAX_SHORTCUT_OUTPUT, MAX_SHORTCUTS, type ShortcutsPort } from '../src/core/shortcuts.ts';
-import { fullControlAllows } from '../src/desktop/full-control.ts';
+import { fullControlAllows } from '../src/empire/governance/safety/full-control.ts';
 import { ApprovalMemory, type ActionProposal, type ApprovalDecision } from '../src/tools/actions/index.ts';
 import { ToolFailure, ToolRegistry } from '../src/tools/contracts.ts';
 import { registerMapsTool } from '../src/tools/maps/index.ts';

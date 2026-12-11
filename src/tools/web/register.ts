@@ -5,6 +5,7 @@ import { type Tool, ToolFailure, type ToolRegistry } from '../contracts.ts';
 import type { ActionToolPorts } from '../actions/ports.ts';
 import { dropNulls, isRecord, onlyKeys, validateWebUrl } from '../actions/validation.ts';
 import { BUILT_IN_SEARCH_HOSTS, builtInSearch } from './search.ts';
+import { isPrivateHost } from '../../core/contracts/web.ts';
 
 interface NewsInput {
   readonly topic?: string;
@@ -21,23 +22,6 @@ function newsInputError(value: unknown): string | undefined {
   return undefined;
 }
 
-
-/** Hosts Vyomara must never fetch on the model's behalf (loopback, private, link-local). */
-export function isPrivateHost(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/gu, '');
-  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) return true;
-  if (host === '0.0.0.0' || host === '::' || host === '::1') return true;
-  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/u.exec(host);
-  if (ipv4) {
-    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
-    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
-  }
-  if (host.includes(':')) {
-    return /^(?:fc|fd|fe8|fe9|fea|feb)/u.test(host) || host.startsWith('::ffff:');
-  }
-  return false;
-}
 
 interface FetchInput {
   readonly url: string;

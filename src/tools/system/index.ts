@@ -2,39 +2,8 @@ import { ToolFailure, type Tool, type ToolRegistry } from '../contracts.ts';
 import type { ActionApprovalPort } from '../actions/index.ts';
 import { looksSecret } from '../../storage/memory-store.ts';
 
-/** Something the Mac itself does; the desktop implements it (see MacSystemControl). */
-export type SystemAction =
-  | { readonly kind: 'volume'; readonly level: number }
-  | { readonly kind: 'mute' }
-  | { readonly kind: 'unmute' }
-  | { readonly kind: 'dark_mode'; readonly state: 'on' | 'off' | 'toggle' }
-  | { readonly kind: 'lock_screen' }
-  | { readonly kind: 'sleep' }
-  | { readonly kind: 'screenshot' }
-  /** Screen understanding: the text on screen via on-device OCR (the image never leaves the Mac). */
-  | { readonly kind: 'read_screen' }
-  | { readonly kind: 'clipboard_get' }
-  | { readonly kind: 'clipboard_set'; readonly text: string }
-  | { readonly kind: 'notify'; readonly title: string; readonly text: string }
-  | { readonly kind: 'type_text'; readonly text: string }
-  | { readonly kind: 'press_key'; readonly key: string }
-  | { readonly kind: 'open_settings'; readonly pane: string }
-  | { readonly kind: 'wifi'; readonly state: 'on' | 'off' }
-  | { readonly kind: 'running_apps' };
-
-export interface SystemResult {
-  /** What happened, for the model ("Volume set to 40%"). */
-  readonly detail: string;
-  /** Clipboard text, when read. */
-  readonly text?: string;
-  /** The screenshot file. */
-  readonly path?: string;
-  readonly apps?: readonly string[];
-}
-
-export interface SystemControlPort {
-  perform(action: SystemAction, signal: AbortSignal): Promise<SystemResult>;
-}
+export type { SystemAction, SystemControlPort, SystemResult } from '../../core/contracts/system.ts';
+import type { SystemAction, SystemControlPort } from '../../core/contracts/system.ts';
 
 /** A key combination the model may press: modifiers plus one key, e.g. "cmd+s", "enter", "shift+tab". */
 export const KEY_COMBINATION = /^(?:(?:cmd|command|ctrl|control|alt|option|shift)\+){0,4}(?:[a-z0-9]|enter|return|tab|space|delete|backspace|escape|esc|left|right|up|down|home|end|pageup|pagedown|f[1-9]|f1[0-2])$/u;

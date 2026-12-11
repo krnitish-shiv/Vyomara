@@ -19,10 +19,10 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 
 | File | Lines | What it is |
 |---|---|---|
-| `src/main/index.ts` | 515 | After R6: boot, the chat request (`vyomara:chat-send`, `chat-cancel`), warm-up and quit. Everything else is in `main/ipc`, `main/services` and `main/windows` (below). |
-| `src/preload/index.ts` | 236 | The typed `window.vyomara` bridge. |
-| `src/renderer/src/ui/App.tsx` | 2075 | The whole main window UI in one component: chat, composer, history, voice, persona, approvals, plan, activity drawer, panels. It has 51 `useState` and 17 `useEffect` calls. |
-| `src/cli.ts` | 470 | The terminal app (`pnpm dev`), with terminal approvals and storage commands. |
+| `src/main/index.ts` | 436 | After R8: boot, warm-up and quit; the chat request (`vyomara:chat-send`, `chat-cancel`) is `main/ipc/chat.ts`. Everything else is in `main/ipc`, `main/services` and `main/windows` (below). |
+| `src/preload/index.ts` | 330 | The typed `window.vyomara` bridge. |
+| `src/renderer/src/ui/App.tsx` | 440 (was 2075) | The main window after R7: places the features; state in one reducer store (`renderer/src/app/`), logic in feature hooks. |
+| `src/cli.ts` + `src/cli/` | 2 + 590 | The terminal app (`pnpm dev`), with terminal approvals and storage commands. |
 
 ### Agent (after R5)
 
@@ -56,7 +56,7 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 | `src/engines/llm/` (R3) | 878 | `provider.ts` (the `ModelProvider` port and errors), `ollama/client.ts` (the Ollama engine class), `ollama/wire.ts` (think, keep-alive, message/tool conversion), `ollama/stream.ts` (bounded body/stream reading), `placeholder.ts`; import via `index.ts`. |
 | `src/storage/` main store (R8d) | 1,181 | `sqlite-store.ts` (the `SqliteStore` facade callers import, 169), `db.ts` (open, pragmas, `migrate` 1→3, `PersistenceError`, row checks, 232), `sessions.ts` (206), `settings.ts` (app settings + filesystem roots, 134), `usage.ts` (42), `memories.ts` (legacy table, 81), `audit.ts` (34), `backups.ts` (export, inspect, restore, 283). See `src/storage/README.md`. |
 | `src/storage/memory-store.ts` | 142 | Fact memory, `relevant()` and `looksSecret`. |
-| `src/app/application.ts` | 288 | `runRequest`, `createProvider`, `createTools`, sessions, model settings. Shared by the CLI and the desktop. |
+| `src/app/application.ts` | 10 (re-exports `src/app/*`) | `runRequest`, `createProvider`, `createTools`, sessions, model settings. Shared by the CLI and the desktop. |
 | `src/session/session.ts`, `src/tasks/task-run.ts`, `src/types.ts`, `src/config/config.ts`, `src/diagnostics/*` | — | Session messages, task lifecycle, shared types, config, logging. |
 
 ### Main process (after R6, 2026-11-29)
@@ -73,7 +73,7 @@ The codebase has about 22,300 lines of TypeScript across 95 source files, 44 tes
 
 | Path | What it holds |
 |---|---|
-| `src/renderer/src/ui/App.tsx` | ~1620 lines: state, voice and request logic, layout. Topbar, welcome card and conversation list still inline. |
+| `src/renderer/src/ui/App.tsx` | 440 lines after R7: derives what the screen shows and places the features. State is one reducer store in `src/renderer/src/app/` (`store.ts`, `refs.ts`, `types.ts`, `desktop-events.ts`); logic is in feature hooks (`use*.ts`). |
 | `src/renderer/src/features/` | `history/`, `activity/`, `navigation/` (SideNav), `composer/`, `chat/` (one message), `ledger/` (Continue banner), `approvals/`, `panels/` (Models, Permissions, Memories), `identity/` (Pehchaan-patra editor + evolving self with changelog), `mood/` (mood line under the twin picker), `pip/`, `voice/` (capture, dictation, playback). README lists each. |
 | `src/renderer/src/styles/` | `index.css` imports, in cascade order: `base`, `composer-voice`, `agent`, `pip`, `nav-panels`, `orb`, `chat-extras`, `glass`, `responsive`, `permissions`. The built CSS is identical to the old single file. |
 
@@ -178,7 +178,7 @@ Every module the empire still needs exists as a placeholder: a doc comment (what
 | Approvals and safety | `action-approval.ts`, `file-operation-approval.ts`, `full-control.ts`, `change-journal.ts`, `vscode-diff.ts` |
 | Hearing (STT) | `src/engines/stt/`: `local-whisper.ts`, `whisper-server.ts`, `hinglish-model.ts` (R3) |
 | Speaking (TTS) | `src/engines/tts/`: `mac-speech.ts`, `natural-voice.ts`; `src/voice/`: `speech-queue.ts`, `self-echo.ts` (R3); Devanagari→Roman in `src/core/hinglish/roman.ts` |
-| IPC | `contracts.ts` (339 lines; every desktop type in one file), `validation.ts`, `session-export.ts`, `ui-scale.ts` |
+| IPC | `contracts.ts` (155 lines: the `window.vyomara` API; the shapes by feature in `contracts/*.ts`, R8), `validation.ts`, `session-export.ts`, `ui-scale.ts` |
 | Renderer-safe voice logic (`src/voice/shared/`, moved in R2) | `wake.ts` (wake and twin, was `voice-intents.ts`), `phrase-detector.ts`, `turn-taking.ts`, `clause-stream.ts`, `acknowledgement.ts` |
 | Pure helpers (`src/core/`, moved in R2) | `text/{bounded,diff,text-replace,html-text,rss,link-alias,link-check,vetted-stream}.ts`, `hinglish/{match,devanagari}.ts`, `persona.ts` |
 
@@ -378,9 +378,9 @@ Do this before any empire code, in small commits. After **every** commit:
 | R4 ✅ | Split `tools/filesystem-tools.ts`, `action-tools.ts` and `utility-tools.ts` into groups; move clients to `connectors/` | medium (big files, but pure moves) |
 | R5 ✅ | Split `agent/agent.ts` into `loop/`, `nudges/`, `prompt/` and `describe-tool-call.ts` | medium |
 | R6 ✅ (chat stays for padaav 1) | Split `main/index.ts`: `state.ts`, `windows/`, `ipc/*` (one file per feature), `services/` | medium |
-| R7 (most done; state store and topbar/welcome left) | Split `App.tsx` into `features/*` with one reducer store; split the CSS | medium (run the UI smoke test and do a manual check) |
-| R8 | Split `sqlite-store.ts`, `cli.ts` and `application.ts`; move the evals to `evals/`; mirror the tests | low |
-| R9 | Remove the allow-list from the architecture test: zero violations | none |
+| R7 ✅ (2026-12-11: one reducer store in `renderer/src/app/`, feature hooks `use*.ts`, `features/topbar/` and `features/welcome/`; `App.tsx` 1,824 → 440 lines; UI smoke test unchanged) | Split `App.tsx` into `features/*` with one reducer store; split the CSS | medium (run the UI smoke test and do a manual check) |
+| R8 ✅ (2026-12-11: store, CLI, app and evals were already split; also `main/index.ts` → `ipc/chat.ts` + `services/desktop-tools.ts`, `desktop/contracts.ts` → `contracts/*`, `ollama/client.ts` → `ollama/models.ts`; tests stay flat, not mirrored) | Split `sqlite-store.ts`, `cli.ts` and `application.ts`; move the evals to `evals/`; mirror the tests | low |
+| R9 ✅ (2026-12-11: shared types in `core/contracts/`; approvals, full control and change journal moved to `empire/governance/safety/`; no allow-list left) | Remove the allow-list from the architecture test: zero violations | none |
 
 **Done when:**
 - no source file is over ~500 lines

@@ -2,6 +2,7 @@
 
 One file per feature registers its `ipcMain` handlers (`register<Feature>Ipc`). `main/index.ts` only calls them. Step R6 moves the remaining handlers here.
 
+- `chat.ts`: the chat request (`vyomara:chat-send`, `vyomara:chat-cancel`): one at a time, its file and action approvals (`ChatRequests` holds the running one), live speech for voice requests, the answering twin becoming active.
 - `tasks.ts`: unfinished tasks from the ledger (list, dismiss).
 - `traces.ts`: the trace viewer (spec §13): recent request traces and one span tree (`vyomara:traces-list`, `vyomara:trace-get`; main window only).
 - `sessions.ts`: saved conversations (list, open, export, delete).

@@ -3,8 +3,8 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { ToolFailure } from '../../tools/contracts.ts';
-import type { AppControlAction, LauncherPort } from '../../tools/actions/index.ts';
+import { ToolFailure } from '../../core/contracts/tool.ts';
+import type { AppControlAction, LauncherPort } from '../../core/contracts/actions.ts';
 import { VSCODE_CLI } from '../vscode/diff.ts';
 
 const APPLICATION_FOLDERS = [

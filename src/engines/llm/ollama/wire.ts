@@ -1,6 +1,6 @@
 /** Ollama wire format: think settings, keep-alive, and message/tool conversion. */
 import type { SessionMessage } from '../../../session/session.ts';
-import type { ModelToolDefinition } from '../../../tools/contracts.ts';
+import type { ModelToolDefinition } from '../../../core/contracts/tool.ts';
 import { ProviderError, type ProviderUsage } from '../provider.ts';
 
 /**

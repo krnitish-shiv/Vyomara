@@ -2,8 +2,8 @@ import { spawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { BackgroundCommand, BackgroundCommandPort, CommandResult, CommandRunnerPort } from '../../tools/actions/index.ts';
-import { ToolFailure } from '../../tools/contracts.ts';
+import type { BackgroundCommand, BackgroundCommandPort, CommandResult, CommandRunnerPort } from '../../core/contracts/actions.ts';
+import { ToolFailure } from '../../core/contracts/tool.ts';
 
 const HEAD_CHARS = 6_000;
 const TAIL_CHARS = 14_000;
