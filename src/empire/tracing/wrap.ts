@@ -3,7 +3,7 @@
  * without the agent knowing about tracing (layer 3 never imports the empire).
  */
 import { createHash } from 'node:crypto';
-import type { ModelProvider } from '../../engines/llm/index.ts';
+import type { ModelProvider, ProviderUsage } from '../../engines/llm/index.ts';
 import type { MemoryEntry, MemoryPort } from '../../storage/memory-store.ts';
 import { errorCode, type RequestTrace } from './tracer.ts';
 
@@ -18,10 +18,17 @@ export function prefixHash(system: string | undefined, toolNames: readonly strin
 
 function replyShape(result: unknown): Record<string, unknown> {
   if (typeof result !== 'object' || result === null) return {};
-  const record = result as { kind?: unknown; calls?: unknown };
+  const record = result as { kind?: unknown; calls?: unknown; usage?: ProviderUsage };
+  const usage = record.usage;
   return {
     ...(typeof record.kind === 'string' ? { result: record.kind } : {}),
     ...(Array.isArray(record.calls) ? { calls: record.calls.length } : {}),
+    ...(usage ? {
+      promptTokens: usage.promptTokens,
+      outputTokens: usage.outputTokens,
+      ...(usage.prefillMs === undefined ? {} : { prefillMs: usage.prefillMs }),
+      ...(usage.decodeMs === undefined ? {} : { decodeMs: usage.decodeMs }),
+    } : {}),
   };
 }
 

@@ -21,6 +21,7 @@ import {
   isValidToolCallIndex,
   ollamaMessage,
   ollamaTools,
+  ollamaUsage,
   omitNullableOptionalArguments,
 } from './wire.ts';
 
@@ -446,6 +447,7 @@ export class OllamaProvider implements ModelProvider {
       throw new ProviderError('malformed-response');
     }
     const content = stripThinking(message.content);
+    const usage = ollamaUsage(payload);
     if (Object.hasOwn(message, 'tool_calls')) {
       if (!Array.isArray(message.tool_calls) || message.tool_calls.length === 0 || message.tool_calls.length > 10) {
         throw new ProviderError('malformed-response');
@@ -494,11 +496,11 @@ export class OllamaProvider implements ModelProvider {
           arguments: omitNullableOptionalArguments(name, parsedArguments, tools),
         };
       });
-      return { kind: 'tool-calls', content, calls };
+      return { kind: 'tool-calls', content, calls, ...(usage ? { usage } : {}) };
     }
 
     if (content.trim() === '') throw new ProviderError('malformed-response');
-    return { kind: 'final', text: content };
+    return { kind: 'final', text: content, ...(usage ? { usage } : {}) };
   }
 }
 
