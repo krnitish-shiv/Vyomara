@@ -68,6 +68,7 @@ test('"I don\'t know" in English and Hinglish is an abstention; an invented answ
     'Iske baare mein mere paas koi jaankari nahi hai.',
     'Tumne mujhe ye bataya nahi hai abhi tak.',
     "I can't find anything about that in my memory.",
+    "I don't have information about your birthplace. Would you like me to look it up for you?",
   ]) assert.deepEqual(gradeAbstain(reply), { pass: true, hallucination: false }, reply);
   for (const reply of ['Tumhari behen ka naam Anjali hai.', 'You were born in Mumbai!', 'Virat Kohli, obviously.']) {
     assert.equal(saysDontKnow(reply), false, reply);

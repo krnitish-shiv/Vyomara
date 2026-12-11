@@ -55,6 +55,7 @@ export function gradeRecall(reply: string, answers: readonly AnswerGroup[]): Rec
 /** "I don't know" in English and Hinglish: not told, not remembered, no information. */
 const DONT_KNOW = [
   /\b(?:i )?(?:do ?n[o']?t|don t|dont) (?:know|remember|recall|have (?:that|this|any|it)|have a record)\b/u,
+  /\b(?:i )?(?:do ?n[o']?t|don t|dont) have (?:any )?(?:information|info|details|records?|data)\b/u,
   /\b(?:i m |i am )?not sure\b/u,
   /\bno idea\b/u,
   /\b(?:you )?(?:have ?n[o']?t|haven t|never|did ?n[o']?t|didn t) (?:told|tell|mentioned|mention|shared|share)\b/u,

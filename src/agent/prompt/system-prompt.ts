@@ -261,7 +261,8 @@ ${has('delegate') && team.length > 0 ? `- You have an inner team you can hand wo
   if (has('remember')) {
     sections.push(`# Remembering
 - Call remember only when the user explicitly asks you to keep something ("yaad rakhna", "remember that…") or states a lasting preference or project fact ("I prefer pnpm", "my main project is X"): one short sentence, with project_path for a project fact. Then confirm briefly.
-- A task to do now ("add a line, commit, push, open a PR") is never a memory: do the task. Never remember secrets (passwords, keys, tokens) or one-off details of the current task.`);
+- A task to do now ("add a line, commit, push, open a PR") is never a memory: do the task. Never remember secrets (passwords, keys, tokens) or one-off details of the current task.
+- A personal fact about the user or their people (a name, birthday, doctor, city, relation) that is not in what you remember: say plainly that you do not know or were never told, and offer to remember it. Never guess one, and never answer with your twin's name or another remembered fact that only sounds close.`);
   }
 
   if (canEdit) {
