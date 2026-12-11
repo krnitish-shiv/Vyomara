@@ -34,3 +34,15 @@ mostly shadow and mist, fewer details, like a glowing apparition".
 
 **If the two do not match:** reply "redo the second one with exactly the same
 art style, framing, darkness and glow as the first".
+
+## Refinements that worked best (edit the images you have)
+
+**Vyomara: clearly feminine without a face.**
+
+> Keep this exact style, colours, collar and orbit seal, but make the figure clearly a graceful woman while the face stays featureless: a slender, elongated neck; a delicate, narrower oval face with a soft small chin and gentle jawline, sculpted with volume like polished glass of mist so light catches the cheekbone, brow and jaw edge, and a soft hint of the nose bridge and lips visible only in the silhouette edge; slim, sloping, delicate shoulders; long flowing wavy hair that frames the face on both sides and falls in soft waves over the shoulders and chest, not blown away; a sheer veil of starry mist draped over the head and one shoulder like a dupatta; a tiny glowing gold maang tikka of light at the hairline; the head tilted slightly with quiet grace. Still no eyes, no mouth detail, no skin texture. Pure black background, square 1:1.
+
+**Vyom: clearly masculine and sculpted.**
+
+> Keep this exact style, colours, collar and orbit seal, but make the face a sculpted three-dimensional form of mist, like polished glass, so light catches the cheekbone, brow and a strong jaw edge, with a soft hint of the nose bridge and chin visible only in the silhouette edge; still no eyes, no mouth detail, no skin texture. Give him a stronger, broader-shouldered build with a sturdy neck, a short swept crest of light for hair, and a subtle armoured shoulder plate of gold filigree under the orbit seal. Pure black background, square 1:1.
+
+**Then make them a pair:** "Put both side by side in my mind as twins: adjust this one so its glow, darkness, mist density and framing exactly match the other image."
