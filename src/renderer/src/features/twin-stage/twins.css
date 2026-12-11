@@ -5,15 +5,13 @@
 .twins-hero { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); display: flex; align-items: flex-end; gap: clamp(24px, 7vw, 96px); margin-bottom: 6px; }
 .twins-hero-twin { position: relative; display: grid; justify-items: center; padding: 0 4px; border: 0; border-radius: 22px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 /* The name sits over the bust's faded base, so the bust gets nearly all the room. */
-.twins-hero-label { margin-top: -16px; white-space: nowrap; line-height: 1.2; }
+.twins-hero-label { margin-top: -16px; white-space: nowrap; line-height: 1.2; font-family: Manrope, sans-serif; font-size: 12.5px; font-weight: 700; letter-spacing: .02em; }
+.twins-hero-twin-vyom .twins-hero-label { color: #9cc2ff; }
+.twins-hero-twin-vyomara .twins-hero-label { color: #d2b3ff; }
 .twins-hero-twin:hover .twin-portrait-dim img { opacity: .8; }
 .twins-hero-twin:focus-visible { outline: 2px solid #9ab6ff; outline-offset: 4px; }
 .twins-hero-twin:disabled { cursor: default; }
-.twins-hero-name { font-family: Manrope, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: -.01em; }
-.twins-hero-twin-vyom .twins-hero-name { color: #9cc2ff; }
-.twins-hero-twin-vyomara .twins-hero-name { color: #d2b3ff; }
-.twins-hero-role { color: #8391a8; font-size: 10.5px; }
-
+.twins-hero-twin-vyom .twins-hero-twin-vyomara 
 /* Chat: small twins beside the header orb. */
 .topbar-twins { display: flex; align-items: center; gap: 2px; }
 .topbar-twin { display: grid; justify-items: center; gap: 0; }

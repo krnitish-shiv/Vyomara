@@ -1,8 +1,9 @@
 /**
  * A twin's portrait (artwork in ui/assets/twins/, on black): black is turned
- * into transparency so the figure floats on the window. It breathes slowly, its
- * hair and mist drift (an SVG turbulence filter), the empire's orbit seal on the
- * shoulder pulses, and motes of light rise around it; while speaking all of it
+ * into transparency so the figure floats on the window. It breathes and sways,
+ * its hair and mist flow (an SVG turbulence filter), a sheen of light sweeps
+ * across it, the empire's orbit seal on the shoulder pulses, and motes of light
+ * rise around it; while speaking all of it
  * quickens and glows brighter, and a dimmed twin stays quiet.
  * A twin without artwork renders nothing.
  */
@@ -87,14 +88,16 @@ export function TwinPortrait(props: { readonly twin: PersonaId; readonly size: n
       <svg className="twin-portrait-defs" width="0" height="0" focusable="false">
         <filter id={filter} x="-5%" y="-5%" width="110%" height="110%">
           <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed={props.twin === 'vyom' ? 3 : 7} result="noise">
-            {!still && <animate attributeName="baseFrequency" dur={speaking ? '6s' : '18s'} values="0.012 0.018;0.016 0.022;0.012 0.018" repeatCount="indefinite" />}
+            {!still && <animate attributeName="baseFrequency" dur={speaking ? '4s' : '9s'} values="0.010 0.016;0.018 0.026;0.013 0.020;0.010 0.016" repeatCount="indefinite" />}
           </feTurbulence>
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale={Math.max(2, props.size * (speaking ? 0.035 : 0.022))} xChannelSelector="R" yChannelSelector="G" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale={Math.max(3, props.size * (speaking ? 0.06 : 0.04))} xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </svg>
       {floating && (
         <span className="twin-portrait-figure">
           <img src={floating} alt="" draggable={false} style={{ filter: `url(#${filter})` }} />
+          {/* A sheen of light that sweeps across the figure only (masked by the figure itself). */}
+          <span className="twin-portrait-sheen" style={{ WebkitMaskImage: `url(${floating})`, maskImage: `url(${floating})` }} />
           <span className="twin-portrait-seal" style={{ left: `${sealX}%`, top: `${sealY}%` }} />
           <span className="twin-portrait-motes" />
         </span>
