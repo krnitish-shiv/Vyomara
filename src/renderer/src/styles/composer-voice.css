@@ -52,7 +52,7 @@
   .side-nav { flex-direction: row; align-items: center; gap: 8px; overflow-x: auto; padding: 9px; border-right: 0; border-bottom: 1px solid rgba(80, 107, 171, 0.2); }
   .side-nav .brand { display: none; }
   .side-nav-group { display: flex; align-items: center; gap: 4px; }
-  .side-nav-label, .side-nav-new-chat { display: none; }
+  .side-nav-label, .side-nav-new-chat, .side-nav-mood { display: none; }
   .side-nav-item { width: auto; min-height: 34px; padding: 0 9px; white-space: nowrap; }
   .conversation { min-height: 0; border-right: 0; }
   .activity-panel:not(.history-panel) { display: none; }

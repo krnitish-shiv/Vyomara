@@ -6,11 +6,17 @@ All notable changes to Vyomara are listed here. Versions follow
 ## [Unreleased]
 
 ### Interface
-- The whole interface is in English: the side navigation is now Chat,
-  Activity, Memory, Twins, History and Settings (was Baat, Bahi-khata,
-  Yaad-khana, Pehchaan, Itihaas, Saltanat), and every panel title, button,
-  status line and the twins' mood line follow. Conversations stay in the
-  language you speak; the twins' spoken lines stay Hinglish.
+- The whole interface is in English, and the sidebar is grouped again the way
+  2.0 had it: **Assistant** (pick Vyom or Vyomara, with the twin's mood),
+  **Work** (Tasks & Activity, Approvals), **Your data** (History, Memory,
+  Twins) and **Setup** (Models, Permissions, Settings). The internal names
+  (Baat, Bahi-khata, Yaad-khana, Pehchaan, Itihaas, Saltanat) are gone from
+  the screen. Conversations stay in the language you speak; the twins' spoken
+  lines stay Hinglish.
+- The two twin cards above the chat are gone: the conversation gets the whole
+  space, and the twin is chosen in the sidebar (or by calling it by name).
+- The model chip in the header shows the model and work mode again and opens
+  Models.
 - Activity is calmer: one card for the current task (with Stop), only real
   tool steps, voice status only when it needs you, and traces folded away.
 - The unfinished-task banner no longer covers the conversation, panel titles

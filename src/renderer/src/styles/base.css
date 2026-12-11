@@ -331,7 +331,7 @@ h1 { color: #f0edf5; font-size: clamp(24px, 3vw, 32px); line-height: 1.2; }
 .topbar-wordmark { display: block; width: 140px; height: 32px; object-fit: contain; object-position: left center; mix-blend-mode: lighten; }
 .topbar .provider-status { font-size: 10px; }
 
-.side-nav { min-width: 0; display: flex; flex-direction: column; gap: 20px; padding: 18px 11px 12px; border-right: 1px solid rgba(80, 107, 171, 0.2); background: rgba(4, 10, 26, 0.68); }
+.side-nav { min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 18px 11px 12px; border-right: 1px solid rgba(80, 107, 171, 0.2); background: rgba(4, 10, 26, 0.68); }
 .side-nav-group { display: grid; gap: 5px; }
 .side-nav-label { margin: 0 0 2px 8px; color: #536586; font-size: 8px; font-weight: 750; letter-spacing: .14em; }
 .side-nav-item { width: 100%; min-height: 34px; display: flex; align-items: center; gap: 9px; padding: 0 9px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #9babcd; text-align: left; font-size: 10px; cursor: pointer; }

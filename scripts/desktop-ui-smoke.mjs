@@ -742,25 +742,19 @@ try {
     farmaanCard.includes('TASK') && farmaanCard.includes('Tell me one more thing.') && /of \d+ tool calls/u.test(farmaanCard),
     'Activity shows the last task with its budget used',
   );
-  const stage = await evaluate(`[...document.querySelectorAll('.twin-stage .twin-card')].map(card => ({ label: card.getAttribute('aria-label'), lit: card.getAttribute('aria-pressed') }))`);
   assert(
-    stage.length === 2 && stage[0].label.startsWith('Vyom, AI twin') && stage[0].lit === 'true' && stage[1].lit === 'false',
-    'the twin stage shows both twins with an AI label, the active twin (Vyom) lit and Vyomara dimmed',
+    await evaluate(`document.querySelector('.conversation .twin-stage') === null && document.querySelector('.side-nav .persona-current-name')?.textContent === 'Vyom'`),
+    'the active twin is picked in the sidebar (Vyom), not on a stage over the chat',
   );
-  const typeDraft = text => evaluate(`(() => {
-    const textarea = document.querySelector('.composer textarea');
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(textarea, ${JSON.stringify(text)});
-    textarea.dispatchEvent(new Event('input', { bubbles: true }));
-  })()`);
-  await typeDraft('Vyomara, kaise ho?');
-  const litStarted = Date.now();
-  await waitFor(async () => (await evaluate(`document.querySelector('.twin-card-vyomara')?.getAttribute('aria-pressed') === 'true'`)) || undefined, 'Vyomara lit by name');
-  const litMs = Date.now() - litStarted;
-  await typeDraft('Vyomara ko mat batana');
-  await waitFor(async () => (await evaluate(`document.querySelector('.twin-card-vyom')?.getAttribute('aria-pressed') === 'true'`)) || undefined, 'Vyom lit again');
-  await typeDraft('');
-  await shot('twin-stage');
-  assert(litMs < 200, `door feedback: calling Vyomara by name lights her before sending (${litMs} ms); a mention does not`);
+  await evaluate(`document.querySelector('.side-nav .persona-current').click()`);
+  const twinOptions = await waitFor(async () => {
+    const names = await evaluate(`[...document.querySelectorAll('#persona-menu .persona-menu-item strong')].map(item => item.textContent)`);
+    return names.length === 2 ? names : undefined;
+  }, 'the assistant menu');
+  assert(twinOptions.join() === 'Vyom,Vyomara', 'the assistant menu lists both twins');
+  await pressKey('Escape', 'Escape', 27);
+  await waitFor(async () => (await evaluate(`document.querySelector('#persona-menu') === null`)) || undefined, 'the assistant menu to close');
+  await shot('main');
   await pressKey('Tab', 'Tab', 9);
   const initialFocus = await evaluate(`({
     outline: getComputedStyle(document.activeElement).outlineStyle,
@@ -768,18 +762,14 @@ try {
   })`);
   assert(initialFocus.outline === 'solid' && initialFocus.width === '2px', 'keyboard focus has a visible outline');
 
-  const removedSections = await evaluate(`['Project workspace', 'Models', 'Permissions', 'Approvals']
-    .every(label => ![...document.querySelectorAll('.side-nav button')]
-      .some(button => button.innerText.trim() === label))`);
-  assert(removedSections, 'settings live in Settings, not in the rail (no Models, Permissions or Approvals items)');
   assert(
     await evaluate(`document.querySelector('.side-nav .pip-toggle input[role="switch"]')?.getAttribute('aria-label') === 'Show Mini Vyom over other apps'`),
     'the rail keeps the Mini Vyom switch above New conversation',
   );
   const railLabels = await evaluate(`[...document.querySelectorAll('.side-nav .side-nav-text')].map(label => label.textContent)`);
   assert(
-    ['Chat', 'Activity', 'Memory', 'Twins', 'History', 'Settings'].every(label => railLabels.includes(label)),
-    `the rail uses the empire words with tooltips (${railLabels.join(', ')})`,
+    ['Tasks & Activity', 'Approvals', 'History', 'Memory', 'Twins', 'Models', 'Permissions', 'Settings'].every(label => railLabels.includes(label)),
+    `the sidebar groups work, your data and setup in plain words (${railLabels.join(', ')})`,
   );
   await clickButton('History');
   await waitFor(() => evaluate('document.getElementById("history-panel") !== null'), 'opening History');
@@ -1107,12 +1097,12 @@ try {
 
   // Mood (spec §5): words and a cause under the twin picker, never numbers.
   const moodLine = await waitFor(async () => {
-    const text = await evaluate(`document.querySelector('.twin-stage .mood-line')?.textContent ?? ''`);
-    return text ? { text, title: await evaluate(`document.querySelector('.twin-stage .mood-line').getAttribute('title')`) } : undefined;
+    const text = await evaluate(`document.querySelector('.side-nav .mood-line')?.textContent ?? ''`);
+    return text ? { text, title: await evaluate(`document.querySelector('.side-nav .mood-line').getAttribute('title')`) } : undefined;
   }, 'the mood line');
   assert(
     moodLine.title.startsWith('Mood: ') && !/\d/u.test(moodLine.text) && !/[ऀ-ॿ]/u.test(moodLine.text),
-    'the twin stage shows the lit twin’s mood in words, without numbers or Devanagari',
+    'the sidebar shows the active twin’s mood in words, without numbers or Devanagari',
   );
 
   console.log('Desktop UI accessibility smoke checks: PASS');

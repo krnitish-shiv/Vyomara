@@ -7,18 +7,15 @@ import { ChatMessageView } from '../features/chat/ChatMessage.tsx';
 import { ActionApprovalCard, FileOperationCard } from '../features/approvals/ApprovalCards.tsx';
 import { ThinkingMark } from './brand.tsx';
 import { YaadKhanaPanel } from '../features/memory/YaadKhanaPanel.tsx';
-import { TwinStage } from '../features/twin-stage/TwinStage.tsx';
 import { CommandPalette } from '../features/palette/CommandPalette.tsx';
 import { Onboarding } from '../features/onboarding/Onboarding.tsx';
 import { SaltanatPanel } from '../features/saltanat/SaltanatPanel.tsx';
-import { activityOf, litTwin } from '../features/twin-stage/stage-state.ts';
 import { IdentityPanel } from '../features/identity/IdentityPanel.tsx';
 import { MoodLine } from '../features/mood/MoodLine.tsx';
 import { ModelsPanel } from '../features/panels/ModelsPanel.tsx';
 import { PermissionsPanel } from '../features/panels/PermissionsPanel.tsx';
 import { Topbar } from '../features/topbar/Topbar.tsx';
 import { WelcomeCard } from '../features/welcome/WelcomeCard.tsx';
-import { speechText } from '../../../voice/shared/wake.ts';
 import { PERSONAS } from '../../../core/persona.ts';
 import { useAppStore } from '../app/store.ts';
 import { useAppRefs } from '../app/refs.ts';
@@ -58,21 +55,21 @@ export function App() {
     fileOperationProposals, actionProposals, toolActivities, plan, modelsOpen, permissionsOpen, memoriesOpen,
     identityOpen, saltanatOpen, workModeLabel, pipEnabled, fileOperationConfirmations,
     fileOperationActionPending, actionPendingId, sessionId, historyOpen, sessions, historyLoading,
-    historyError, historyNotice, prompt, requestPending, sentPrompt, farmaan, requestError, speechSetup,
+    historyError, historyNotice, prompt, requestPending, farmaan, requestError, speechSetup,
     voiceListening, dictation, voiceStarting, voiceDownloading, voiceDownloadProgress, voiceTranscript,
-    voiceError, speechError, voiceHearing, vyomSpeaking, persona, personaSaving, liveTurn, showJumpToLatest,
+    voiceError, speechError, voiceHearing, vyomSpeaking, persona, personaSaving, personaMenuOpen, liveTurn, showJumpToLatest,
     activityOpen, paletteOpen, onboardingOpen,
   } = state;
   const {
     setProvider, setAttachments, setPlanMode, setIncognito, setModelsOpen, setPermissionsOpen,
-    setMemoriesOpen, setIdentityOpen, setSaltanatOpen, setFileOperationConfirmations, setHistoryOpen,
-    setPrompt, setRequestError, setShowJumpToLatest, setActivityOpen, setPaletteOpen, setOnboardingOpen,
+    setMemoriesOpen, setIdentityOpen, setSaltanatOpen, setFileOperationConfirmations,
+    setPrompt, setRequestError, setShowJumpToLatest, setActivityOpen, setPaletteOpen, setOnboardingOpen, setPersonaMenuOpen,
   } = set;
   const {
     imageInput, dictationRef, messageList, followLatest, promptInput, conversation, historyTrigger,
     activityHeading, historyHeading, fileOperationReview, actionReview, modelsTrigger, modelsHeading,
     permissionsTrigger, memoriesTrigger, memoriesHeading, identityTrigger, saltanatTrigger, saltanatHeading,
-    identityHeading, permissionsHeading,
+    identityHeading, permissionsHeading, personaPicker, personaTrigger,
   } = refs;
   const {
     addAttachments, submitPrompt, submit, cancel, undoLastChange, startNewChat, stopDictation,
@@ -93,7 +90,7 @@ export function App() {
     ? 'Engine problem'
     : provider?.provider === 'placeholder'
       ? 'Placeholder · no model'
-      : workModeLabel ?? 'Voice + work';
+      : `${provider?.model ?? 'Loading…'} · ${workModeLabel ?? 'Voice + work'}`;
   const taskIsRunning = requestPending;
   const runningActivity = [...toolActivities].reverse().find(item => item.status === 'running');
   const currentTaskState = requestPending
@@ -106,10 +103,6 @@ export function App() {
     : 'When a task starts, every step it takes appears here.';
   const pendingApprovals = fileOperationProposals.length + actionProposals.length;
   const voiceOrbAction = speechSetup?.modelReady ? toggleVoiceListening : downloadVoiceModel;
-  /** The twin lit on the stage: called by name in the request, voice turn or draft, else the active twin. */
-  const stageTwin = litTwin(persona, { ...(sentPrompt ? { sent: sentPrompt } : {}), ...(liveTurn ? { heard: liveTurn } : {}), ...(prompt ? { draft: prompt } : {}) });
-
-  const lastReply = [...messages].reverse().find(message => message.role === 'assistant' && !message.failed)?.content;
   const voiceOrbLabel = vyomSpeaking && voiceListening
     ? `Interrupt ${assistantName}`
     : voiceListening
@@ -160,26 +153,25 @@ export function App() {
         brandActive={requestPending || voiceListening || vyomSpeaking}
         orb={orb}
         statusRef={modelsTrigger}
-        statusTitle={`${providerError ?? providerTitle} · open Settings for engines and models`}
+        statusTitle={`${providerError ?? providerTitle} · click to choose a model`}
         status={headerStatus}
         statusError={Boolean(providerError)}
-        saltanatOpen={saltanatOpen}
-        onToggleSaltanat={toggleSaltanat}
+        modelsOpen={modelsOpen}
+        onToggleModels={() => void toggleModels()}
       />
 
       <div className={`workspace${activityOpen ? ' activity-drawer-open' : ''}`}>
         <SideNav
+          persona={persona}
+          assistantName={assistantName}
+          personaSaving={personaSaving}
+          personaMenuOpen={personaMenuOpen}
+          setPersonaMenuOpen={setPersonaMenuOpen}
+          personaPickerRef={personaPicker}
+          personaTriggerRef={personaTrigger}
+          onChoosePersona={id => void choosePersona(id)}
+          mood={<MoodLine twin={persona} refreshKey={requestPending} />}
           requestPending={requestPending}
-          chatActive={!saltanatOpen && !identityOpen && !memoriesOpen && !permissionsOpen && !modelsOpen && !historyOpen}
-          onShowChat={() => {
-            setHistoryOpen(false);
-            setModelsOpen(false);
-            setPermissionsOpen(false);
-            setMemoriesOpen(false);
-            setIdentityOpen(false);
-            setSaltanatOpen(false);
-            requestAnimationFrame(() => promptInput.current?.focus());
-          }}
           activityOpen={activityOpen}
           onToggleActivity={() => {
             // On narrow windows the activity panel is a drawer: this opens and closes it.
@@ -193,33 +185,29 @@ export function App() {
               : actionReview.current;
             review?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }}
-          saltanatOpen={saltanatOpen}
-          saltanatTriggerRef={saltanatTrigger}
-          onToggleSaltanat={toggleSaltanat}
+          historyOpen={historyOpen}
+          historyTriggerRef={historyTrigger}
+          onToggleHistory={() => void toggleHistory()}
           memoriesOpen={memoriesOpen}
           memoriesTriggerRef={memoriesTrigger}
           onToggleMemories={toggleMemories}
           identityOpen={identityOpen}
           identityTriggerRef={identityTrigger}
           onToggleIdentity={toggleIdentity}
-          historyOpen={historyOpen}
-          historyTriggerRef={historyTrigger}
-          onToggleHistory={() => void toggleHistory()}
-          onNewChat={startNewChat}
-          assistantName={assistantName}
+          modelsOpen={modelsOpen}
+          onToggleModels={() => void toggleModels()}
+          permissionsOpen={permissionsOpen}
+          permissionsTriggerRef={permissionsTrigger}
+          onTogglePermissions={togglePermissions}
+          saltanatOpen={saltanatOpen}
+          saltanatTriggerRef={saltanatTrigger}
+          onToggleSaltanat={toggleSaltanat}
           pipEnabled={pipEnabled}
           onPipEnabled={enabled => void changePipEnabled(enabled)}
+          onNewChat={startNewChat}
         />
 
         <section className="conversation" aria-label="Conversation" ref={conversation}>
-          <TwinStage
-            lit={stageTwin}
-            activity={activityOf({ speaking: vyomSpeaking, thinking: requestPending, listening: voiceListening })}
-            {...(vyomSpeaking && lastReply ? { caption: speechText(lastReply, 160) } : {})}
-            disabled={requestPending || personaSaving}
-            onChoose={id => void choosePersona(id)}
-            mood={<MoodLine twin={stageTwin} refreshKey={requestPending} />}
-          />
           <UnfinishedTasks busy={requestPending} onContinue={continueTask} />
           <div
             className="message-list"

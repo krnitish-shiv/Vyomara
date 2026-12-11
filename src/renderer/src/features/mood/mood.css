@@ -4,3 +4,5 @@
 .mood-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mood-label { color: #c9d1e0; font-weight: 650; }
 .mood-cause { color: #8f9bb3; }
+/* In the sidebar, under the assistant picker. */
+.side-nav-mood .mood-line { justify-content: flex-start; margin: 4px 0 0 10px; }

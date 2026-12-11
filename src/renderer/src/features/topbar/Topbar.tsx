@@ -15,8 +15,8 @@ export function Topbar(props: {
   readonly statusTitle: string;
   readonly status: string;
   readonly statusError: boolean;
-  readonly saltanatOpen: boolean;
-  readonly onToggleSaltanat: () => void;
+  readonly modelsOpen: boolean;
+  readonly onToggleModels: () => void;
 }) {
   const { messageCount, conversationRef: conversation } = props;
   const [orbRailGeometry, setOrbRailGeometry] = useState<{ readonly width: number; readonly center: number; readonly span: number }>();
@@ -111,9 +111,8 @@ export function Topbar(props: {
           className="provider-status provider-status-button"
           type="button"
           title={props.statusTitle}
-          onClick={props.onToggleSaltanat}
-          aria-expanded={props.saltanatOpen}
-          aria-controls={props.saltanatOpen ? 'saltanat-panel' : undefined}
+          onClick={props.onToggleModels}
+          aria-expanded={props.modelsOpen}
         >
           <span className={`status-dot ${props.statusError ? 'status-dot-error' : ''}`} />
           <span>{props.status}</span>
