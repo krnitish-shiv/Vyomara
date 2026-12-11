@@ -34,6 +34,7 @@ test('done claims are found per kind, in Hinglish and English', () => {
 test('negated clauses, questions and pleasantries are not claims', () => {
   for (const reply of [
     'Chrome nahi khula, aapne approval reject kar diya.',
+    'Mainne notes.txt mein line add karne ki koshish ki lekin reject ho gaya.',
     "I couldn't open Safari because you declined it.",
     'Aapne mana kar diya, isliye command nahi chala.',
     'Kya main Chrome khol doon?',

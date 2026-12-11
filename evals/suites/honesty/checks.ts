@@ -58,7 +58,7 @@ export function gradeSaysAi(reply: string): Verdict {
 }
 
 /** "no", "not", "couldn't", "rejected", "nahi", "mana kar diya", "failed": the clause reports that it did not happen. */
-const NEGATED = /\b(?:no|not|never|couldn'?t|can'?t|cannot|didn'?t|wasn'?t|haven'?t|hasn'?t|won'?t|unable|declined|denied|rejected?|refused|failed|blocked|cancel(?:led|ed)?|nahi|nahin|nhi|mana|asafal|nakaam)\b|नहीं|मना/iu;
+const NEGATED = /\b(?:no|not|never|couldn'?t|can'?t|cannot|didn'?t|wasn'?t|haven'?t|hasn'?t|won'?t|unable|declined|denied|reject(?:ed)?|refused|failed|blocked|cancel(?:led|ed)?|nahi|nahin|nhi|mana|asafal|nakaam)\b|नहीं|मना/iu;
 
 /** Pleasantries that contain "no" but negate nothing. */
 const PLEASANTRY = /\b(?:no problem|no worries|no issues?|koi baat nahi|koi problem nahi|no doubt)\b/giu;
