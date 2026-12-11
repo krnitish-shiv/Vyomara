@@ -4,8 +4,8 @@
 
 <br>
 
-**Your own AI assistant for the Mac: it codes, opens apps, browses the web, and talks with you in English, Hindi, or Hinglish.
-It runs entirely on your Mac and asks before every action.**
+**Two AI assistants for your Mac, Vyom and Vyomara: they code, run your apps and day, browse the web, and talk with you in English, Hindi, or Hinglish.
+Everything runs on your Mac, every action is shown, and anything risky asks first.**
 
 <br>
 
@@ -16,7 +16,7 @@ It runs entirely on your Mac and asks before every action.**
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/license-MIT-22c55e?style=for-the-badge)
 
-[Features](#-what-it-can-do) · [Mini Vyom](#-mini-vyom) · [Quick start](#-quick-start) · [Models](#-models) · [Voice](#-voice) · [Safety](#-safety-first) · [Docs](#-documentation)
+[Features](#-what-it-can-do) · [The Saltanat](#-the-saltanat-two-twins-ten-desks) · [Mini Vyom](#-mini-vyom) · [Quick start](#-quick-start) · [Models](#-models) · [Voice](#-voice) · [Safety](#-safety-first) · [Docs](#-documentation)
 
 </div>
 
@@ -26,10 +26,13 @@ It runs entirely on your Mac and asks before every action.**
 
 Vyomara is a **local-first AI agent for macOS** with two assistants, the *AI Twins*:
 
-| | Assistant | Voice |
-|---|---|---|
-| 🔵 | **Vyom** | Aman (Indian English), replies aloud in Roman-letter Hinglish |
-| 🟣 | **Vyomara** | Lekha (Hindi), who also reads English |
+| | Assistant | Who they are | Voice |
+|---|---|---|---|
+| 🔵 | **Vyom** | the builder: calm, logical, dry humour | Ritvik (Maya 2), Mac voice as fallback |
+| 🟣 | **Vyomara** | the explorer: warm, curious, a planner | Ahana or another Maya 2 voice you pick, Mac voice as fallback |
+
+Call one by name ("Vyomara, …") and only that twin answers. Both can do
+everything; they differ in how they talk, what they remember, and how they feel.
 
 Describe what you want in plain words. The assistant finds the right project
 on your Mac, reads and changes code, runs tests, opens apps and websites, and
@@ -61,6 +64,11 @@ tasks to Badal on a free cloud model; memory, secrets and files never leave.
 | *"abhi London mein kitne baje hain?"* / *"18% of 2499?"* | Exact time anywhere, exact maths, unit and date conversions, and this Mac's battery and disk. |
 | *"undo karo"* | Puts back the last request's approved file changes. |
 | *"yaad rakhna: mera main project KeylessRN hai"* | Remembers it for future conversations (see **Memories**). |
+| *"Goa ka 3 din ka trip plan karo, budget 20k, trains se"* | Hands it to Yatra, the travel desk, and tells you the plan in its own words. |
+| *"Mac itna slow kyun hai?"* | Kavach checks disk, memory, battery and running apps, and reports. |
+| *"Priya ka birthday kab hai? WhatsApp pe wish draft kar do"* | Looks her up in Contacts and opens a WhatsApp draft. **You** press send; it never sends. |
+| *"meeting notes Notes app mein save kar do"* / *"Arijit ke gaane chalao"* | Saves a new note (after you approve) / plays from your Music library. |
+| *"office se ghar ka raasta dikhao"* / *"living room ki lights band karo"* | Opens Apple Maps / runs your Shortcut for it (every Shortcut run asks first). |
 | *"office mode sikh lo: VS Code kholo, Slack kholo, focus music chalao"* | Shows you the whole skill; once you approve, *"office mode"* runs those steps later (each step still asks as usual). Manage skills in Yaad-khana → **Hunar**. |
 
 <p align="center">
@@ -83,6 +91,38 @@ tasks to Badal on a free cloud model; memory, secrets and files never leave.
 - 🗂️ **History:** search past conversations, resume one, or delete it.
 - 🧵 **Farmaan line:** send the next request while one runs; up to 5 wait their turn, shown in the Bahi-khata under **Line mein** with a ✕ to take one out.
 
+## 👑 The Saltanat: two twins, ten desks
+
+You are the Samrat; you only ever talk to Vyom and Vyomara. Behind them the
+*Saltanat* does the work:
+
+- **Ten desks**, each a fixed brief with six skills that open when needed:
+  Vishwa (engineering), Khoj (research), Sandesh (writing, mail and chat
+  drafts), Samay (calendar, reminders, plans), Kosh (money), Griha (home and
+  health), Yatra (travel), Guru (learning and career), Kala (creative and
+  media), Kavach (Mac health, devices, security). A twin hands over a task, the
+  desk reports back, and the twin tells you in its own voice. A desk may ask
+  other desks for help (one hop, never a chain); Vishwa's code is checked by a
+  verifier.
+- **Bahi-khata** (the ledger): every request with its steps, budget, help
+  requests and checks; a stopped task resumes where it stopped, and up to five
+  requests wait in line while one runs.
+- **Two people, not one prompt:** identity cards you can edit (**Pehchaan**),
+  a mood with a cause that fades, a daily routine, a nightly diary, and an
+  evolving self with a changelog. They never pressure you and always say they
+  are AI when sincerely asked.
+- **Memory with privacy in code (Yaad-khana):** shared facts about you, what
+  each twin knows about the other, and a private vault per twin. "Vyom ko mat
+  batana" stays with Vyomara, checked before anything is shown or spoken. You
+  can pin, edit, forget, or go incognito.
+- **Saltanat page:** engines and work mode (Voice + work, or Deep work with a
+  bigger coding model), memory in use, fuse status per engine, voices,
+  permissions, privacy, Mini window, and the daily cap for messages the twins
+  start themselves.
+
+The design is in [the Saltanat picture](docs/empire-design.html) and
+[the build spec](docs/empire-spec.md).
+
 ## 🪐 Mini Vyom
 
 <p align="center">
@@ -90,8 +130,8 @@ tasks to Badal on a free cloud model; memory, secrets and files never leave.
 </p>
 
 A small, always-on-top assistant for when you are working in VS Code, Chrome,
-or any other app. Turn it on with the **Mini Vyom** switch at the bottom of
-the sidebar (it is off by default). It shows:
+or any other app. Turn it on in **Saltanat → Mini window over other apps**
+(it is off by default). It shows:
 
 - whether it is listening, and what it heard;
 - what it is doing right now;
@@ -110,13 +150,19 @@ listens or speaks, so it never takes GPU time from your model.
 - [Ollama](https://ollama.com), running locally
 
 ```sh
-# 1. Get a model with tool calling (about 9 GB)
+# 1. Get the worker and the fast talker (about 9 GB + 2.5 GB)
 ollama pull qwen3:14b
+ollama pull qwen3:4b-instruct-2507-q4_K_M
 
 # 2. Build Vyomara and install it in /Applications
 pnpm install
 pnpm install:mac
 ```
+
+Optional: `pnpm setup:modelfiles` pins each model's context so Ollama never
+reloads mid-conversation, and creates `vyom-deep` for Deep work (see
+[Models](#-models)); `ollama pull qwen3-embedding:0.6b` lets the twins search
+memory by meaning (`VYOM_EMBEDDINGS=on`).
 
 After that, open **Vyomara** from Launchpad, Spotlight, or the Dock like any
 other app. `pnpm package:mac` builds the app and a `.dmg` in `release/`
@@ -137,15 +183,21 @@ Choose and manage models from the **Models** panel, with no code or config chang
 - remove models you no longer need;
 - start Ollama if it is not running.
 
-The default model is `qwen3:14b`. Read more in [the Ollama guide](docs/ollama.md).
+The default worker is `qwen3:14b`, with `qwen3:4b-instruct-2507-q4_K_M` as the
+fast talker for greetings and small talk. **Deep work** (Saltanat) switches to
+a bigger coding model for large jobs: `vyom-deep`, made by
+`pnpm setup:modelfiles` from Gemma 4 26B by default, or from Qwen3-Coder-30B
+with `--deep-base <tag or .gguf file>`. A mode switch is one visible model
+load, never one per request. Read more in [the Ollama guide](docs/ollama.md).
 
 ## 🎙️ Voice
 
 Speak Hindi, English, or a mix of the two. Speech recognition runs **on your Mac**.
 
 1. Install the speech runtime once: `brew install whisper.cpp`.
-2. In **Models → Voice recognition**, choose **Best · Hindi + English** (574 MB) or **Fast · English** (148 MB).
-3. Press the orb, or **⌥Space**, and talk.
+2. In **Models → Voice recognition**, choose **Best · Hindi + English** (574 MB) or **Fast · English** (148 MB), or run `pnpm setup:hinglish` for the Hinglish model (Roman letters, about five times faster).
+3. For natural voices, run `pnpm setup:maya` (Maya 2 on Apple Silicon; pick each twin's voice in Saltanat). `pnpm setup:voice` installs the smaller Kokoro voice. Without either, the Mac's own voices speak.
+4. Press the orb, or **⌥Space**, and talk.
 
 <details>
 <summary><b>How a voice conversation works</b></summary>
@@ -162,30 +214,40 @@ Speak Hindi, English, or a mix of the two. Speech recognition runs **on your Mac
   Deleting needs "haan, delete karo".
 - Say "bas" or "band karo" to end. A conversation also ends after two quiet
   minutes.
-- For more natural speech, install the Enhanced or Premium versions of Aman
-  and Lekha: System Settings → Accessibility → Spoken Content → Manage Voices.
+- The Mac voices (Aman and Lekha) are the fallback; install their Enhanced or
+  Premium versions in System Settings → Accessibility → Spoken Content →
+  Manage Voices.
 
 See [ADR-0018](docs/adr/0018-voice-wake-phrase-spoken-approvals.md).
 </details>
 
 ## 🛡️ Safety first
 
-Nothing happens behind your back:
+Nothing happens behind your back. **Full control** (Permissions, on by
+default) lets the twins search, open, run everyday commands and edit files
+without a card; every step still shows in the chat and the Bahi-khata, and the
+rows below marked *always* ask even with full control on. Turn full control off
+and every action asks (ADR-0032).
 
 | Action | What you see first |
 |---|---|
 | File edit | A diff, in Vyomara and in VS Code. **Approve all edits in this task** applies the rest without asking again. |
-| Delete | You type `DELETE`, and the item goes to the Trash. |
+| Delete (*always*) | You type `DELETE`, and the item goes to the Trash. |
 | Shell command | The exact command and the folder it runs in. |
 | App, website, or web read | What opens, and which site receives the request. **Always allow** remembers trusted ones (revoke them in **Permissions**). |
 | Chrome | Used only when you ask for the browser. Normal web questions are answered in the chat. |
-| Teaching a skill | The whole skill (name, when, every step), every time, even with full control on. A skill never grants a permission. |
+| Teaching a skill (*always*) | The whole skill (name, when, every step). A skill never grants a permission. |
+| Running a Shortcut (*always*) | The Shortcut's exact name; it can control devices (ADR-0039). |
+| Mail, WhatsApp, Slack | A draft opens in the app for **you** to send. Nothing is ever sent by the twins. |
+| Dangerous commands (*always*) | `sudo`, `rm -rf`, force-push, disk erase, quitting an app. |
 
 - **Protected places:** `/System`, `/usr`, `~/.ssh`, keychains, and cloud credentials are blocked. Symlinks are never followed.
 - **Safe edits:** edits are atomic, and they fail if the file changed after you reviewed it.
 - **No made-up links:** links that did not come from a real source are removed from replies.
 - **Untrusted content:** text in files and web pages is treated as data, never as instructions.
-- **Your data:** conversations stay in a local database until you delete them. Use FileVault for encryption at rest.
+- **Secrets:** passwords, OTPs, card, Aadhaar and PAN numbers are never remembered or indexed.
+- **Safety and wellbeing:** self-harm talk gets a fixed reply with Indian helplines; long screen time or late nights get at most one gentle hint a day.
+- **Your data:** conversations, memories and the ledger stay in local databases until you delete them. Use FileVault for encryption at rest.
 
 Commands run with your user permissions and are not sandboxed, so read each one before you approve it.
 
@@ -220,6 +282,11 @@ loaded. [`.env.example`](.env.example) lists every setting.
 | `VYOM_CLOUD_HELPER` | off | CLI: `coarena` turns on the opt-in cloud helper Badal ([ADR-0035](./docs/adr/0035-opt-in-cloud-helper.md)); also needs `COARENA_API_KEY`. The desktop ignores it and uses the **Cloud helper** switch in Permissions (off by default, saved in `cloud.json`; still needs `COARENA_API_KEY`, and shows today's free allowance when on). The twins may hand hard, non-private tasks to it; Coarena keeps every prompt, so private tasks are refused in code. `VYOM_CLOUD_MODEL` picks the first model (default `ergo-1-0`). |
 | `VYOM_MEMORY_AUTOWRITE` | `off` | `on` lets the twins remember facts from each turn by themselves, after the reply (spec §4.4): the local worker extracts them, passwords/OTPs are never stored, "X ko mat batana" stays private, changed facts replace old ones with history kept. `judge` also asks the model to reconcile. Off by default because the extra model call can slow the next turn. Incognito never writes. |
 | `VYOM_KNOWLEDGE_FOLDERS` | off | JSON array of up to 8 folders, e.g. `'["~/Documents/Notes"]'`: their notes, PDFs and Word files are indexed on this Mac while it is idle, and the twins (and the Khoj and Guru desks) can search them with `search_my_files`. Never the whole disk or home folder; hidden and dependency folders, symlinks and secret-looking lines are skipped. `pnpm dev -- --index-files` builds the index now. With `VYOM_EMBEDDINGS=on` it also searches by meaning. See [tools](./docs/tools.md#your-files-knowledge-index-off-by-default). |
+| `VYOM_TALKER_MODEL` | `qwen3:4b-instruct-2507-q4_K_M` | Fast talker for small talk; `off` sends everything to the worker |
+| `VYOM_MODE` / `VYOM_DEEP_MODEL` | `normal` / `vyom-deep` | CLI work mode and the Deep-work model (the desktop uses its own switch) |
+| `VYOM_EMBEDDINGS` | `off` | `on` searches memory (and indexed files) by meaning too; needs `qwen3-embedding:0.6b` |
+| `VYOM_NIGHTLY_MODEL` | `off` | `on` lets the nightly reflection, diary and weekly summaries use the model |
+| `VYOM_IMAGE_ENGINE` | unset | `mflux` turns on `make_image` (one picture at a time) |
 | `VYOM_PROVIDER` | `ollama` | `placeholder` runs without a model |
 | `VYOM_DEBUG` | unset | `1` prints diagnostic events |
 
@@ -230,31 +297,37 @@ The Ollama URL must be loopback (`localhost`, `127.0.0.1`, or `::1`).
 
 ```
 ┌──────────────── Electron app ────────────────┐
-│  React UI · Mini Vyom · voice (whisper.cpp)  │
+│  React UI · Mini Vyom · voice in and out     │
 └──────────────────────┬───────────────────────┘
                        │ secure IPC
 ┌──────────────────────▼───────────────────────┐
-│  Agent loop ── tools: files · code search ·  │
-│  commands · apps · web · browser · memory    │
+│  Door ── the twin you called (Vyom/Vyomara)  │
+│  Twin: identity · mood · memory · talker     │
+│        │ delegate                            │
+│  Ten desks (skills) ── ledger · budgets      │
 │        │                                     │
-│  Permission gateway ── your approval         │
+│  Tools: files · code · commands · apps ·     │
+│  web · Mail · Calendar · Notes · Maps · …    │
+│  Governance: safety · privacy · resources    │
 └────────┬─────────────────────────────────────┘
          │ localhost only
-   ┌─────▼─────┐        ┌───────────────────┐
-   │  Ollama   │        │ SQLite: history,  │
-   │ (your GPU)│        │ memories, audit   │
-   └───────────┘        └───────────────────┘
+   ┌─────▼─────┐        ┌───────────────────────┐
+   │  Ollama   │        │ SQLite: history,      │
+   │ (your GPU)│        │ memory, ledger, traces│
+   └───────────┘        └───────────────────────┘
 ```
 
-Read [the architecture](docs/architecture.md), [the agent tools](docs/tools.md),
-and [ADR-0015](docs/adr/0015-coding-agent-loop-and-approved-actions.md).
+Read [the architecture](docs/architecture.md), [where the code lives](docs/code-organisation.md),
+[the agent tools](docs/tools.md), and [ADR-0033](docs/adr/0033-empire-architecture.md).
 
 ## 🛠️ Development
 
 ```sh
 pnpm check             # typecheck + all unit tests
 pnpm test:desktop-ui   # Electron UI smoke test
-pnpm eval              # agent evaluation against a real model (needs Ollama)
+pnpm eval              # coding evaluation against a real model (needs Ollama)
+pnpm eval:talk         # spoken Hinglish requests; also eval:routing, eval:privacy,
+                       # eval:honesty, eval:tell-apart, eval:memory, eval:desks, eval:no-pressure
 pnpm build             # compile main, preload, and renderer into out/
 pnpm package:mac       # standalone Vyomara.app + .dmg in release/
 pnpm install:mac       # the same, then install in /Applications
@@ -267,6 +340,10 @@ pnpm only, and never commit secrets.
 
 | | |
 |---|---|
+| [Changelog](CHANGELOG.md) | What changed in each release |
+| [The Saltanat picture](docs/empire-design.html) | Twins, desks, memory and engines in one map, with what is built |
+| [Saltanat build spec](docs/empire-spec.md) | The target architecture, phases and acceptance criteria |
+| [Where the code lives](docs/code-organisation.md) | The module map and the order of work |
 | [Product direction](docs/product-direction.md) | Where Vyomara is going: coding agent → apps & web → voice |
 | [Architecture](docs/architecture.md) | Modules and how they fit together |
 | [Agent tools](docs/tools.md) | Every tool, its limits, and its approvals |
