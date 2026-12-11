@@ -164,8 +164,8 @@ export function pickMoments(routine: Routine, at: Date, count: number): readonly
   if (pool.length === 0 || count <= 0) return [];
   const picked: string[] = [];
   const seed = hash(`${routine.id}:${localDay(at)}`);
-  for (let step = 0; picked.length < Math.min(count, pool.length) && step < pool.length * 2; step += 1) {
-    const moment = pool[(seed + step * 7) % pool.length]!;
+  for (let step = 0; picked.length < Math.min(count, pool.length) && step < pool.length; step += 1) {
+    const moment = pool[(seed + step) % pool.length]!;
     if (!picked.includes(moment)) picked.push(moment);
   }
   return picked;
