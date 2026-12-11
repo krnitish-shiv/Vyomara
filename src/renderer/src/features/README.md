@@ -13,7 +13,7 @@ One folder per screen feature (docs/code-organisation.md §3.3, §5.3). Each hol
 - `chat/`: `ChatMessage.tsx`, one conversation message (reply, pictures, Go ahead, Undo) and the `ChatMessage` type; `ReplyFeedback.tsx` + `chat.css`, 👍/👎 with an optional note under each reply (saved by `main/ipc/feedback.ts` in `storage/feedback.ts`; every 👎 is an eval candidate, `pnpm eval:candidates`).
 - `approvals/`: `ApprovalCards.tsx`, file-change and action approval cards.
 - `panels/`: `ModelsPanel` (models, context, voice model, and the **Mode** switch Voice + work ⇄ Deep work of spec §9.2: `#work-mode`, IPC `getWorkMode`/`setWorkMode`), `PermissionsPanel` (grants, full control, the Cloud helper switch of ADR-0035), (become the Saltanat page).
-- `twin-stage/`: `TwinStage.tsx`, both twins with the answering one lit, state, AI badge, caption while speaking; `stage-state.ts` (`litTwin`: door feedback, the twin called by name lights before any reply).
+- `twin-stage/`: the twins as point-cloud holograms (`HologramBust.tsx`), on the welcome stage around the orb and small beside the header orb (`TwinsHero.tsx`); `stage-state.ts` (`litTwin`: door feedback, the twin called by name lights before any reply).
 - `onboarding/`: `Onboarding.tsx` (first run, voiced by both twins: who they are, that they are AI, privacy, mic test), `steps.ts`, `MicTest.tsx` + `mic-level.ts`.
 - `saltanat/`: `SaltanatPanel.tsx` (engines: Ollama health, mode, memory bar, breakers; settings links; Mini window; privacy) and `saltanat.ts` (pure helpers).
 - `visual/`: the visual hub: `TableCard.tsx` + `tables.ts` (Markdown tables in replies drawn as tables, inline bars for a numeric column).

@@ -1,9 +1,8 @@
 # twin-stage
 
-Twin stage (code-organisation §5.3, padaav 1): both twins side by side, Vyom blue and Vyomara violet, each with an AI badge and its state (Ready, Listening, Thinking, Speaking). The answering twin is lit, the other dimmed; while the lit twin speaks its caption shows under the stage. Clicking a twin makes it active.
+The twins as point-cloud holograms (code-organisation §5.3; the Stonic-style hologram of roadmap milestone 6), Vyom blue and Vyomara violet.
 
-- `TwinStage.tsx` + `twin-stage.css`: the component (placed by `ui/App.tsx` at the top of the conversation).
+- `HologramBust.tsx` + `hologram.css`: one twin as a point-cloud bust on a 2D canvas (head, neck, shoulders; long hair for Vyomara), with a slow sway, a scan band and livelier points while speaking. Idle frames are capped (about 15 a second, 30 while speaking) so the model keeps the GPU; reduced motion draws one still frame.
+- `TwinsHero.tsx`: `TwinsHero`, the welcome stage (both twins around the voice orb, with their titles; clicking one picks it), and `TopbarTwins`, the same twins small beside the header orb in a conversation.
 - `usePersona.ts`: choosing the twin (quietly when called by name, with a greeting when chosen) and the launch greeting.
-- `stage-state.ts`: pure helpers. `litTwin` is the door feedback: the twin called by name in the sent request, the live voice turn or the draft being typed lights at once, before any reply (uses `voice/shared/addressee.ts`, the same rule `empire/door` uses). `activityOf` maps app state to the lit twin's state; the other twin is always idle (it never speaks unprompted, spec §8).
-
-The lit twin's mood line (`features/mood/MoodLine`) shows under the stage when it is not speaking (padaav 2). Later: the hologram (roadmap milestone 6).
+- `stage-state.ts`: pure helpers. `litTwin` is the door feedback: the twin called by name in the sent request, the live voice turn or the draft being typed lights at once, before any reply (uses `voice/shared/addressee.ts`, the same rule `empire/door` uses). `activityOf` maps app state to the lit twin's state.

@@ -6,6 +6,13 @@ All notable changes to Vyomara are listed here. Versions follow
 ## [Unreleased]
 
 ### Interface
+- **The twins as holograms** (in the spirit of Stonic AI's point-cloud
+  avatars): the welcome page opens with Vyom (The Builder, blue) and Vyomara
+  (The Explorer, violet) side by side as slowly turning point-cloud busts;
+  click one to talk to it. In a conversation they stand small on either side
+  of the header orb. The twin you call by name lights at once, and the one
+  speaking glows brighter. They draw on a plain canvas at a low frame rate
+  when idle, so the model keeps the GPU, and hold still with reduced motion.
 - The whole interface is in English, and the sidebar is grouped again the way
   2.0 had it: **Assistant** (pick Vyom or Vyomara),
   **Work** (Tasks & Activity, Approvals), **Your data** (History, Memory,

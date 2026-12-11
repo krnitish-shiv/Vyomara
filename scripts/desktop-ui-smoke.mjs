@@ -250,6 +250,12 @@ try {
     'assistant opens with navigation, chat-first welcome, and task activity',
   );
   assert(
+    await evaluate(`document.querySelectorAll('.welcome-card .twins-hero canvas.hologram-bust').length === 2
+      && document.querySelector('.twins-hero-twin-vyom')?.getAttribute('aria-pressed') === 'true'`),
+    'the welcome shows both twins as holograms at the top, Vyom active',
+  );
+  await shot('welcome');
+  assert(
     await evaluate(`Boolean(!document.querySelector('.window-lights') &&
       document.querySelector('.topbar .brand-mark svg') &&
       !document.querySelector('.side-nav .brand'))`),
@@ -268,9 +274,9 @@ try {
     'welcome screen displays the brand tagline prominently once, not under the logo',
   );
   assert(
-    await evaluate(`document.querySelector('.welcome-intro .welcome-kicker')?.textContent === 'YOUR PERSONAL AI ASSISTANT' &&
+    await evaluate(`document.querySelector('.welcome-intro .welcome-kicker')?.textContent === 'YOUR AI TWINS · TEN DESKS BEHIND THEM' &&
       document.querySelector('.welcome-intro h2')?.textContent === 'Tell Vyom what you need.' &&
-      document.querySelector('.welcome-copy')?.textContent.includes('Vyom keeps you in control and shows its work') &&
+      document.querySelector('.welcome-copy')?.textContent.includes('you stay in control') &&
     document.querySelector('.welcome-card .voice-orbit-status')?.classList.contains('visually-hidden') &&
     !document.querySelector('.welcome-card .voice-orbit-status')?.textContent.includes('Tap the orb') &&
     document.querySelector('.welcome-card .voice-orb-button') &&

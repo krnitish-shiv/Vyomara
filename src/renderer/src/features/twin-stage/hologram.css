@@ -1,0 +1,43 @@
+/* Point-cloud twins: a soft glow under the points, brighter for the active or speaking twin. */
+.hologram-bust { display: block; transition: opacity .3s ease, filter .3s ease; }
+.hologram-bust-vyom { filter: drop-shadow(0 0 10px rgba(70, 140, 255, .35)); }
+.hologram-bust-vyomara { filter: drop-shadow(0 0 10px rgba(170, 110, 255, .35)); }
+.hologram-bust-speaking.hologram-bust-vyom { filter: drop-shadow(0 0 16px rgba(90, 160, 255, .65)); }
+.hologram-bust-speaking.hologram-bust-vyomara { filter: drop-shadow(0 0 16px rgba(190, 130, 255, .65)); }
+.hologram-bust-dim { opacity: .55; }
+
+/* Welcome: the twins side by side at the top of the page. */
+.twins-hero { display: flex; justify-content: center; align-items: flex-end; gap: clamp(16px, 6vw, 72px); margin: 0 auto 6px; }
+.twins-hero-twin { position: relative; display: grid; justify-items: center; gap: 2px; padding: 0 4px 4px; border: 0; border-radius: 22px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+/* The projector: a glowing ellipse the hologram stands on. */
+.twins-hero-twin::before { content: ''; position: absolute; left: 50%; top: 132px; width: 120px; height: 22px; transform: translateX(-50%); border-radius: 50%; opacity: .45; transition: opacity .3s ease; }
+.twins-hero-twin-vyom::before { background: radial-gradient(ellipse, rgba(80, 150, 255, .55), transparent 70%); }
+.twins-hero-twin-vyomara::before { background: radial-gradient(ellipse, rgba(180, 120, 255, .55), transparent 70%); }
+.twins-hero-twin[aria-pressed="true"]::before { opacity: 1; }
+.twins-hero-twin:hover .hologram-bust-dim { opacity: .8; }
+.twins-hero-twin:focus-visible { outline: 2px solid #9ab6ff; outline-offset: 4px; }
+.twins-hero-twin:disabled { cursor: default; }
+.twins-hero-name, .twins-hero-role { position: relative; }
+.twins-hero-name { font-family: Manrope, sans-serif; font-size: 14px; font-weight: 700; letter-spacing: -.02em; }
+.twins-hero-twin-vyom .twins-hero-name { color: #9cc2ff; }
+.twins-hero-twin-vyomara .twins-hero-name { color: #d2b3ff; }
+.twins-hero-role { color: #8391a8; font-size: 11px; }
+
+/* Chat: small twins beside the header orb. */
+.topbar-twins { display: flex; align-items: center; gap: 2px; }
+.topbar-twin { display: grid; justify-items: center; gap: 0; }
+.topbar-twin-name { margin-top: -4px; color: #8391a8; font-size: 9px; letter-spacing: .06em; }
+.topbar-twin-active .topbar-twin-name { color: #dfe6f7; }
+
+@media (max-width: 760px) {
+  .topbar-twin { display: none; }
+}
+
+/* The welcome holds the twins, the intro and the orb in one screen: tighter rhythm below the twins. */
+.welcome-card .twins-hero + .welcome-intro .welcome-kicker { margin-bottom: 8px !important; }
+.welcome-card .twins-hero + .welcome-intro h2 { margin-bottom: 6px; }
+.welcome-card .twins-hero ~ .voice-orbit { min-height: 140px; margin-top: 0; }
+@media (max-height: 820px) {
+  .welcome-card .twins-hero ~ .voice-orbit { min-height: 120px; }
+  .welcome-card .twins-hero ~ .voice-orbit .voice-orb-button { transform: scale(.85); }
+}

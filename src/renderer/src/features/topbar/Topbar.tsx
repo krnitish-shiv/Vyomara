@@ -1,7 +1,9 @@
 /** The top bar: brand mark and wordmark, the orbital rails and compact orb once a conversation starts, and the engine status button. */
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps, RefObject } from 'react';
+import type { PersonaId } from '../../../../core/persona.ts';
 import { BrandMark, VoiceOrb } from '../../ui/brand.tsx';
+import { TopbarTwins } from '../twin-stage/TwinsHero.tsx';
 import vyomaraWordmark from '../../ui/assets/vyomara-wordmark.png';
 
 export function Topbar(props: {
@@ -17,6 +19,8 @@ export function Topbar(props: {
   readonly statusError: boolean;
   readonly modelsOpen: boolean;
   readonly onToggleModels: () => void;
+  readonly persona: PersonaId;
+  readonly speaking: boolean;
 }) {
   const { messageCount, conversationRef: conversation } = props;
   const [orbRailGeometry, setOrbRailGeometry] = useState<{ readonly width: number; readonly center: number; readonly span: number }>();
@@ -103,7 +107,7 @@ export function Topbar(props: {
         )}
         {messageCount > 0 && (
           <div className="topbar-orbit">
-            <VoiceOrb {...props.orb} compact />
+            <TopbarTwins active={props.persona} speaking={props.speaking} orb={<VoiceOrb {...props.orb} compact />} />
           </div>
         )}
         <button

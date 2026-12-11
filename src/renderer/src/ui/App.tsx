@@ -15,6 +15,7 @@ import { ModelsPanel } from '../features/panels/ModelsPanel.tsx';
 import { PermissionsPanel } from '../features/panels/PermissionsPanel.tsx';
 import { Topbar } from '../features/topbar/Topbar.tsx';
 import { WelcomeCard } from '../features/welcome/WelcomeCard.tsx';
+import { litTwin } from '../features/twin-stage/stage-state.ts';
 import { PERSONAS } from '../../../core/persona.ts';
 import { useAppStore } from '../app/store.ts';
 import { useAppRefs } from '../app/refs.ts';
@@ -54,7 +55,7 @@ export function App() {
     fileOperationProposals, actionProposals, toolActivities, plan, modelsOpen, permissionsOpen, memoriesOpen,
     identityOpen, saltanatOpen, workModeLabel, pipEnabled, fileOperationConfirmations,
     fileOperationActionPending, actionPendingId, sessionId, historyOpen, sessions, historyLoading,
-    historyError, historyNotice, prompt, requestPending, farmaan, requestError, speechSetup,
+    historyError, historyNotice, prompt, requestPending, sentPrompt, farmaan, requestError, speechSetup,
     voiceListening, dictation, voiceStarting, voiceDownloading, voiceDownloadProgress, voiceTranscript,
     voiceError, speechError, voiceHearing, vyomSpeaking, persona, personaSaving, personaMenuOpen, liveTurn, showJumpToLatest,
     activityOpen, paletteOpen, onboardingOpen,
@@ -102,6 +103,8 @@ export function App() {
     : 'When a task starts, every step it takes appears here.';
   const pendingApprovals = fileOperationProposals.length + actionProposals.length;
   const voiceOrbAction = speechSetup?.modelReady ? toggleVoiceListening : downloadVoiceModel;
+  /** The twin lit in the holograms: called by name in the request, voice turn or draft (door feedback), else the active twin. */
+  const litTwinId = litTwin(persona, { ...(sentPrompt ? { sent: sentPrompt } : {}), ...(liveTurn ? { heard: liveTurn } : {}), ...(prompt ? { draft: prompt } : {}) });
   const voiceOrbLabel = vyomSpeaking && voiceListening
     ? `Interrupt ${assistantName}`
     : voiceListening
@@ -157,6 +160,8 @@ export function App() {
         statusError={Boolean(providerError)}
         modelsOpen={modelsOpen}
         onToggleModels={() => void toggleModels()}
+        persona={litTwinId}
+        speaking={vyomSpeaking}
       />
 
       <div className={`workspace${activityOpen ? ' activity-drawer-open' : ''}`}>
@@ -232,6 +237,9 @@ export function App() {
                 speaking={vyomSpeaking}
                 voiceTranscript={voiceTranscript}
                 speechRuntimeAvailable={speechSetup?.runtimeAvailable}
+                persona={litTwinId}
+                choosing={requestPending || personaSaving}
+                onChoose={id => void choosePersona(id)}
               />
             ) : messages.map((message, index) => (
               <ChatMessageView
