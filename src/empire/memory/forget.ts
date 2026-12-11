@@ -7,8 +7,8 @@
  *   same words (Jaccard >= 0.85 on content words) keep only the newer one.
  * Never auto-forgotten: pinned items, promises, secrets and importance >= 8
  * (enforced in the store's SQL). Retiring does not cascade: what was derived
- * from a retired item stays. Rebuilding the "about the owner" and "about my
- * twin" summaries needs the model and is not done here yet.
+ * from a retired item stays. The "about the owner" and "about my twin"
+ * summaries are rebuilt by `summaries.ts` (its own weekly job).
  */
 import type { MemoryItem, MemoryItemStore, MemoryOwner } from '../../storage/memory-items.ts';
 import { leakTokens } from './leak-check.ts';

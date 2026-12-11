@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { OperationStoppedError } from '../core/text/bounded.ts';
-import { ToolFailure } from '../tools/contracts.ts';
-import type { ActionApprovalPort, ActionProposal, ApprovalDecision } from '../tools/actions/index.ts';
-import type { DesktopActionProposal } from './contracts.ts';
+import { OperationStoppedError } from '../../../core/text/bounded.ts';
+import { ToolFailure } from '../../../tools/contracts.ts';
+import type { ActionApprovalPort, ActionProposal, ApprovalDecision } from '../../../tools/actions/index.ts';
+import type { DesktopActionProposal } from '../../../desktop/contracts.ts';
 
 interface PendingAction {
   readonly signal: AbortSignal;

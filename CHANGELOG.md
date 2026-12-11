@@ -53,6 +53,9 @@ All notable changes to Vyomara are listed here. Versions follow
 - One-time codes, card numbers, Aadhaar and PAN numbers, and Hinglish
   phrasing like "mera otp 482913 hai" are never remembered; addresses with a
   postal PIN code still are.
+- Optional index of your own notes, PDFs and Word files (`VYOM_KNOWLEDGE_FOLDERS`,
+  off by default): built on this Mac while it is idle, searched with
+  `search_my_files` by the twins and the Khoj and Guru desks (ADR-0041).
 
 ### Replies (from the owner's first real test)
 - **Full control** (on by default, Permissions): the twins search, open, run

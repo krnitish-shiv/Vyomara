@@ -13,9 +13,9 @@ import { runAgent } from '../src/agent/index.ts';
 import { createSkillsPort } from '../src/app/application.ts';
 import { loadConfig } from '../src/config/config.ts';
 import { createLogger } from '../src/diagnostics/logger.ts';
-import { ActionApprovalManager } from '../src/desktop/action-approval.ts';
+import { ActionApprovalManager } from '../src/empire/governance/safety/action-approval.ts';
 import type { DesktopActionProposal } from '../src/desktop/contracts.ts';
-import { fullControlAllows } from '../src/desktop/full-control.ts';
+import { fullControlAllows } from '../src/empire/governance/safety/full-control.ts';
 import { deskFor, runDesk } from '../src/empire/desks/index.ts';
 import {
   checkTaughtSkill,

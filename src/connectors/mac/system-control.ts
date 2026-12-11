@@ -2,8 +2,8 @@ import { execFile, spawn } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ToolFailure } from '../../tools/contracts.ts';
-import type { SystemAction, SystemControlPort, SystemResult } from '../../tools/system/index.ts';
+import { ToolFailure } from '../../core/contracts/tool.ts';
+import type { SystemAction, SystemControlPort, SystemResult } from '../../core/contracts/system.ts';
 
 /** Runs a program without a shell; arguments are never spliced into scripts. */
 export type RunProgram = (file: string, args: readonly string[], signal: AbortSignal, stdin?: string) => Promise<string>;

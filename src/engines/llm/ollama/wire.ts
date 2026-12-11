@@ -1,7 +1,7 @@
 /** Ollama wire format: think settings, keep-alive, and message/tool conversion. */
 import type { SessionMessage } from '../../../session/session.ts';
-import type { ModelToolDefinition } from '../../../tools/contracts.ts';
-import { ProviderError } from '../provider.ts';
+import type { ModelToolDefinition } from '../../../core/contracts/tool.ts';
+import { ProviderError, type ProviderUsage } from '../provider.ts';
 
 /**
  * The `think` value Ollama expects for this model. gpt-oss ignores true/false
@@ -126,4 +126,26 @@ export function omitNullableOptionalArguments(
     }
   }
   return normalized;
+}
+
+const count = (value: unknown): number | undefined =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < 1e9 ? value : undefined;
+
+/** Ollama's done-line counters (`prompt_eval_count`, `eval_count`, durations in ns) as usage; undefined when absent. */
+export function ollamaUsage(payload: Record<string, unknown>): ProviderUsage | undefined {
+  const promptTokens = count(payload.prompt_eval_count);
+  const outputTokens = count(payload.eval_count);
+  if (promptTokens === undefined && outputTokens === undefined) return undefined;
+  const ms = (value: unknown): number | undefined => {
+    const ns = typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+    return ns === undefined ? undefined : Math.round(ns / 1e6);
+  };
+  const prefillMs = ms(payload.prompt_eval_duration);
+  const decodeMs = ms(payload.eval_duration);
+  return {
+    promptTokens: promptTokens ?? 0,
+    outputTokens: outputTokens ?? 0,
+    ...(prefillMs === undefined ? {} : { prefillMs }),
+    ...(decodeMs === undefined ? {} : { decodeMs }),
+  };
 }

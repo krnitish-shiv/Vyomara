@@ -114,9 +114,10 @@ test('the self sits right after the identity card and before the mood in the per
   const identity = renderIdentity(defaultIdentity('vyomara'));
   const self = renderSelf(defaultSelf('vyomara'));
   const mood = 'Your mood right now (colours your tone only; never use it to pressure, guilt or hold back the owner): khush.';
-  const context = buildTurnContext(environment, { persona: 'vyomara', identity, twinSelf: self, mood });
-  const order = [identity.split('\n')[0]!, 'How you have been growing lately', 'Your mood right now', 'Today: 2026-12-06'].map(part => context.indexOf(part));
+  const plan = 'Your own day (imagined routine, not about the owner): since 13:00, reading.';
+  const context = buildTurnContext(environment, { persona: 'vyomara', identity, twinSelf: self, mood, plan });
+  const order = [identity.split('\n')[0]!, 'How you have been growing lately', 'Your mood right now', 'Your own day', 'Today: 2026-12-06'].map(part => context.indexOf(part));
   assert.ok(order.every(index => index >= 0), 'all present');
-  assert.deepEqual([...order].sort((a, b) => a - b), order, 'identity → self → mood → today');
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'identity → self → mood → plan chunk → today');
   assert.ok(!buildTurnContext(environment, { persona: 'vyomara' }).includes('Your mood'));
 });

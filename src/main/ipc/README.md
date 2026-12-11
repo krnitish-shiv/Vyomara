@@ -2,6 +2,7 @@
 
 One file per feature registers its `ipcMain` handlers (`register<Feature>Ipc`). `main/index.ts` only calls them. Step R6 moves the remaining handlers here.
 
+- `chat.ts`: the chat request (`vyomara:chat-send`, `vyomara:chat-cancel`): one at a time, its file and action approvals (`ChatRequests` holds the running one), live speech for voice requests, the answering twin becoming active.
 - `tasks.ts`: unfinished tasks from the ledger (list, dismiss).
 - `farmaan-line.ts`: the farmaan line of ADR-0040 (`vyomara:farmaan-line`, `farmaan-queue`, `farmaan-cancel`; changes pushed as `vyomara:farmaan-line-changed`). `chat-send` in `main/index.ts` starts only the head (`queuedTaskId`).
 - `skills.ts`: the owner-taught skills for Yaad-khana → Hunar (`vyomara:skills-list`, `skill-delete`; saving is only through the approved `learn_skill`).

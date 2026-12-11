@@ -25,6 +25,33 @@ Symlinks are never followed. `VYOM_ALLOWED_ROOTS` (JSON array) narrows access;
 | `update_plan` | `plan` | The agent's checklist for multi-step tasks, one step per line: `- [x]` done, `- [>]` in progress, `- [ ]` to do. It has no side effects. The desktop shows it as a live checklist and the CLI prints it. |
 | `read_file` | `path`, `offset?`, `limit?` | UTF-8 text, up to ~800 lines per call (max 2,000), within the output budget. Returns `startLine`, `endLine`, `totalLines`, `truncated`; continue with `offset = endLine + 1`. Files above `VYOM_MAX_FILE_BYTES` (2 MiB) are refused. |
 
+## Your files (knowledge index, off by default)
+
+| Tool | Arguments | Notes |
+|---|---|---|
+| `search_my_files` | `query`, `max_results?` (1–8, default 5) | Passages from the owner's notes and documents, with file path and part number, by words (FTS5) and, with `VYOM_EMBEDDINGS=on`, by meaning (RRF). Each passage is at most 1,200 characters; the result says `untrusted: true` (file text is data, not instructions). Listed by the Khoj and Guru desks. |
+
+The tool exists only when `VYOM_KNOWLEDGE_FOLDERS` names folders, a JSON array
+of up to 8 absolute paths (`~/` allowed), e.g. `'["~/Documents/Notes"]'`.
+Without it the tool list (and the cached prompt) is unchanged, and it is one
+tool slot when on. ([ADR-0041](./adr/0041-file-knowledge-index.md))
+
+- **What is read:** `.md`, `.txt`, `.csv`, `.json`, `.html`, source files and
+  similar text (up to 1 MiB), PDFs (Apple PDFKit) and `.docx`/`.doc`/`.rtf`/`.odt`
+  (`textutil`) up to 32 MiB, on this Mac with no network. Hidden entries,
+  `node_modules`, `.git`, build folders and Mac packages are skipped; symlinks
+  are never followed; binary files are skipped. Lines that look like a
+  password, key, OTP or card number are dropped before storing.
+- **Where:** each folder must be inside the allowed roots, not protected, not a
+  symlink, and narrower than `/`, `/Users`, `/Volumes` or the home folder.
+- **When:** the `file-index` job runs every 20 minutes while the Mac is idle
+  (never during a request or a spoken reply): at most 60 changed files per
+  run, 60 chunks (~1,000 characters each, overlapping) per file, 2,000 files
+  and 20,000 chunks in all. Changed files (size or modified time) are read
+  again; deleted files and folders taken off the list are dropped. Chunks live
+  in `<data>/knowledge.db`. `pnpm dev -- --index-files` builds it now;
+  `pnpm dev -- --search-files "words"` searches it.
+
 ## Everyday helpers
 
 Local tools with no side effects and no approval, always available:
@@ -133,12 +160,29 @@ listed in Verified actions, marked "(always-allowed)". See
 | `github` | Writes: exact command, every time | Uses your `gh` login. Read: `repo_view`, `pr_list`, `pr_view`, `pr_checks`, `pr_diff`, `issue_list`, `issue_view`, `run_list`, `run_log` (failed steps), `release_list`. Write: `repo_create`, `repo_clone`, `pr_create`, `pr_comment`, `pr_review`, `pr_merge`, `pr_close`, `pr_checkout`, `issue_create`, `issue_comment`, `issue_close`, `run_rerun`, `release_create`. |
 | `vscode` | Open/diff/add folder: the "Open Visual Studio Code" card (one "Always allow" covers it); `install_extension`: exact command | `open` (path, line), `diff` (two files side by side), `add_folder`, `install_extension`, `list_extensions` (no approval). Runs the `code` command from the app bundle. |
 | `mac_control` | Every action, every time (no "always") | `volume`, `mute`, `unmute`, `dark_mode`, `lock_screen`, `sleep`, `screenshot` (to the Desktop), `clipboard_get` (its text goes to the local model), `clipboard_set`, `notify`, `type_text` and `press_key` (into the front app; need Accessibility), `open_settings` (a System Settings pane), `wifi` on/off, `running_apps` (no approval). Uses `osascript`, `pbcopy`/`pbpaste`, `networksetup`, `screencapture`; arguments are passed, never spliced into scripts. |
+| `mac_apps` | `notes_create` and every playback change, every time (no "always") | The owner's Notes, Contacts, Music and Photos in one tool (one tool slot, not four). Read freely: `notes_search` (≤ 20, id/title/folder/modified/200-char snippet), `notes_read` (≤ 8,000 chars, `truncated`), `contacts_search` (≤ 10 people: phones, emails ≤ 5 each, birthday), `music_now_playing`, `photos_albums` (≤ 50, name + count), `photos_recent` (≤ 25 newest: name, file name, date, favourite, size; no location). Approved: `notes_create` (title, body, folder), `music_play` (library match by `song`/`artist`/`album`/`playlist`, or resume), `music_pause`, `music_next`, `music_previous`. Nothing edits or deletes a note, changes a contact, or exports or deletes a photo. Password-looking note lines are hidden; note and contact text goes only to the local model and is never logged. JXA with the request as one JSON argument, never spliced into scripts. Desks: Sandesh, Samay (notes, contacts), Kala (music, photos). |
 | `check_problems` | Exact command | Runs the project's own typecheck/lint script, or `tsc`, `cargo check`, `go vet`, `ruff`, `swift build`, and returns problems as `file:line:column` with a message. |
 | `run_command` with `background: true` | Exact command | Starts a server or watcher that keeps running after the request; returns an id and its first output. |
 | `command_output` | None | `read` new output of a background command, `stop` it, or `list` them. All stop when Vyomara quits. |
 | `explore` | None | A read-only helper agent answers a code question in its own context and reports back with `path:line` references. It sees the same tools but can run only the read-only ones. |
 | `notebook_edit` | Reviewed diff | Replace, insert, or delete one cell of a Jupyter notebook; stale outputs of a replaced code cell are cleared. |
 
+## Messages, Maps, and Shortcuts (the Doot connectors)
+
+Desk tools for Sandesh, Yatra, and Kavach. They are registered for every
+request (so the system prompt and tool list stay the same and Ollama's cached
+prefix stays valid), but each sits on only one desk card. See
+[ADR-0039](./adr/0039-chat-drafts-maps-and-shortcuts.md).
+
+| Tool | Arguments | Approval | Notes |
+|---|---|---|---|
+| `draft_message` | `app` (`whatsapp` or `slack`), `text`, `to?`, `team?` | Every draft: the card shows the app, the recipient, and the full text (full control opens it at once; the owner still sends) | Opens the draft in the app; **never sends**. WhatsApp: `to` is a phone number with country code (`+91 98765 43210` → `919876543210`; a bare 10-digit number is refused), or left out so the owner picks the chat; `whatsapp://send?phone=…&text=…`, falling back to `https://wa.me/…` in the browser when the app is missing. Slack: links cannot carry text, so the text goes to the clipboard (`pbcopy`, through stdin) and `slack://channel?team=T…&id=C…` (or `slack://user`, or `slack://open`) opens; ids only, never `#names`. Text is 1–4,000 characters, URL-encoded with `encodeURIComponent` (spaces `%20`, new lines `%0A`). |
+| `open_maps` | `action` (`directions`: `to`, `from?`, `mode?` driving/walking/transit; `search`: `query`) | The "Open Maps" card, like `open_application`; **Always allow Maps** (`app:Maps`) covers later calls | `maps://?saddr=…&daddr=…&dirflg=d\|w\|r` or `maps://?q=…`. Places are one line, at most 200 characters. Vyomara cannot see what Maps shows. |
+| `shortcuts` | `action` (`list` with `filter?`; `run` with `name`) | `list`: none. `run`: every time, naming the shortcut; no "always", and **full control still asks** | `/usr/bin/shortcuts list` (at most 200 names, `truncated` when cut) and `shortcuts run -- <name>` as an argv array, never a shell. The name must match a listed shortcut (exactly, or one case-only match). A run stops after 60 s; output is cut to 2,000 characters with password- or code-looking lines hidden. This is how HomeKit devices are controlled: through shortcuts the owner made. |
+
+All three use `/usr/bin/open`, `pbcopy`, or `shortcuts` with an argument
+array (`connectors/mac/process.ts`): model text never reaches a shell or a
+script.
 ## Taught skills ("ek baar sikhao, hamesha kare")
 
 The owner can teach a twin a repeatable procedure once and ask for it by name
@@ -228,17 +272,21 @@ in the same format as Claude Desktop:
 ### Which connectors help which desk
 
 Built in (no MCP needed): Calendar and Reminders (`planner`, desks Samay,
-Griha, Kosh, Guru), Mac Mail inbox and drafts (`mail`, Sandesh; never sends), the text on screen (`mac_control` → `read_screen`), Mac
+Griha, Kosh, Guru), Mac Mail inbox and drafts (`mail`, Sandesh; never sends),
+Notes, Contacts, Music and Photos (`mac_apps`, Sandesh, Samay, Kala), WhatsApp
+and Slack drafts (`draft_message`, Sandesh; never sends), Apple Maps
+(`open_maps`, Yatra), HomeKit and other devices through the owner's Shortcuts
+(`shortcuts`, Kavach), the text on screen (`mac_control` → `read_screen`), Mac
 controls and screen time (Kavach), the web, weather and currency (Khoj, Yatra,
-Kosh). With every built-in tool on, about 42 of the 64 tool slots are used, so
-roughly 20 MCP tools fit; prefer small servers and turn off (`"enabled": false`)
+Kosh). With every built-in tool on, about 50 of the 64 tool slots are used (`learn_skill` and `open_skill` included), so
+roughly 14 MCP tools fit (Mac app connectors share one tool, `mac_apps`, to keep it that way); prefer small servers and turn off (`"enabled": false`)
 what you do not use.
 
 | Desk | Useful MCP servers (check the current package name before adding) |
 |---|---|
 | Vishwa (Engineering) | GitHub's official server (issues, PRs) |
 | Khoj (Research) | a fetch server (`uvx mcp-server-fetch`) for pages the built-in fetch cannot read |
-| Sandesh (Communication) | a mail or Slack server you trust; every send is still approved |
+| Sandesh (Communication) | a mail or Slack server you trust, only if you want reading; drafts are built in and every send is still approved |
 | Kosh (Money) | a spreadsheet server for your own statements (read-only first) |
 | Kala (Creative) | a design tool's server (Figma, Canva) if you use one |
 

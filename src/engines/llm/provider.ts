@@ -1,11 +1,22 @@
 /** The model port every engine implements, and its typed errors. */
 import type { SessionMessage } from '../../session/session.ts';
-import type { ModelToolDefinition } from '../../tools/contracts.ts';
+import type { ModelToolDefinition } from '../../core/contracts/tool.ts';
+
+/** What one model call cost, when the engine reports it (Ollama's done line). Counts and times only. */
+export interface ProviderUsage {
+  readonly promptTokens: number;
+  readonly outputTokens: number;
+  /** Prefill time: reading the prompt (high on a prefix-cache miss). */
+  readonly prefillMs?: number;
+  /** Decode time: writing the reply. */
+  readonly decodeMs?: number;
+}
 
 export type ProviderResponse =
-  | { readonly kind: 'final'; readonly text: string }
+  | { readonly kind: 'final'; readonly text: string; readonly usage?: ProviderUsage }
   | {
     readonly kind: 'tool-calls';
+    readonly usage?: ProviderUsage;
     readonly content?: string;
     readonly calls: readonly {
       readonly toolId: string;

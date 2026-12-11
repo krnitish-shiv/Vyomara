@@ -574,3 +574,20 @@ test('gpt-oss gets a reasoning level instead of true/false', async () => {
   assert.equal(ollamaThinkValue('qwen3:14b', false), false);
   assert.equal(ollamaThinkValue('qwen3:14b', undefined), undefined);
 });
+
+test('Ollama usage (prompt and output tokens, prefill and decode time) comes from the done line, streamed or not', async () => {
+  const counters = { prompt_eval_count: 812, eval_count: 40, prompt_eval_duration: 2_500_000_000, eval_duration: 900_000_000 };
+  const streamed: FetchImplementation = async () => new Response(`${[
+    { message: { role: 'assistant', content: 'Haan ' }, done: false },
+    { message: { role: 'assistant', content: 'ji.' }, done: true, ...counters },
+  ].map(chunk => JSON.stringify(chunk)).join('\n')}\n`);
+  const usage = { promptTokens: 812, outputTokens: 40, prefillMs: 2500, decodeMs: 900 };
+  assert.deepEqual(
+    await provider(streamed).complete([{ role: 'user', content: 'hi' }], new AbortController().signal, [], () => undefined),
+    { kind: 'final', text: 'Haan ji.', usage },
+  );
+  const whole: FetchImplementation = async () => jsonResponse({ message: { role: 'assistant', content: 'Haan ji.' }, done: true, ...counters });
+  assert.deepEqual(await provider(whole).complete([{ role: 'user', content: 'hi' }], new AbortController().signal), { kind: 'final', text: 'Haan ji.', usage });
+  const bogus: FetchImplementation = async () => jsonResponse({ message: { role: 'assistant', content: 'ok' }, done: true, prompt_eval_count: -3, eval_count: 'many' });
+  assert.deepEqual(await provider(bogus).complete([{ role: 'user', content: 'hi' }], new AbortController().signal), { kind: 'final', text: 'ok' });
+});

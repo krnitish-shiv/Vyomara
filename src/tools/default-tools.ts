@@ -17,9 +17,14 @@ import { registerSkillTools, type SkillsPort } from './agent/skills.ts';
 import { registerMcpTools } from './mcp/index.ts';
 import { registerSystemTool } from './system/index.ts';
 import { registerMailTool } from './mail/index.ts';
+import { registerMacAppsTool } from './mac-apps/index.ts';
+import { registerMessageDraftTool } from './messages/index.ts';
+import { registerMapsTool } from './maps/index.ts';
+import { registerShortcutsTool } from './shortcuts/index.ts';
 import { registerPlannerTool } from './planner/index.ts';
 import { registerImageTool } from './image/index.ts';
 import { registerVscodeTool } from './vscode/index.ts';
+import { registerFileKnowledgeTool, type FileKnowledgePort } from './knowledge/index.ts';
 import { MAX_MODEL_TOOLS } from '../engines/llm/index.ts';
 import type { MemoryPort } from '../storage/memory-store.ts';
 
@@ -39,6 +44,8 @@ export interface ToolRegistryOptions {
   readonly twinAsk?: TwinAskPort;
   /** Enables open_skill, and learn_skill when `actions` can ask the owner (ADR-0040). */
   readonly skills?: SkillsPort;
+  /** Enables search_my_files: the owner's chosen folders (file knowledge index); absent when the index is off. */
+  readonly fileKnowledge?: FileKnowledgePort;
 }
 
 export function createDefaultToolRegistry(
@@ -62,6 +69,10 @@ export function createDefaultToolRegistry(
     if (options.actions.system) registerSystemTool(registry, options.actions.system, options.actions.approval);
     if (options.actions.planner) registerPlannerTool(registry, options.actions.planner, options.actions.approval);
     if (options.actions.mail) registerMailTool(registry, options.actions.mail, options.actions.approval);
+    if (options.actions.macApps) registerMacAppsTool(registry, options.actions.macApps, options.actions.approval);
+    if (options.actions.messages) registerMessageDraftTool(registry, options.actions.messages, options.actions.approval);
+    if (options.actions.maps) registerMapsTool(registry, options.actions.maps, options.actions.approval, options.actions.approvalMemory);
+    if (options.actions.shortcuts) registerShortcutsTool(registry, options.actions.shortcuts, options.actions.approval);
     if (options.actions.image) registerImageTool(registry, options.actions.image, options.actions.approval);
   }
   if (options.delegate) registerDelegateTool(registry, options.delegate);
@@ -69,6 +80,7 @@ export function createDefaultToolRegistry(
   if (options.skills) registerSkillTools(registry, options.skills, options.actions?.approval);
   // Clock, calculator, units, dates, and Mac status always; weather, rates, and versions with web access.
   registerUtilityTools(registry, options.actions);
+  if (options.fileKnowledge) registerFileKnowledgeTool(registry, options.fileKnowledge);
   // MCP tools last, in whatever room the tool limit leaves.
   if (options.actions?.mcp) {
     registerMcpTools(registry, options.actions.mcp, options.actions.approval, options.actions.mcpAllowed ?? new Set(), MAX_MODEL_TOOLS - registry.modelTools().length);

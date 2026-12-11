@@ -331,7 +331,7 @@ export async function runRequest(
         ...twinTurnOptions({
           identity: renderIdentity(card),
           ...(identityReminder ? { identityReminder } : {}),
-          ...(twinState ? { self: twinState.self, mood: twinState.mood } : {}),
+          ...(twinState ? { self: twinState.self, mood: twinState.mood, plan: twinState.plan } : {}),
           ...(wellbeing ? { wellbeing } : {}),
           ...(skills ? { skills } : {}),
         }),

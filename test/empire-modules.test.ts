@@ -44,4 +44,5 @@ test('resume: finished steps are named once and never redone; side effects get a
 
 test('a twin turn carries only the parts that are present', () => {
   assert.deepEqual(twinTurnOptions({ identity: 'card', mood: 'khush' }), { identity: 'card', mood: 'khush' });
+  assert.deepEqual(twinTurnOptions({ identity: 'card', plan: 'since 13:00, reading' }), { identity: 'card', plan: 'since 13:00, reading' });
 });

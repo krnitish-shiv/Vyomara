@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import type { AppConfig } from '../config/config.ts';
 import { formatUnifiedDiff } from '../core/text/diff.ts';
 import type { FileOperationApprovalPort } from '../desktop/contracts.ts';
-import { FileOperationApprovalManager } from '../desktop/file-operation-approval.ts';
+import { FileOperationApprovalManager } from '../empire/governance/safety/file-operation-approval.ts';
 import type { ActionApprovalPort } from '../tools/actions/index.ts';
 import { bold, cyan, dim, green, red, terminal } from './terminal.ts';
 

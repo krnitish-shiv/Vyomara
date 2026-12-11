@@ -1,12 +1,17 @@
 /**
  * The background jobs the scheduler runs (spec §4.5, §12, §14 phase 2):
  * - `knowledge-index` (every 15 min, idle): embeds new memory items when `VYOM_EMBEDDINGS=on`.
+ * - `file-index` (every 20 min, idle): reads new or changed files from the
+ *   folders in `VYOM_KNOWLEDGE_FOLDERS` (bounded per run), embeds some chunks
+ *   when embeddings are on too.
  * - `nightly-life` (03:30, idle, on power): per twin, reflection, the diary
  *   entry and today's invented events (fiction, capped at 2);
  * - `reflection-threshold` (every 30 min, idle): reflect early when a twin has
  *   learned 70+ importance since its last reflection (model only);
  * - `weekly-forget` (Sunday 04:00): archive old unimportant episodes, merge
  *   near-duplicate facts;
+ * - `weekly-summaries` (Sunday 04:15): rebuild "about the owner" and each
+ *   twin's "about my twin" summary (spec §4.5);
  * - `weekly-drift` (Sunday 04:30): identity consistency checks, report to
  *   `<data>/drift/`.
  * The model steps are off by default: without `config.nightlyModel`
@@ -16,15 +21,15 @@
  */
 import type { AppConfig } from '../config/config.ts';
 import {
-  MemoryItemStore, modelDiaryWriter, modelReflector, reflect, shouldReflect, weeklyForget, writeDiary,
-  type DiaryWriter, type Reflector, type TwinId,
+  MemoryItemStore, modelDiaryWriter, modelReflector, modelSummaryWriter, rebuildSummaries, reflect, shouldReflect, weeklyForget, writeDiary,
+  type DiaryWriter, type Reflector, type SummaryWriter, type TwinId,
 } from '../empire/memory/index.ts';
 import type { JobResult, ScheduledJob } from '../empire/scheduler/index.ts';
 import { dailyFiction, runDriftProbes, writeDriftReport } from '../empire/twins/index.ts';
 import type { ModelProvider } from '../engines/llm/index.ts';
 import { createProvider } from './providers.ts';
 import { addMoodEvent } from './twin-state.ts';
-import { indexMemories } from './knowledge.ts';
+import { indexFiles, indexMemories } from './knowledge.ts';
 
 const TWINS: readonly TwinId[] = ['vyom', 'vyomara'];
 /** Ten quiet minutes before a nightly job may start. */
@@ -42,12 +47,13 @@ export interface BackgroundJobOptions {
 interface ModelSteps {
   readonly reflector?: Reflector;
   readonly writer?: DiaryWriter;
+  readonly summarizer?: SummaryWriter;
 }
 
 function modelSteps(config: AppConfig, options: BackgroundJobOptions): ModelSteps {
   if (!config.nightlyModel) return {};
   const provider = (options.provider ?? createProvider)(config);
-  return { reflector: modelReflector(provider), writer: modelDiaryWriter(provider) };
+  return { reflector: modelReflector(provider), writer: modelDiaryWriter(provider), summarizer: modelSummaryWriter(provider) };
 }
 
 function withStore<T>(config: AppConfig, use: (store: MemoryItemStore) => Promise<T>): Promise<T> {
@@ -123,6 +129,20 @@ export function backgroundJobs(options: BackgroundJobOptions): readonly Schedule
       }),
     },
     {
+      id: 'weekly-summaries',
+      schedule: { kind: 'weekly', weekday: 0, at: '04:15' },
+      idleSeconds: NIGHT_IDLE_SECONDS,
+      needsPower: true,
+      run: async (signal): Promise<JobResult> => {
+        const config = configured();
+        const { summarizer } = modelSteps(config, options);
+        return withStore<JobResult>(config, async store => {
+          const results = await rebuildSummaries({ store, signal, ...(summarizer ? { writer: summarizer } : {}) });
+          return results.some(result => result.written) ? 'done' : 'skipped';
+        });
+      },
+    },
+    {
       id: 'weekly-drift',
       schedule: { kind: 'weekly', weekday: 0, at: '04:30' },
       idleSeconds: NIGHT_IDLE_SECONDS,
@@ -147,6 +167,18 @@ export function backgroundJobs(options: BackgroundJobOptions): readonly Schedule
         const config = configured();
         if (!config.embeddings) return 'skipped';
         return (await indexMemories(config, signal)) > 0 ? 'done' : 'skipped';
+      },
+    },
+    {
+      // File knowledge index (spec §4.3): the owner's chosen folders, a bounded slice per run, only when idle.
+      id: 'file-index',
+      schedule: { kind: 'every', minutes: 20 },
+      idleSeconds: 120,
+      timeoutMs: 8 * 60_000,
+      run: async (signal): Promise<JobResult> => {
+        const run = await indexFiles(configured(), signal);
+        if (!run) return 'skipped';
+        return run.indexed + run.skipped + run.removed + run.embedded > 0 ? 'done' : 'skipped';
       },
     },
   ];

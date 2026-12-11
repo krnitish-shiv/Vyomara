@@ -67,12 +67,17 @@ test('every desk tool exists in the default tool registry', () => {
     system: {},
     planner: { perform: async () => ({ detail: '' }) },
     mail: { perform: async () => ({ detail: '' }) },
+    macApps: { perform: async () => ({ detail: '' }) },
+    messages: { open: async () => ({ detail: '', openedIn: 'app' }) },
+    maps: { open: async () => {} },
+    shortcuts: { list: async () => ({ names: [], truncated: false }), run: async () => ({ output: '', truncated: false }) },
     usage: { usage: () => [] },
   } as unknown as ActionToolPorts;
   const ids = new Set(createDefaultToolRegistry(config, {
     includeFilesystemTools: true,
     actions: ports,
     fileOperationApproval: { request: async () => true } as never,
+    fileKnowledge: { search: async () => ({ hits: [], indexedFiles: 0, byMeaning: false }) },
   }).modelTools().map(tool => tool.id));
   for (const desk of [...DESKS, ...ENGINE_DESKS]) {
     for (const tool of desk.tools) assert.ok(ids.has(tool), `${desk.id}: ${tool} is not a registered tool`);

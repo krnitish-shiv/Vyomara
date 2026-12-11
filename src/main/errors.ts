@@ -1,7 +1,7 @@
 /** The only error text the renderer sees: known, safe messages; everything else a generic line. */
 import { AgentError } from '../agent/index.ts';
-import { FileOperationApprovalError } from '../desktop/file-operation-approval.ts';
-import { ActionApprovalError } from '../desktop/action-approval.ts';
+import { FileOperationApprovalError } from '../empire/governance/safety/file-operation-approval.ts';
+import { ActionApprovalError } from '../empire/governance/safety/action-approval.ts';
 import { ProviderError } from '../engines/llm/index.ts';
 import { LocalSpeechError } from '../engines/stt/local-whisper.ts';
 import { MacSpeechError } from '../engines/tts/mac-speech.ts';

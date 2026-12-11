@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { loadConfig } from '../src/config/config.ts';
-import { FileOperationApprovalManager } from '../src/desktop/file-operation-approval.ts';
+import { FileOperationApprovalManager } from '../src/empire/governance/safety/file-operation-approval.ts';
 import type { ActionProposal, ActionToolPorts } from '../src/tools/actions/index.ts';
 import { ShellCommandRunner } from '../src/connectors/shell/runner.ts';
 import { ToolRegistry } from '../src/tools/contracts.ts';

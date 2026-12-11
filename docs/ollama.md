@@ -150,7 +150,7 @@ kept.
 | "took too long to respond" | Raise `VYOM_REQUEST_TIMEOUT_MS` (default 300,000 ms per model call). |
 | Agent stops early | Ask it to continue. Raise `VYOM_MAX_AGENT_ITERATIONS` or `VYOM_MAX_TOOL_CALLS` for very large tasks. |
 
-**Knowledge index (optional).** `ollama pull qwen3-embedding:0.6b`, then set `VYOM_EMBEDDINGS=on`: memories get embeddings in the background and retrieval adds them to full-text search. Without the model (or when it is slow) retrieval stays full-text only. `VYOM_EMBED_MODEL` picks another embedder.
+**Knowledge index (optional).** `ollama pull qwen3-embedding:0.6b`, then set `VYOM_EMBEDDINGS=on`: memories get embeddings in the background and retrieval adds them to full-text search. Without the model (or when it is slow) retrieval stays full-text only. `VYOM_EMBED_MODEL` picks another embedder. With `VYOM_KNOWLEDGE_FOLDERS` set too, chunks of your files get embeddings in idle time (4 batches of 64 per run) and `search_my_files` searches them by meaning; see [tools](./tools.md#your-files-knowledge-index-off-by-default).
 
 Set `VYOM_PROVIDER=placeholder` to run the app without any model (it returns a
 fixed reply).

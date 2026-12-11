@@ -106,6 +106,8 @@ export interface AgentOptions {
   readonly twinSelf?: string;
   /** The twin's one mood sentence (spec §5), rendered by empire/twins; per-turn context only, never the system prompt. */
   readonly mood?: string;
+  /** The twin's own routine chunk now (spec §3.3 "today's plan chunk"), labelled as imagined; per-turn context only. */
+  readonly plan?: string;
   /** A wellbeing hint for this turn (spec §11: long screen time, late night), from empire/governance; per-turn context only. */
   readonly wellbeing?: string;
   /** The owner-taught skills this turn may use (ADR-0040), name and when-to-use only; per-turn context only. */

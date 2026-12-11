@@ -17,7 +17,8 @@
     "fetch_url",
     "news_headlines",
     "software_version",
-    "read_file"
+    "read_file",
+    "search_my_files"
   ],
   "skills": [
     "web",

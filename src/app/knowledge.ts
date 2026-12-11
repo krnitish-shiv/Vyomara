@@ -9,6 +9,11 @@ import type { AppConfig } from '../config/config.ts';
 import { CircuitBreaker, breakerFor } from '../engines/breaker.ts';
 import { cosine, MAX_EMBED_BATCH, OllamaEmbedder, type Embedder } from '../engines/embed.ts';
 import { MemoryItemStore, type TwinId } from '../storage/memory-items.ts';
+import { readDocumentText, type DocumentTextReader } from '../connectors/mac/document-text.ts';
+import {
+  approvedFolders, FileIndexStore, indexFileFolders, searchFileChunks, type FileIndexLimits, type FileIndexRun,
+} from '../empire/knowledge/index.ts';
+import type { FileKnowledgePort, FileKnowledgeResult } from '../tools/knowledge/index.ts';
 
 /** How long a request waits for its embedding before going FTS-only (a cold load takes longer; the next turn is warm). */
 export const QUERY_EMBED_TIMEOUT_MS = 800;
@@ -105,4 +110,89 @@ export async function semanticLeaks(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Embedder batches of file chunks per index run (64 chunks each). */
+export const FILE_EMBED_BATCHES_PER_RUN = 4;
+
+export interface FileIndexDeps {
+  readonly embedder?: Embedder;
+  readonly readDocument?: DocumentTextReader;
+  readonly limits?: FileIndexLimits;
+}
+
+export interface FileIndexJobResult extends FileIndexRun {
+  /** Chunks given a vector this run (0 with embeddings off or the embedder down). */
+  readonly embedded: number;
+}
+
+/** Embeds up to a few batches of chunks with no vector; stops at the first embedder failure (FTS keeps working). */
+async function embedFileChunks(config: AppConfig, store: FileIndexStore, embedder: Embedder, signal: AbortSignal): Promise<number> {
+  const guard = breaker(config);
+  let embedded = 0;
+  for (let batch = 0; batch < FILE_EMBED_BATCHES_PER_RUN; batch += 1) {
+    if (signal.aborted || !guard.allow()) break;
+    const chunks = store.unembedded(embedder.model, MAX_EMBED_BATCH);
+    if (chunks.length === 0) break;
+    try {
+      const vectors = await embedder.embed(chunks.map(chunk => chunk.text), signal);
+      guard.success();
+      chunks.forEach((chunk, index) => {
+        const vector = vectors[index];
+        if (vector) store.setVector(chunk.id, embedder.model, vector);
+      });
+      embedded += chunks.length;
+    } catch {
+      if (!signal.aborted) guard.failure();
+      break;
+    }
+  }
+  return embedded;
+}
+
+/**
+ * One bounded run of the file knowledge index (job `file-index`): read new or
+ * changed files from the owner's chosen folders, drop gone ones, then embed
+ * some chunks when embeddings are on. Undefined when the index is off.
+ */
+export async function indexFiles(config: AppConfig, signal: AbortSignal, deps: FileIndexDeps = {}): Promise<FileIndexJobResult | undefined> {
+  const chosen = config.knowledgeFolders ?? [];
+  if (chosen.length === 0) return undefined;
+  const store = new FileIndexStore(config.dataDirectory);
+  try {
+    const run = await indexFileFolders({
+      chosenFolders: chosen,
+      allowedRoots: config.filesystemAllowedRoots,
+      dataDirectory: config.dataDirectory,
+      store,
+      readDocument: deps.readDocument ?? readDocumentText,
+      signal,
+      ...(deps.limits ? { limits: deps.limits } : {}),
+    });
+    const embedded = config.embeddings ? await embedFileChunks(config, store, deps.embedder ?? embedderFor(config), signal) : 0;
+    return { ...run, embedded };
+  } finally {
+    store.close();
+  }
+}
+
+/** The `search_my_files` port: word search always, plus vectors when embeddings are on and the embedder answers in time. */
+export function fileKnowledgePort(config: AppConfig, embedder?: Embedder): FileKnowledgePort {
+  return {
+    async search(query: string, limit: number, signal: AbortSignal): Promise<FileKnowledgeResult> {
+      const { folders } = await approvedFolders(config.knowledgeFolders ?? [], config.filesystemAllowedRoots, config.dataDirectory, signal);
+      const vector = await queryVector(config, query, signal, embedder ?? embedderFor(config));
+      const store = new FileIndexStore(config.dataDirectory);
+      try {
+        const vectorHits = vector ? store.nearest(vector.model, vector.vector, 10) : [];
+        return {
+          hits: searchFileChunks(store, query, limit, folders, vectorHits),
+          indexedFiles: store.stats().files,
+          byMeaning: vectorHits.length > 0,
+        };
+      } finally {
+        store.close();
+      }
+    },
+  };
 }

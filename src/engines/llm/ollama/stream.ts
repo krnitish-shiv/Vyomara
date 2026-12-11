@@ -50,6 +50,7 @@ export async function readOllamaStream(
   let content = '';
   let toolCalls: unknown;
   let done = false;
+  let doneLine: Record<string, unknown> = {};
   let streamedVisible = 0;
   const cancelReader = () => {
     void reader.cancel().catch(() => undefined);
@@ -84,6 +85,7 @@ export async function readOllamaStream(
       // Ollama may stream several tool calls across chunks; keep all of them.
       toolCalls = [...(Array.isArray(toolCalls) ? toolCalls : []), ...value.message.tool_calls];
     }
+    if (value.done) doneLine = value;
     done ||= value.done;
   };
   signal.addEventListener('abort', cancelReader, { once: true });
@@ -110,7 +112,9 @@ export async function readOllamaStream(
     if (signal.aborted) throw new ProviderError('cancelled');
     if (!done) throw new ProviderError('malformed-response');
     if (content.trim() === '' && toolCalls === undefined) throw new ProviderError('malformed-response');
+    const { prompt_eval_count, eval_count, prompt_eval_duration, eval_duration } = doneLine;
     return JSON.stringify({
+      prompt_eval_count, eval_count, prompt_eval_duration, eval_duration,
       message: {
         role: 'assistant',
         content,

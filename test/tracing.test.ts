@@ -165,7 +165,7 @@ test('the model decorator times first token and total, hashes the prefix, and ke
       advance(120);
       onText?.('Namaste');
       advance(80);
-      return { kind: 'final', text: 'Namaste ji' };
+      return { kind: 'final', text: 'Namaste ji', usage: { promptTokens: 7000, outputTokens: 12, prefillMs: 150, decodeMs: 40 } };
     },
   };
   const provider = traceProvider(inner, trace, { role: 'worker', model: 'qwen3:14b' });
@@ -179,6 +179,7 @@ test('the model decorator times first token and total, hashes the prefix, and ke
   assert.equal(model.attrs.firstTokenMs, 120);
   assert.equal(model.attrs.prefix, prefixHash('SYSTEM', []));
   assert.equal(model.attrs.result, 'final');
+  assert.deepEqual([model.attrs.promptTokens, model.attrs.outputTokens, model.attrs.prefillMs, model.attrs.decodeMs], [7000, 12, 150, 40]);
   assert.notEqual(prefixHash('SYSTEM', ['read_file']), prefixHash('SYSTEM', []), 'the tool list is part of the prefix');
   assert.doesNotMatch(JSON.stringify(saved), /Namaste|SYSTEM/u);
 });

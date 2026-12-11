@@ -28,7 +28,7 @@ export function describeGrant(id: string): { readonly id: string; readonly kind:
 export class PermissionsService {
   /**
    * Full control (the owner's choice): the twins act without asking for each
-   * step; only deletions and dangerous commands still ask (full-control.ts).
+   * step; only deletions, dangerous commands, and Shortcuts runs still ask (full-control.ts).
    * On unless the owner turns it off in Permissions.
    */
   fullControl = true;

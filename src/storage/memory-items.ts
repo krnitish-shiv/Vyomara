@@ -133,7 +133,7 @@ function rowToItem(raw: unknown): MemoryItem {
 }
 
 /** FTS5 query from free text: words only, each quoted, any of them may match. */
-function ftsQuery(text: string): string | undefined {
+export function ftsQuery(text: string): string | undefined {
   const words = text.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? [];
   if (words.length === 0) return undefined;
   return [...new Set(words)].slice(0, 12).map(word => `"${word}"`).join(' OR ');
