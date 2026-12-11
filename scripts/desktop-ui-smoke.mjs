@@ -1110,31 +1110,24 @@ try {
     'the Twins panel shows the twin’s mood with a label, in words, without numbers or Devanagari',
   );
 
-  // Last, in a taller window: a new conversation's welcome has room above the intro for both twins as holograms.
+  // Last: a new conversation's welcome shows both twins' portraits above the intro when the artwork is bundled, and nothing otherwise.
+  const { readdirSync } = await import('node:fs');
+  const artwork = readdirSync(join(projectRoot, 'src/renderer/src/ui/assets/twins')).filter(name => /^(vyom|vyomara)\.(png|webp|jpg)$/u.test(name)).length === 2;
   await evaluate(`document.querySelector('.side-nav-new-chat')?.click()`);
   await waitFor(async () => (await evaluate(`document.querySelector('.welcome-card') !== null`)) || undefined, 'the welcome after New conversation');
   await evaluate(`document.querySelector('.unfinished-dismiss')?.click()`);
-  // Without any window resize, the twins appear once the room above the intro allows them.
-  const room = await evaluate(`document.querySelector('.welcome-card').getBoundingClientRect().top - document.querySelector('.message-list').getBoundingClientRect().top`);
-  if (room >= 94) {
+  if (artwork) {
+    const shown = await waitFor(async () => (await evaluate(`document.querySelectorAll('.welcome-card .twins-hero .twin-portrait img').length === 2
+      && document.querySelector('.twins-hero').getBoundingClientRect().top >= document.querySelector('.message-list').getBoundingClientRect().top`)) || undefined, 'the twins above the intro');
+    assert(shown, 'the welcome shows both twins’ portraits above the intro, fully inside the view, without moving the intro');
+    await delay(800);
+    await shot('welcome-twins');
+  } else {
     assert(
-      await waitFor(async () => (await evaluate(`document.querySelectorAll('.welcome-card .twins-hero canvas.hologram-bust').length === 2`)) || undefined, 'the twins without a resize'),
-      `the twins show in the room above the intro without a window resize (${Math.round(room)} px)`,
+      await evaluate(`document.querySelector('.welcome-card .twins-hero')?.hidden === true && document.querySelectorAll('.topbar .twin-portrait').length === 0`),
+      'without the twins’ artwork the welcome and header show no twins',
     );
-    await delay(1500);
-    await shot('welcome-default');
   }
-  const viewport = await evaluate(`({ width: innerWidth, scale: devicePixelRatio })`);
-  await send('Emulation.setDeviceMetricsOverride', { width: viewport.width, height: 1000, deviceScaleFactor: viewport.scale, mobile: false });
-  const hero = await waitFor(async () => (await evaluate(`(() => {
-    const twins = [...document.querySelectorAll('.welcome-card .twins-hero canvas.hologram-bust')];
-    return twins.length === 2 && twins.every(canvas => canvas.width > 0 && canvas.dataset.drawn === 'true')
-      && document.querySelector('.twins-hero').getBoundingClientRect().top >= document.querySelector('.message-list').getBoundingClientRect().top;
-  })()`)) || undefined, 'the twins above the intro');
-  assert(hero, 'with room, the welcome shows both twins as holograms above the intro, fully inside the view');
-  await delay(1500);
-  await shot('welcome-twins');
-  await send('Emulation.clearDeviceMetricsOverride');
 
   console.log('Desktop UI accessibility smoke checks: PASS');
   checks.forEach((check, index) => console.log(`${index + 1}. PASS ${check}`));

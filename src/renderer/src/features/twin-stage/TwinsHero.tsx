@@ -1,11 +1,12 @@
 /**
- * The twins as holograms. `TwinsHero` is the top of the welcome page: Vyom and
+ * The twins' portraits. `TwinsHero` is the top of the welcome page: Vyom and
  * Vyomara side by side, each with a title; clicking one picks that twin. `TopbarTwins` is the chat header: the same twins, small, beside the
  * orb, the active one lit and the speaking one brighter.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PersonaId } from '../../../../core/persona.ts';
-import { HologramBust, type BustState } from './HologramBust.tsx';
+import { portraitFor, TwinPortrait, type PortraitState } from './TwinPortrait.tsx';
+import './twins.css';
 import { heroBustSize } from './stage-state.ts';
 
 const TWINS: readonly { readonly id: PersonaId; readonly name: string; readonly title: string }[] = [
@@ -13,7 +14,7 @@ const TWINS: readonly { readonly id: PersonaId; readonly name: string; readonly 
   { id: 'vyomara', name: 'Vyomara', title: 'The Explorer' },
 ];
 
-function stateOf(twin: PersonaId, active: PersonaId, speaking: boolean): BustState {
+function stateOf(twin: PersonaId, active: PersonaId, speaking: boolean): PortraitState {
   if (twin !== active) return 'dim';
   return speaking ? 'speaking' : 'active';
 }
@@ -25,6 +26,7 @@ export function TwinsHero(props: {
   readonly onChoose: (twin: PersonaId) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
+  const hasArtwork = TWINS.every(option => portraitFor(option.id) !== undefined);
   const [size, setSize] = useState(0);
   useEffect(() => {
     const element = container.current;
@@ -47,8 +49,8 @@ export function TwinsHero(props: {
     };
   }, []);
   return (
-    <div className="twins-hero" ref={container} role="group" aria-label="Your AI twins" hidden={size === 0}>
-      {size > 0 && TWINS.map(option => (
+    <div className="twins-hero" ref={container} role="group" aria-label="Your AI twins" hidden={size === 0 || !hasArtwork}>
+      {size > 0 && hasArtwork && TWINS.map(option => (
         <button
           key={option.id}
           type="button"
@@ -58,7 +60,7 @@ export function TwinsHero(props: {
           disabled={props.disabled}
           onClick={() => props.onChoose(option.id)}
         >
-          <HologramBust twin={option.id} size={size} state={stateOf(option.id, props.active, props.speaking)} />
+          <TwinPortrait twin={option.id} size={size} state={stateOf(option.id, props.active, props.speaking)} />
           <span className="twins-hero-label">
             <span className="twins-hero-name">{option.name}</span>
             <span className="twins-hero-role"> · {option.title}</span>
@@ -70,9 +72,10 @@ export function TwinsHero(props: {
 }
 
 export function TopbarTwins(props: { readonly active: PersonaId; readonly speaking: boolean; readonly orb: ReactNode }) {
+  if (!TWINS.every(option => portraitFor(option.id) !== undefined)) return <>{props.orb}</>;
   const side = (option: (typeof TWINS)[number]) => (
     <span className={`topbar-twin${props.active === option.id ? ' topbar-twin-active' : ''}`} title={`${option.name}, ${option.title}`}>
-      <HologramBust twin={option.id} size={62} state={stateOf(option.id, props.active, props.speaking)} />
+      <TwinPortrait twin={option.id} size={62} state={stateOf(option.id, props.active, props.speaking)} />
       <span className="topbar-twin-name">{option.name}</span>
     </span>
   );

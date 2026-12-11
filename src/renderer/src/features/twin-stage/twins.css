@@ -1,11 +1,3 @@
-/* Point-cloud twins: a soft glow under the points, brighter for the active or speaking twin. */
-.hologram-bust { display: block; transition: opacity .3s ease, filter .3s ease; }
-.hologram-bust-vyom { filter: drop-shadow(0 0 10px rgba(70, 140, 255, .35)); }
-.hologram-bust-vyomara { filter: drop-shadow(0 0 10px rgba(170, 110, 255, .35)); }
-.hologram-bust-speaking.hologram-bust-vyom { filter: drop-shadow(0 0 16px rgba(90, 160, 255, .65)); }
-.hologram-bust-speaking.hologram-bust-vyomara { filter: drop-shadow(0 0 16px rgba(190, 130, 255, .65)); }
-.hologram-bust-dim { opacity: .55; }
-
 /* Welcome: the twins side by side in the empty space above the intro. They are
    positioned out of flow, so the intro, orb and composer keep their places. */
 .welcome-card { position: relative; }
@@ -14,7 +6,7 @@
 .twins-hero-twin { position: relative; display: grid; justify-items: center; padding: 0 4px; border: 0; border-radius: 22px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 /* The name sits over the bust's faded base, so the bust gets nearly all the room. */
 .twins-hero-label { margin-top: -16px; white-space: nowrap; line-height: 1.2; }
-.twins-hero-twin:hover .hologram-bust-dim { opacity: .8; }
+.twins-hero-twin:hover .twin-portrait-dim img { opacity: .8; }
 .twins-hero-twin:focus-visible { outline: 2px solid #9ab6ff; outline-offset: 4px; }
 .twins-hero-twin:disabled { cursor: default; }
 .twins-hero-name { font-family: Manrope, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: -.01em; }
