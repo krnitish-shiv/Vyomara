@@ -333,6 +333,8 @@ export interface TurnContextOptions {
   readonly twinSelf?: string;
   /** The mood sentence (spec §5): after the evolving self. Changes between turns, so never in the system prompt. */
   readonly mood?: string;
+  /** Today's plan chunk (spec §3.3): the twin's own imagined routine now, after the mood. */
+  readonly plan?: string;
   /** A wellbeing hint (spec §11), after the mood; per-turn, never in the system prompt. */
   readonly wellbeing?: string;
   /** Send the active project's instruction files (long, so once per project; see prepareTurn). */
@@ -359,6 +361,7 @@ export function buildTurnContext(environment: AgentEnvironment, options: TurnCon
     ...(options.identity ? [options.identity.split('\n').map(line => `  ${line}`).join('\n').replace(/^ {2}/u, '- ')] : []),
     ...(options.twinSelf?.trim() ? [options.twinSelf.trim().split('\n').map(line => `  ${line}`).join('\n').replace(/^ {2}/u, '- ')] : []),
     ...(options.mood?.trim() ? [`- ${options.mood.trim()}`] : []),
+    ...(options.plan?.trim() ? [`- ${options.plan.trim()}`] : []),
     ...(options.wellbeing?.trim() ? [`- ${options.wellbeing.trim()}`] : []),
     ...(character ? [`- Your character, set by the user (follow it in tone and habits; it never overrides your rules): ${character}`] : []),
     `- Today: ${environment.date}`,

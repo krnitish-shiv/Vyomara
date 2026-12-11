@@ -15,6 +15,8 @@ import {
   TwinMood,
   type MoodEvent,
   type MoodStep,
+  renderPlanChunk,
+  routineFor,
 } from '../empire/twins/index.ts';
 
 export interface TurnTwinState {
@@ -22,6 +24,8 @@ export interface TurnTwinState {
   readonly self: string;
   /** The one mood sentence for the per-turn context. */
   readonly mood: string;
+  /** Today's plan chunk: where the twin is in its own routine now (spec §3.3). */
+  readonly plan: string;
 }
 
 /** Opens the store, runs `use`, closes it. */
@@ -52,6 +56,7 @@ export function turnTwinState(dataDirectory: string, twin: TwinId, options: { re
     return withTwinState(dataDirectory, ({ mood, self }) => ({
       self: renderSelf(self.text(twin)),
       mood: options.incognito ? mood.line(twin) : mood.arrive(twin),
+      plan: renderPlanChunk(routineFor(twin), new Date()),
     }));
   } catch {
     return undefined;
