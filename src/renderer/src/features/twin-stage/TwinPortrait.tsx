@@ -1,10 +1,10 @@
 /**
  * A twin's portrait (artwork in ui/assets/twins/, on black): black is turned
- * into transparency so the figure floats on the window. It breathes and sways,
- * its hair and mist flow (an SVG turbulence filter), a sheen of light sweeps
- * across it, the empire's orbit seal on the shoulder pulses, and motes of light
- * rise around it; while speaking all of it
- * quickens and glows brighter, and a dimmed twin stays quiet.
+ * into transparency so the figure floats on the window. Only the hair moves:
+ * an SVG turbulence filter, masked to the hair, makes it flow while the face,
+ * collar and seal stay still; faint motes of light rise around the figure.
+ * While speaking the hair flows faster and the figure glows brighter; a dimmed
+ * twin stays quiet.
  * A twin without artwork renders nothing.
  */
 import { useEffect, useState } from 'react';
@@ -61,8 +61,21 @@ function withoutBlack(source: string): Promise<string> {
   return result;
 }
 
-/** Where the empire's orbit seal sits on each portrait (percent of width, height), for its pulse. */
-const SEAL: Readonly<Record<PersonaId, readonly [number, number]>> = { vyom: [75.8, 66.2], vyomara: [76.7, 66.2] };
+/**
+ * Where each twin's hair is, in a 100 × 100 frame (soft-edged ellipses): only
+ * these parts flow; the face, collar and seal stay still.
+ */
+const HAIR: Readonly<Record<PersonaId, readonly (readonly [number, number, number, number])[]>> = {
+  vyom: [[50, 15, 28, 14], [33, 29, 8, 10], [67, 29, 8, 10]],
+  vyomara: [[52, 14, 26, 13], [22, 36, 22, 27], [69, 28, 8, 14]],
+};
+
+/** The hair mask as an SVG image for the filter (white where the hair flows). */
+function hairMask(twin: PersonaId): string {
+  const shapes = HAIR[twin].map(([cx, cy, rx, ry]) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#g)"/>`).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><radialGradient id="g"><stop offset="0.55" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>${shapes}</svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
 
 export function TwinPortrait(props: { readonly twin: PersonaId; readonly size: number; readonly state: PortraitState }) {
   const source = portraitFor(props.twin);
@@ -77,28 +90,31 @@ export function TwinPortrait(props: { readonly twin: PersonaId; readonly size: n
   const filter = `twin-mist-${props.twin}-${props.size}`;
   const speaking = props.state === 'speaking';
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-  const [sealX, sealY] = SEAL[props.twin];
   return (
     <span
       className={`twin-portrait twin-portrait-${props.twin} twin-portrait-${props.state}`}
       style={{ width: props.size, height: props.size }}
       aria-hidden="true"
     >
-      {/* Mist drift: a slowly changing turbulence moves the hair and mist a few pixels; the face barely moves. */}
+      {/* Hair flow: a slowly changing turbulence moves only the hair (masked); the rest of the image is untouched. */}
       <svg className="twin-portrait-defs" width="0" height="0" focusable="false">
-        <filter id={filter} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed={props.twin === 'vyom' ? 3 : 7} result="noise">
-            {!still && <animate attributeName="baseFrequency" dur={speaking ? '4s' : '9s'} values="0.010 0.016;0.018 0.026;0.013 0.020;0.010 0.016" repeatCount="indefinite" />}
+        <filter id={filter} x="0" y="0" width={props.size} height={props.size} filterUnits="userSpaceOnUse">
+          <feTurbulence type="fractalNoise" baseFrequency="0.014 0.02" numOctaves="2" seed={props.twin === 'vyom' ? 3 : 7} result="noise">
+            {!still && <animate attributeName="baseFrequency" dur={speaking ? '4s' : '8s'} values="0.012 0.018;0.020 0.028;0.014 0.022;0.012 0.018" repeatCount="indefinite" />}
           </feTurbulence>
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale={Math.max(3, props.size * (speaking ? 0.06 : 0.04))} xChannelSelector="R" yChannelSelector="G" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale={Math.max(3, props.size * (speaking ? 0.08 : 0.055))} xChannelSelector="R" yChannelSelector="G" result="moved" />
+          <feImage href={hairMask(props.twin)} x="0" y="0" width={props.size} height={props.size} preserveAspectRatio="none" result="hair" />
+          <feComposite in="moved" in2="hair" operator="in" result="flowing" />
+          <feComposite in="SourceGraphic" in2="hair" operator="out" result="still" />
+          <feMerge>
+            <feMergeNode in="still" />
+            <feMergeNode in="flowing" />
+          </feMerge>
         </filter>
       </svg>
       {floating && (
         <span className="twin-portrait-figure">
           <img src={floating} alt="" draggable={false} style={{ filter: `url(#${filter})` }} />
-          {/* A sheen of light that sweeps across the figure only (masked by the figure itself). */}
-          <span className="twin-portrait-sheen" style={{ WebkitMaskImage: `url(${floating})`, maskImage: `url(${floating})` }} />
-          <span className="twin-portrait-seal" style={{ left: `${sealX}%`, top: `${sealY}%` }} />
           <span className="twin-portrait-motes" />
         </span>
       )}

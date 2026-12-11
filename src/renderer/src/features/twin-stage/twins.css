@@ -2,7 +2,8 @@
    positioned out of flow, so the intro, orb and composer keep their places. */
 .welcome-card { position: relative; }
 .twins-hero[hidden] { display: none; }
-.twins-hero { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); display: flex; align-items: flex-end; gap: clamp(24px, 7vw, 96px); margin-bottom: 6px; }
+/* Each twin's centre sits over one end of the kicker line (the width is set from the line). */
+.twins-hero { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 22px; }
 .twins-hero-twin { position: relative; display: grid; justify-items: center; padding: 0 4px; border: 0; border-radius: 22px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 /* The name sits over the bust's faded base, so the bust gets nearly all the room. */
 .twins-hero-label { margin-top: -16px; white-space: nowrap; line-height: 1.2; font-family: Manrope, sans-serif; font-size: 12.5px; font-weight: 700; letter-spacing: .02em; }

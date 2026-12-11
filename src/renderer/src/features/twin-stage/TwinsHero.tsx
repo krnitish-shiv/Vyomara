@@ -28,6 +28,7 @@ export function TwinsHero(props: {
   const container = useRef<HTMLDivElement>(null);
   const hasArtwork = TWINS.every(option => portraitFor(option.id) !== undefined);
   const [size, setSize] = useState(0);
+  const [span, setSpan] = useState(0);
   useEffect(() => {
     const element = container.current;
     const card = element?.parentElement;
@@ -35,7 +36,16 @@ export function TwinsHero(props: {
     if (!element || !card || !list) return;
     // The twins sit out of flow in the empty space above the intro; measure that space. The card can move
     // without resizing (a banner closes, fonts load), so a slow re-check backs up the resize observer.
-    const measure = (): void => setSize(heroBustSize(card.getBoundingClientRect().top - list.getBoundingClientRect().top));
+    const measure = (): void => {
+      setSize(heroBustSize(card.getBoundingClientRect().top - list.getBoundingClientRect().top));
+      // The twins stand over the two ends of the kicker line ("YOUR PERSONAL AI ASSISTANT").
+      const kicker = card.querySelector('.welcome-kicker');
+      if (kicker) {
+        const range = document.createRange();
+        range.selectNodeContents(kicker);
+        setSpan(Math.round(range.getBoundingClientRect().width));
+      }
+    };
     const observer = new ResizeObserver(measure);
     observer.observe(list);
     observer.observe(card);
@@ -49,7 +59,14 @@ export function TwinsHero(props: {
     };
   }, []);
   return (
-    <div className="twins-hero" ref={container} role="group" aria-label="Your AI twins" hidden={size === 0 || !hasArtwork}>
+    <div
+      className="twins-hero"
+      ref={container}
+      role="group"
+      aria-label="Your AI twins"
+      hidden={size === 0 || !hasArtwork}
+      style={span > 0 ? { width: span + size } : undefined}
+    >
       {size > 0 && hasArtwork && TWINS.map(option => (
         <button
           key={option.id}

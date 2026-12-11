@@ -1,27 +1,14 @@
-/* Twin portraits: the figure (black already transparent) breathes, its mist drifts, its seal pulses, motes rise. */
+/* Twin portraits: the figure (black already transparent) stays still; only its hair flows (SVG filter); faint motes rise. */
 .twin-portrait { position: relative; display: block; flex: none; }
 .twin-portrait-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-.twin-portrait-figure { position: absolute; inset: 0; display: block; transform-origin: 50% 100%; animation: twin-breathe 6s ease-in-out infinite, twin-sway 11s ease-in-out infinite; transition: opacity .5s ease, filter .5s ease; }
-.twin-portrait-vyomara .twin-portrait-figure { animation-delay: -3s, -5.5s; }
+.twin-portrait-figure { position: absolute; inset: 0; display: block; transition: opacity .5s ease, filter .5s ease; }
 .twin-portrait-figure img { width: 100%; height: 100%; object-fit: contain; user-select: none; pointer-events: none;
   -webkit-mask-image: radial-gradient(ellipse 50% 52% at 50% 46%, #000 66%, transparent 100%);
   mask-image: radial-gradient(ellipse 50% 52% at 50% 46%, #000 66%, transparent 100%); }
 
 /* The glow around the figure, in the twin's colour. */
 .twin-portrait-vyom .twin-portrait-figure { filter: drop-shadow(0 0 14px rgba(80, 150, 255, .3)); }
-.twin-portrait-vyom:not(.twin-portrait-dim) .twin-portrait-figure img, .twin-portrait-vyomara:not(.twin-portrait-dim) .twin-portrait-figure img { animation: twin-glow 5s ease-in-out infinite; }
 .twin-portrait-vyomara .twin-portrait-figure { filter: drop-shadow(0 0 14px rgba(180, 120, 255, .3)); }
-
-/* A sheen of light sweeping across the figure every few seconds. */
-.twin-portrait-sheen { position: absolute; inset: 0; pointer-events: none; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .55) 48%, transparent 60%) no-repeat;
-  background-size: 260% 100%; animation: twin-sheen 7s ease-in-out infinite; opacity: .7; }
-.twin-portrait-vyomara .twin-portrait-sheen { animation-delay: -3.5s; }
-
-/* The empire's orbit seal on the shoulder: a warm golden pulse. */
-.twin-portrait-seal { position: absolute; width: 18%; height: 18%; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; mix-blend-mode: screen;
-  background: radial-gradient(circle, rgba(255, 236, 170, .95) 0%, rgba(255, 200, 90, .45) 22%, rgba(255, 180, 60, 0) 62%);
-  animation: twin-seal 3.6s ease-in-out infinite; }
 
 /* Motes of light rising slowly around the figure. */
 .twin-portrait-motes { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: .8;
@@ -37,26 +24,17 @@
 .twin-portrait-vyom .twin-portrait-motes { filter: hue-rotate(0deg) drop-shadow(0 0 2px rgba(120, 180, 255, .9)); }
 .twin-portrait-vyomara .twin-portrait-motes { filter: drop-shadow(0 0 2px rgba(200, 150, 255, .9)); animation-delay: -8s; }
 
-/* Speaking: everything quickens and brightens. */
-.twin-portrait-speaking .twin-portrait-figure { animation-duration: 2.2s, 5s; }
-.twin-portrait-speaking .twin-portrait-sheen { animation-duration: 2.8s; opacity: .9; }
+/* Speaking: the figure glows brighter (the hair flows faster in the filter). */
 .twin-portrait-speaking.twin-portrait-vyom .twin-portrait-figure { filter: brightness(1.15) drop-shadow(0 0 24px rgba(100, 170, 255, .6)); }
 .twin-portrait-speaking.twin-portrait-vyomara .twin-portrait-figure { filter: brightness(1.15) drop-shadow(0 0 24px rgba(200, 140, 255, .6)); }
-.twin-portrait-speaking .twin-portrait-seal { animation-duration: 1.2s; }
 .twin-portrait-speaking .twin-portrait-motes { animation-duration: 6s; opacity: 1; }
 
 /* The other twin waits quietly. */
 .twin-portrait-dim .twin-portrait-figure { opacity: .42; filter: saturate(.65); }
-.twin-portrait-dim .twin-portrait-seal, .twin-portrait-dim .twin-portrait-motes, .twin-portrait-dim .twin-portrait-sheen { opacity: .2; animation-play-state: paused; }
+.twin-portrait-dim .twin-portrait-motes { opacity: .2; animation-play-state: paused; }
 
-@keyframes twin-breathe { 0%, 100% { translate: 0 0; scale: 1; } 50% { translate: 0 -4px; scale: 1.018; } }
-@keyframes twin-glow { 0%, 100% { opacity: .92; } 50% { opacity: 1; } }
-@keyframes twin-sway { 0%, 100% { rotate: -1.2deg; } 50% { rotate: 1.2deg; } }
-@keyframes twin-sheen { 0% { background-position: 130% 0; } 55%, 100% { background-position: -30% 0; } }
-@keyframes twin-seal { 0%, 100% { opacity: .55; transform: translate(-50%, -50%) scale(.85); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } }
 @keyframes twin-motes { from { background-position: 12% 20%, 70% 60%, 40% 85%; } to { background-position: 12% -80%, 70% -40%, 40% -15%; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .twin-portrait-figure, .twin-portrait-figure img, .twin-portrait-seal, .twin-portrait-motes, .twin-portrait-sheen { animation: none !important; }
-  .twin-portrait-sheen { display: none; }
+  .twin-portrait-motes { animation: none; }
 }

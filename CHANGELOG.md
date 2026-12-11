@@ -10,10 +10,10 @@ All notable changes to Vyomara are listed here. Versions follow
   spirits of light in the empire's style (a gold
   filigree collar and the orbit seal on the shoulder; prompts in
   `docs/twin-portraits.md`). They stand in the empty space above the welcome
-  intro (the intro and orb do not move) and small beside the header orb in a
-  conversation. Black is turned into transparency so they float; they breathe
-  and sway, their hair and mist flow, a sheen of light sweeps across them, the
-  seal pulses gold and motes of light rise; the speaking twin quickens and glows brighter, the other waits dimmed.
+  intro, over the two ends of the "Your personal AI assistant" line (the intro
+  and orb do not move) and small beside the header orb in a
+  conversation. Black is turned into transparency so they float; only their hair
+  flows (the face, collar and seal stay still) and faint motes of light rise; the speaking twin quickens and glows brighter, the other waits dimmed.
   The twin you call by name lights at once; click one to talk to it.
 - The whole interface is in English, and the sidebar is grouped again the way
   2.0 had it: **Assistant** (pick Vyom or Vyomara),

@@ -36,8 +36,8 @@ export function activityOf(state: { readonly speaking: boolean; readonly thinkin
   return 'idle';
 }
 
-/** Bust size for the room above the welcome intro: as large as fits (the name sits over the faded base), none when cramped. */
+/** Bust size for the room above the welcome intro: as large as fits (the name sits over the faded base, with a gap above the kicker), none when cramped. */
 export function heroBustSize(room: number): number {
-  const size = Math.min(230, Math.floor(room - 14));
+  const size = Math.min(230, Math.floor(room - 30));
   return size >= 80 ? size : 0;
 }
