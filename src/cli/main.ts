@@ -21,6 +21,7 @@ import { ToolExecutionError } from '../tools/executor.ts';
 import { terminalActionApproval, terminalFileApproval } from './approvals.ts';
 import { printActivity, printPlan } from './output.ts';
 import { printStorageUsage, runStorageCommand } from './storage-commands.ts';
+import { FILE_INDEX_COMMANDS, runFileIndexCommand } from './knowledge-commands.ts';
 import { bold, dim, red, terminal } from './terminal.ts';
 
 async function main(): Promise<void> {
@@ -44,6 +45,14 @@ async function main(): Promise<void> {
         printStorageUsage();
         process.exitCode = 1;
       }
+    } finally {
+      terminal.close();
+    }
+    return;
+  }
+  if (FILE_INDEX_COMMANDS.has(args[0] ?? '')) {
+    try {
+      process.exitCode = await runFileIndexCommand(args, config);
     } finally {
       terminal.close();
     }

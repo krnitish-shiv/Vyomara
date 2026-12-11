@@ -64,6 +64,14 @@ export interface AppConfig {
   readonly embeddings?: true;
   /** The embedder model tag (VYOM_EMBED_MODEL). */
   readonly embedModel: string;
+  /**
+   * The file knowledge index (spec §4.3): the folders the owner chose for
+   * notes, PDFs and documents to be indexed in idle time and searched with
+   * `search_my_files`. Absent = off (the default). VYOM_KNOWLEDGE_FOLDERS, a
+   * JSON array of up to 8 absolute folders (`~/` allowed). Vectors join only
+   * when `embeddings` is on too; otherwise word search only.
+   */
+  readonly knowledgeFolders?: readonly string[];
   /** The local image engine (spec §9.1, phase 3): `mflux` (VYOM_IMAGE_ENGINE=mflux, model VYOM_IMAGE_MODEL); absent = no make_image tool. */
   readonly imageEngine?: { readonly kind: 'mflux'; readonly model: string };
 }
@@ -219,6 +227,24 @@ function allowedRoots(raw: string | undefined): readonly string[] {
   return parsed;
 }
 
+/** VYOM_KNOWLEDGE_FOLDERS: a JSON array of up to 8 absolute folders (`~/` expands to home); empty or unset = off. */
+function knowledgeFoldersSetting(raw: string | undefined): { knowledgeFolders?: readonly string[] } {
+  if (raw === undefined || raw.trim() === '') return {};
+  const invalid = 'VYOM_KNOWLEDGE_FOLDERS must be a JSON array of at most 8 absolute folder paths, e.g. ["~/Documents/Notes"].';
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error(invalid);
+  }
+  if (!Array.isArray(parsed) || parsed.length > 8 || parsed.some(item => typeof item !== 'string')) throw new Error(invalid);
+  const folders = (parsed as string[]).map(item => (item.startsWith('~/') ? join(homedir(), item.slice(2)) : item));
+  if (folders.some(folder => folder.trim() !== folder || folder === '' || folder.includes('\0') || folder.length > 4_096 || !isAbsolute(folder))) {
+    throw new Error(invalid);
+  }
+  return folders.length === 0 ? {} : { knowledgeFolders: [...new Set(folders)] };
+}
+
 function dataDirectory(raw: string | undefined): string {
   const value = raw ?? join(homedir(), 'Library', 'Application Support', 'Vyomara');
   if (value.trim() !== value || value.includes('\0') || !isAbsolute(value)) {
@@ -318,6 +344,7 @@ export function loadConfig(env: Environment): AppConfig {
     ...(booleanSetting(env, 'VYOM_NIGHTLY_MODEL', false) ? { nightlyModel: true as const } : {}),
     ...(booleanSetting(env, 'VYOM_EMBEDDINGS', false) ? { embeddings: true as const } : {}),
     embedModel: validateOllamaModel(env.VYOM_EMBED_MODEL?.trim() || DEFAULT_EMBED_MODEL),
+    ...knowledgeFoldersSetting(env.VYOM_KNOWLEDGE_FOLDERS),
     ...(env.VYOM_IMAGE_ENGINE?.trim() === 'mflux' ? { imageEngine: { kind: 'mflux' as const, model: /^[a-z0-9-]{1,30}$/u.test(env.VYOM_IMAGE_MODEL?.trim() ?? '') ? env.VYOM_IMAGE_MODEL!.trim() : 'schnell' } } : {}),
   };
 }

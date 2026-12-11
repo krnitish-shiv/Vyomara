@@ -19,6 +19,7 @@ import { registerMailTool } from './mail/index.ts';
 import { registerPlannerTool } from './planner/index.ts';
 import { registerImageTool } from './image/index.ts';
 import { registerVscodeTool } from './vscode/index.ts';
+import { registerFileKnowledgeTool, type FileKnowledgePort } from './knowledge/index.ts';
 import { MAX_MODEL_TOOLS } from '../engines/llm/index.ts';
 import type { MemoryPort } from '../storage/memory-store.ts';
 
@@ -36,6 +37,8 @@ export interface ToolRegistryOptions {
   readonly delegate?: DelegatePort;
   /** Enables ask_twin (the quiet ask); `ask` is filled in once the request's provider exists. */
   readonly twinAsk?: TwinAskPort;
+  /** Enables search_my_files: the owner's chosen folders (file knowledge index); absent when the index is off. */
+  readonly fileKnowledge?: FileKnowledgePort;
 }
 
 export function createDefaultToolRegistry(
@@ -65,6 +68,7 @@ export function createDefaultToolRegistry(
   if (options.twinAsk) registerTwinAskTool(registry, options.twinAsk);
   // Clock, calculator, units, dates, and Mac status always; weather, rates, and versions with web access.
   registerUtilityTools(registry, options.actions);
+  if (options.fileKnowledge) registerFileKnowledgeTool(registry, options.fileKnowledge);
   // MCP tools last, in whatever room the tool limit leaves.
   if (options.actions?.mcp) {
     registerMcpTools(registry, options.actions.mcp, options.actions.approval, options.actions.mcpAllowed ?? new Set(), MAX_MODEL_TOOLS - registry.modelTools().length);

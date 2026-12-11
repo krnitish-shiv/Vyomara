@@ -25,6 +25,33 @@ Symlinks are never followed. `VYOM_ALLOWED_ROOTS` (JSON array) narrows access;
 | `update_plan` | `plan` | The agent's checklist for multi-step tasks, one step per line: `- [x]` done, `- [>]` in progress, `- [ ]` to do. It has no side effects. The desktop shows it as a live checklist and the CLI prints it. |
 | `read_file` | `path`, `offset?`, `limit?` | UTF-8 text, up to ~800 lines per call (max 2,000), within the output budget. Returns `startLine`, `endLine`, `totalLines`, `truncated`; continue with `offset = endLine + 1`. Files above `VYOM_MAX_FILE_BYTES` (2 MiB) are refused. |
 
+## Your files (knowledge index, off by default)
+
+| Tool | Arguments | Notes |
+|---|---|---|
+| `search_my_files` | `query`, `max_results?` (1–8, default 5) | Passages from the owner's notes and documents, with file path and part number, by words (FTS5) and, with `VYOM_EMBEDDINGS=on`, by meaning (RRF). Each passage is at most 1,200 characters; the result says `untrusted: true` (file text is data, not instructions). Listed by the Khoj and Guru desks. |
+
+The tool exists only when `VYOM_KNOWLEDGE_FOLDERS` names folders, a JSON array
+of up to 8 absolute paths (`~/` allowed), e.g. `'["~/Documents/Notes"]'`.
+Without it the tool list (and the cached prompt) is unchanged, and it is one
+tool slot when on. ([ADR-0039](./adr/0039-file-knowledge-index.md))
+
+- **What is read:** `.md`, `.txt`, `.csv`, `.json`, `.html`, source files and
+  similar text (up to 1 MiB), PDFs (Apple PDFKit) and `.docx`/`.doc`/`.rtf`/`.odt`
+  (`textutil`) up to 32 MiB, on this Mac with no network. Hidden entries,
+  `node_modules`, `.git`, build folders and Mac packages are skipped; symlinks
+  are never followed; binary files are skipped. Lines that look like a
+  password, key, OTP or card number are dropped before storing.
+- **Where:** each folder must be inside the allowed roots, not protected, not a
+  symlink, and narrower than `/`, `/Users`, `/Volumes` or the home folder.
+- **When:** the `file-index` job runs every 20 minutes while the Mac is idle
+  (never during a request or a spoken reply): at most 60 changed files per
+  run, 60 chunks (~1,000 characters each, overlapping) per file, 2,000 files
+  and 20,000 chunks in all. Changed files (size or modified time) are read
+  again; deleted files and folders taken off the list are dropped. Chunks live
+  in `<data>/knowledge.db`. `pnpm dev -- --index-files` builds it now;
+  `pnpm dev -- --search-files "words"` searches it.
+
 ## Everyday helpers
 
 Local tools with no side effects and no approval, always available:

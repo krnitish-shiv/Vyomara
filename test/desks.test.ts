@@ -73,6 +73,7 @@ test('every desk tool exists in the default tool registry', () => {
     includeFilesystemTools: true,
     actions: ports,
     fileOperationApproval: { request: async () => true } as never,
+    fileKnowledge: { search: async () => ({ hits: [], indexedFiles: 0, byMeaning: false }) },
   }).modelTools().map(tool => tool.id));
   for (const desk of [...DESKS, ...ENGINE_DESKS]) {
     for (const tool of desk.tools) assert.ok(ids.has(tool), `${desk.id}: ${tool} is not a registered tool`);

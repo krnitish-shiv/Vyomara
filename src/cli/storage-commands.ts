@@ -15,6 +15,8 @@ export function printStorageUsage(): void {
     '  pnpm dev -- --tasks [all]       (unfinished tasks, or the last 50)',
     '  pnpm dev -- --traces            (recent request traces)',
     '  pnpm dev -- --trace <task-id>   (one request: span tree with timings, then its ledger steps)',
+    '  pnpm dev -- --index-files       (build the file knowledge index now; needs VYOM_KNOWLEDGE_FOLDERS)',
+    '  pnpm dev -- --search-files "query"  (search the file knowledge index)',
   ].join('\n'));
 }
 
