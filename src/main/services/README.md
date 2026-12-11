@@ -13,4 +13,5 @@ Main-process state and services with one owner each (Step R6 replaces module-lev
 - `models.ts`: worker status and an Ollama client for it (`providerStatus`, `ollamaProvider`).
 - `speaking.ts`: `Speaking`, the voice engine, playback in the window, one speaker at a time, live replies, self-echo guard.
 - `scheduler.ts`: `BackgroundScheduler`, the background jobs of `app/background-jobs.ts` on `empire/scheduler` (`<data>/schedule.db`); busy hook (request, listening, dictation, live speech), idle time and battery from `powerMonitor`, a tick each minute and on wake; `interrupt()` when a request starts.
+- `desktop-tools.ts`: `DesktopTools`, the connectors behind a desktop request's tools (shell, MCP, Chrome, Mac controls, Calendar, Mail, the image queue, screen time) and `options()`, the tool options requests and priming share.
 - `hearing.ts`: `Hearing`, the whisper model and server, listening, dictation, the speech-model choice (`voice-preferences.json`).

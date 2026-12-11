@@ -11,6 +11,7 @@ import {
   type ProviderResponse,
 } from '../provider.ts';
 import { readBoundedBody, readOllamaStream } from './stream.ts';
+import { deleteOllamaModel, pullOllamaModel, readInstalledModels, showOllamaModel, withoutDefaultTag } from './models.ts';
 import {
   ollamaThinkValue,
   OLLAMA_KEEP_ALIVE,
@@ -101,145 +102,21 @@ export class OllamaProvider implements ModelProvider {
   }
 
   /** Download a model with `ollama pull`, reporting progress. */
-  async pullModel(
+  pullModel(
     name: string,
     onProgress: (progress: ModelPullProgress) => void,
     signal: AbortSignal,
   ): Promise<void> {
-    let response: Response;
-    try {
-      response = await this.fetchImplementation(new URL(`${this.baseUrl}/api/pull`), {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        redirect: 'error',
-        signal,
-        body: JSON.stringify({ model: name, stream: true }),
-      });
-    } catch {
-      if (signal.aborted) throw new ProviderError('cancelled');
-      throw new ProviderError('unavailable');
-    }
-    if (!response.ok || !response.body) {
-      throw new ProviderError(response.status === 404 || response.status === 500 ? 'model-not-found' : 'http-error');
-    }
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let pending = '';
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        pending += decoder.decode(value, { stream: true });
-        let newline = pending.indexOf('\n');
-        while (newline !== -1) {
-          const line = pending.slice(0, newline).trim();
-          pending = pending.slice(newline + 1);
-          newline = pending.indexOf('\n');
-          if (line === '') continue;
-          let event: unknown;
-          try {
-            event = JSON.parse(line);
-          } catch {
-            throw new ProviderError('malformed-response');
-          }
-          if (!isRecord(event)) continue;
-          if (typeof event.error === 'string') throw new ProviderError('model-not-found');
-          if (typeof event.status === 'string') {
-            onProgress({
-              status: event.status.slice(0, 200),
-              ...(typeof event.completed === 'number' ? { completed: event.completed } : {}),
-              ...(typeof event.total === 'number' ? { total: event.total } : {}),
-            });
-          }
-        }
-      }
-    } catch (error) {
-      if (signal.aborted) throw new ProviderError('cancelled');
-      throw error;
-    } finally {
-      reader.releaseLock();
-    }
+    return pullOllamaModel(this.fetchImplementation, this.baseUrl, name, onProgress, signal);
   }
 
-  private async readInstalledModels(): Promise<readonly InstalledModel[]> {
-    const signal = AbortSignal.timeout(3_000);
-    let response: Response;
-    try {
-      response = await this.fetchImplementation(this.tagsEndpoint, {
-        method: 'GET',
-        redirect: 'error',
-        signal,
-      });
-    } catch {
-      throw new ProviderError('unavailable');
-    }
-
-    if (!response.ok) throw new ProviderError('http-error');
-
-    let body: string;
-    try {
-      body = await readBoundedBody(response, this.maxResponseBytes, signal);
-    } catch (error) {
-      if (error instanceof ProviderError) throw error;
-      throw new ProviderError('unavailable');
-    }
-
-    let payload: unknown;
-    try {
-      payload = JSON.parse(body);
-    } catch {
-      throw new ProviderError('malformed-response');
-    }
-    if (!isRecord(payload) || !Array.isArray(payload.models) || payload.models.length > 10_000) {
-      throw new ProviderError('malformed-response');
-    }
-    const models: InstalledModel[] = [];
-    for (const model of payload.models) {
-      if (
-        !isRecord(model) ||
-        typeof model.name !== 'string' ||
-        model.name.trim() === '' ||
-        model.name.length > 512
-      ) {
-        throw new ProviderError('malformed-response');
-      }
-      const details = isRecord(model.details) ? model.details : {};
-      models.push({
-        name: model.name,
-        ...(typeof model.size === 'number' ? { sizeBytes: model.size } : {}),
-        ...(typeof details.parameter_size === 'string' ? { parameterSize: details.parameter_size } : {}),
-        ...(typeof details.family === 'string' ? { family: details.family } : {}),
-      });
-    }
-    return models;
+  private readInstalledModels(): Promise<readonly InstalledModel[]> {
+    return readInstalledModels(this.fetchImplementation, this.tagsEndpoint, this.maxResponseBytes);
   }
 
   /** Capabilities ("tools", "thinking", "vision", …) and maximum context length of an installed model. */
-  async showModel(name: string = this.model): Promise<ModelDetails> {
-    try {
-      const response = await this.fetchImplementation(new URL(`${this.baseUrl}/api/show`), {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        redirect: 'error',
-        signal: AbortSignal.timeout(5_000),
-        body: JSON.stringify({ model: name }),
-      });
-      if (!response.ok) return { capabilities: [] };
-      const payload: unknown = await response.json();
-      if (!isRecord(payload)) return { capabilities: [] };
-      const capabilities = Array.isArray(payload.capabilities)
-        ? payload.capabilities.filter((item): item is string => typeof item === 'string')
-        : [];
-      const info = isRecord(payload.model_info) ? payload.model_info : {};
-      const contextLength = Object.entries(info)
-        .find(([key, value]) => key.endsWith('.context_length') && typeof value === 'number')?.[1];
-      return {
-        capabilities,
-        ...(typeof contextLength === 'number' ? { contextLength } : {}),
-      };
-    } catch {
-      return { capabilities: [] };
-    }
+  showModel(name: string = this.model): Promise<ModelDetails> {
+    return showOllamaModel(this.fetchImplementation, this.baseUrl, name);
   }
 
   /**
@@ -318,22 +195,8 @@ export class OllamaProvider implements ModelProvider {
   }
 
   /** Remove an installed model from Ollama to free disk space. */
-  async deleteModel(name: string): Promise<void> {
-    let response: Response;
-    try {
-      response = await this.fetchImplementation(new URL(`${this.baseUrl}/api/delete`), {
-        method: 'DELETE',
-        headers: { 'content-type': 'application/json' },
-        redirect: 'error',
-        signal: AbortSignal.timeout(15_000),
-        body: JSON.stringify({ model: name }),
-      });
-    } catch {
-      throw new ProviderError('unavailable');
-    }
-    await response.body?.cancel().catch(() => undefined);
-    if (response.status === 404) throw new ProviderError('model-not-found');
-    if (!response.ok) throw new ProviderError('http-error');
+  deleteModel(name: string): Promise<void> {
+    return deleteOllamaModel(this.fetchImplementation, this.baseUrl, name);
   }
 
   /** Capabilities of the configured model, fetched once; empty if unknown. */
@@ -500,9 +363,4 @@ export class OllamaProvider implements ModelProvider {
     if (content.trim() === '') throw new ProviderError('malformed-response');
     return { kind: 'final', text: content };
   }
-}
-
-function withoutDefaultTag(model: string): string {
-  const normalized = model.toLowerCase();
-  return normalized.endsWith(':latest') ? normalized.slice(0, -':latest'.length) : normalized;
 }
