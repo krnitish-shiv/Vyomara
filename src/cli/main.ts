@@ -8,6 +8,9 @@ import { ChromeBrowser } from '../connectors/chrome.ts';
 import { MacApplicationLauncher } from '../connectors/mac/launcher.ts';
 import { MacSystemControl } from '../connectors/mac/system-control.ts';
 import { MacMail } from '../connectors/mac/mail.ts';
+import { MacMaps } from '../connectors/mac/maps.ts';
+import { MacMessageDrafts } from '../connectors/mac/messages.ts';
+import { MacShortcuts } from '../connectors/mac/shortcuts.ts';
 import { MacPlanner } from '../connectors/mac/planner.ts';
 import { McpManager, readMcpConfig } from '../connectors/mcp/client.ts';
 import { ShellCommandRunner } from '../connectors/shell/runner.ts';
@@ -126,7 +129,7 @@ async function main(): Promise<void> {
     ...(process.platform === 'darwin' ? { launcher: new MacApplicationLauncher() } : {}),
     // Same browsing as the desktop app: the user's own Chrome, visibly, after approval.
     ...(process.platform === 'darwin' && existsSync('/Applications/Google Chrome.app') ? { browser: new ChromeBrowser() } : {}),
-    ...(process.platform === 'darwin' ? { system: new MacSystemControl(), planner: new MacPlanner(), mail: new MacMail() } : {}),
+    ...(process.platform === 'darwin' ? { system: new MacSystemControl(), planner: new MacPlanner(), mail: new MacMail(), messages: new MacMessageDrafts(), maps: new MacMaps(), shortcuts: new MacShortcuts() } : {}),
     // Screen time recorded by the desktop app, readable here too.
     usage: {
       usageSince: (day: string) => {

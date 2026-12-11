@@ -54,6 +54,7 @@ export function acknowledgementFor(
     case 'vscode':
     case 'mac_control':
     case 'browser':
+    case 'open_maps':
       return `Haan, khol ${verb} hoon.`;
     case 'update_plan':
       return `Theek hai, plan bana ${verb} hoon.`;
@@ -70,6 +71,7 @@ const DOING: Readonly<Record<string, string>> = {
   multi_edit: 'code badal', write_file: 'file likh', run_command: 'command chala', check_problems: 'errors check kar',
   git_info: 'git dekh', git_commit: 'commit kar', github: 'GitHub dekh', open_application: 'app khol', open_url: 'link khol',
   browser: 'browser mein kaam kar', system_info: 'Mac check kar', screen_time: 'screen time dekh', explore: 'code samajh',
+  draft_message: 'message taiyaar kar', open_maps: 'Maps khol', shortcuts: 'shortcut chala',
 };
 
 /**

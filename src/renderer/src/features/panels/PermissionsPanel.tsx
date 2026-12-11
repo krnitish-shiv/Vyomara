@@ -77,7 +77,7 @@ export function PermissionsPanel({
             <strong>Full control</strong>
             <small>
               {state?.fullControl
-                ? `${assistantName} searches, opens, runs commands, and edits files without asking. Still asks before deleting files or dangerous commands (sudo, rm -rf, force-push, disk erase).`
+                ? `${assistantName} searches, opens, runs commands, and edits files without asking. Still asks before deleting files, dangerous commands (sudo, rm -rf, force-push, disk erase), or running one of your Shortcuts.`
                 : `${assistantName} asks before each action.`}
             </small>
           </span>
@@ -165,7 +165,7 @@ export function PermissionsPanel({
       </div>
       <p className="history-privacy">
         {state?.fullControl
-          ? 'Always reviewed: deletions and dangerous commands. Edits can be undone with “undo karo”.'
+          ? 'Always reviewed: deletions, dangerous commands, and Shortcuts runs. Edits can be undone with “undo karo”.'
           : 'Always reviewed: file edits, new files, and deletions. Shell commands can be allowed per folder from their card, until Vyomara quits.'}
         Every action still appears in the step list and under “Verified actions”.
       </p>

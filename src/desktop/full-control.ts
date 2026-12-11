@@ -2,9 +2,9 @@
  * Full control (the owner's choice, 2026-11-22): the twins act without asking
  * for each step. Web searches and reads, opening apps and links, controlling
  * windows and the Mac, MCP tools, terminal commands, and file edits all run
- * at once. Two kinds of step still ask, because they cannot be taken back:
- * deleting files (typed DELETE, handled by the file review), and the
- * dangerous commands below. Pure code, so the rules can be tested.
+ * at once. Three kinds of step still ask, because they cannot be taken back:
+ * deleting files (typed DELETE, handled by the file review), the dangerous
+ * commands below, and running one of the owner's Shortcuts (ADR-0039). Pure code, so the rules can be tested.
  */
 import type { ActionApprovalPort, ActionProposal, ApprovalDecision } from '../tools/actions/index.ts';
 
@@ -38,11 +38,13 @@ export function fullControlAllows(action: ActionProposal): boolean {
     case 'app-control':
       // Quitting may lose unsaved work in that app.
       return action.action !== 'quit';
+    case 'system':
+      // A Shortcut can unlock a door or switch a device (ADR-0039): it always asks.
+      return action.action !== 'shortcut_run';
     case 'web':
     case 'url':
     case 'application':
     case 'mcp':
-    case 'system':
       return true;
     default:
       return false;
