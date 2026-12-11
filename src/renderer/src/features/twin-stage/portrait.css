@@ -1,40 +1,52 @@
-/* Twin portraits: the figure (black already transparent) stays still; only its hair flows (SVG filter); faint motes rise. */
+/* Twin portraits: the figure (black already transparent) stays still; only its hair sways; faint motes rise. All motion is transform-only (compositor), so nothing repaints per frame. */
 .twin-portrait { position: relative; display: block; flex: none; }
-.twin-portrait-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 .twin-portrait-figure { position: absolute; inset: 0; display: block; transition: opacity .5s ease, filter .5s ease; }
-.twin-portrait-figure img { width: 100%; height: 100%; object-fit: contain; user-select: none; pointer-events: none;
+.twin-portrait-layer { position: absolute; inset: 0; display: block; }
+.twin-portrait-figure img { width: 100%; height: 100%; display: block; object-fit: contain; user-select: none; pointer-events: none;
   -webkit-mask-image: radial-gradient(ellipse 50% 52% at 50% 46%, #000 66%, transparent 100%);
   mask-image: radial-gradient(ellipse 50% 52% at 50% 46%, #000 66%, transparent 100%); }
+/* The hair sways around the head: a small shift, tilt and skew, on the compositor. */
+.twin-portrait-hair { transform-origin: 50% 42%; will-change: transform; animation: twin-hair 7s ease-in-out infinite alternate; }
+.twin-portrait-vyomara .twin-portrait-hair { animation-duration: 6s; animation-delay: -2s; }
 
 /* The glow around the figure, in the twin's colour. */
 .twin-portrait-vyom .twin-portrait-figure { filter: drop-shadow(0 0 14px rgba(80, 150, 255, .3)); }
 .twin-portrait-vyomara .twin-portrait-figure { filter: drop-shadow(0 0 14px rgba(180, 120, 255, .3)); }
 
-/* Motes of light rising slowly around the figure. */
-.twin-portrait-motes { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: .8;
+/* Motes of light rising slowly around the figure: a tall tiled layer moved by transform. */
+.twin-portrait-motes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: .8;
+  -webkit-mask-image: radial-gradient(ellipse 48% 50% at 50% 45%, transparent 38%, #000 62%, transparent 92%);
+  mask-image: radial-gradient(ellipse 48% 50% at 50% 45%, transparent 38%, #000 62%, transparent 92%); }
+.twin-portrait-motes-layer { position: absolute; left: 0; right: 0; top: 0; height: 200%; will-change: transform;
   background-image:
     radial-gradient(circle, rgba(255, 255, 255, .9) 0 1px, transparent 1.6px),
     radial-gradient(circle, rgba(255, 255, 255, .7) 0 1px, transparent 1.6px),
     radial-gradient(circle, rgba(255, 255, 255, .55) 0 .8px, transparent 1.4px);
-  background-size: 37% 41%, 53% 47%, 29% 33%;
-  background-position: 12% 20%, 70% 60%, 40% 85%;
-  -webkit-mask-image: radial-gradient(ellipse 48% 50% at 50% 45%, transparent 38%, #000 62%, transparent 92%);
-  mask-image: radial-gradient(ellipse 48% 50% at 50% 45%, transparent 38%, #000 62%, transparent 92%);
+  background-size: 37% 25%, 53% 25%, 29% 12.5%;
+  background-position: 12% 10%, 70% 30%, 40% 6%;
   animation: twin-motes 16s linear infinite; }
-.twin-portrait-vyom .twin-portrait-motes { filter: hue-rotate(0deg) drop-shadow(0 0 2px rgba(120, 180, 255, .9)); }
-.twin-portrait-vyomara .twin-portrait-motes { filter: drop-shadow(0 0 2px rgba(200, 150, 255, .9)); animation-delay: -8s; }
+.twin-portrait-vyom .twin-portrait-motes-layer { opacity: .95; }
+.twin-portrait-vyomara .twin-portrait-motes-layer { animation-delay: -8s; }
 
 /* Speaking: the figure glows brighter (the hair flows faster in the filter). */
 .twin-portrait-speaking.twin-portrait-vyom .twin-portrait-figure { filter: brightness(1.15) drop-shadow(0 0 24px rgba(100, 170, 255, .6)); }
 .twin-portrait-speaking.twin-portrait-vyomara .twin-portrait-figure { filter: brightness(1.15) drop-shadow(0 0 24px rgba(200, 140, 255, .6)); }
-.twin-portrait-speaking .twin-portrait-motes { animation-duration: 6s; opacity: 1; }
+.twin-portrait-speaking .twin-portrait-hair { animation-duration: 2.6s; }
+.twin-portrait-speaking .twin-portrait-motes-layer { animation-duration: 6s; }
+.twin-portrait-speaking .twin-portrait-motes { opacity: 1; }
 
 /* The other twin waits quietly. */
 .twin-portrait-dim .twin-portrait-figure { opacity: .42; filter: saturate(.65); }
-.twin-portrait-dim .twin-portrait-motes { opacity: .2; animation-play-state: paused; }
+.twin-portrait-dim .twin-portrait-motes { opacity: .2; }
+.twin-portrait-dim .twin-portrait-motes-layer, .twin-portrait-dim .twin-portrait-hair { animation-play-state: paused; }
 
-@keyframes twin-motes { from { background-position: 12% 20%, 70% 60%, 40% 85%; } to { background-position: 12% -80%, 70% -40%, 40% -15%; } }
+@keyframes twin-motes { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+@keyframes twin-hair {
+  0% { transform: translate(0, 0) rotate(0deg) skewX(0deg); }
+  50% { transform: translate(1.2%, -.6%) rotate(.8deg) skewX(1.6deg); }
+  100% { transform: translate(-.8%, .4%) rotate(-.6deg) skewX(-1.2deg); }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .twin-portrait-motes { animation: none; }
+  .twin-portrait-motes-layer, .twin-portrait-hair { animation: none; }
 }

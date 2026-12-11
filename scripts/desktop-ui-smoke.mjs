@@ -1127,7 +1127,7 @@ try {
   await waitFor(async () => (await evaluate(`document.querySelector('.welcome-card') !== null`)) || undefined, 'the welcome after New conversation');
   await evaluate(`document.querySelector('.unfinished-dismiss')?.click()`);
   if (artwork) {
-    const shown = await waitFor(async () => (await evaluate(`document.querySelectorAll('.welcome-card .twins-hero .twin-portrait img').length === 2
+    const shown = await waitFor(async () => (await evaluate(`[...document.querySelectorAll('.welcome-card .twins-hero .twin-portrait')].filter(portrait => portrait.querySelector('img')).length === 2
       && document.querySelector('.twins-hero').getBoundingClientRect().top >= document.querySelector('.message-list').getBoundingClientRect().top`)) || undefined, 'the twins above the intro');
     assert(shown, 'the welcome shows both twins’ portraits above the intro, fully inside the view, without moving the intro');
     await delay(800);

@@ -1,8 +1,9 @@
 /**
  * A twin's portrait (artwork in ui/assets/twins/, on black): black is turned
  * into transparency so the figure floats on the window. Only the hair moves:
- * an SVG turbulence filter, masked to the hair, makes it flow while the face,
- * collar and seal stay still; faint motes of light rise around the figure.
+ * a copy of the artwork masked to the hair sways gently over a still copy with
+ * the hair masked out, using transforms only so it runs on the compositor and
+ * never repaints; faint motes of light rise around the figure.
  * While speaking the hair flows faster and the figure glows brighter; a dimmed
  * twin stays quiet.
  * A twin without artwork renders nothing.
@@ -62,19 +63,17 @@ function withoutBlack(source: string): Promise<string> {
 }
 
 /**
- * Where each twin's hair is, in a 100 × 100 frame (soft-edged ellipses): only
- * these parts flow; the face, collar and seal stay still.
+ * Where each twin's hair is, in percent of the portrait (soft-edged ellipses:
+ * centre x, centre y, radius x, radius y): only these parts move.
  */
 const HAIR: Readonly<Record<PersonaId, readonly (readonly [number, number, number, number])[]>> = {
   vyom: [[50, 15, 28, 14], [33, 29, 8, 10], [67, 29, 8, 10]],
   vyomara: [[52, 14, 26, 13], [22, 36, 22, 27], [69, 28, 8, 14]],
 };
 
-/** The hair mask as an SVG image for the filter (white where the hair flows). */
-function hairMask(twin: PersonaId): string {
-  const shapes = HAIR[twin].map(([cx, cy, rx, ry]) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#g)"/>`).join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><radialGradient id="g"><stop offset="0.55" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>${shapes}</svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+/** The hair as CSS mask layers. */
+function hairLayers(twin: PersonaId): string {
+  return HAIR[twin].map(([cx, cy, rx, ry]) => `radial-gradient(ellipse ${rx}% ${ry}% at ${cx}% ${cy}%, #000 55%, transparent 100%)`).join(', ');
 }
 
 export function TwinPortrait(props: { readonly twin: PersonaId; readonly size: number; readonly state: PortraitState }) {
@@ -87,35 +86,24 @@ export function TwinPortrait(props: { readonly twin: PersonaId; readonly size: n
     return () => { current = false; };
   }, [source]);
   if (!source) return null;
-  const filter = `twin-mist-${props.twin}-${props.size}`;
-  const speaking = props.state === 'speaking';
-  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+  const hair = hairLayers(props.twin);
+  // Everything but the hair: the whole frame with the hair ellipses cut out.
+  const stillMask = `linear-gradient(#000, #000), ${hair}`;
   return (
     <span
       className={`twin-portrait twin-portrait-${props.twin} twin-portrait-${props.state}`}
       style={{ width: props.size, height: props.size }}
       aria-hidden="true"
     >
-      {/* Hair flow: a slowly changing turbulence moves only the hair (masked); the rest of the image is untouched. */}
-      <svg className="twin-portrait-defs" width="0" height="0" focusable="false">
-        <filter id={filter} x="0" y="0" width={props.size} height={props.size} filterUnits="userSpaceOnUse">
-          <feTurbulence type="fractalNoise" baseFrequency="0.014 0.02" numOctaves="2" seed={props.twin === 'vyom' ? 3 : 7} result="noise">
-            {!still && <animate attributeName="baseFrequency" dur={speaking ? '4s' : '8s'} values="0.012 0.018;0.020 0.028;0.014 0.022;0.012 0.018" repeatCount="indefinite" />}
-          </feTurbulence>
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale={Math.max(3, props.size * (speaking ? 0.08 : 0.055))} xChannelSelector="R" yChannelSelector="G" result="moved" />
-          <feImage href={hairMask(props.twin)} x="0" y="0" width={props.size} height={props.size} preserveAspectRatio="none" result="hair" />
-          <feComposite in="moved" in2="hair" operator="in" result="flowing" />
-          <feComposite in="SourceGraphic" in2="hair" operator="out" result="still" />
-          <feMerge>
-            <feMergeNode in="still" />
-            <feMergeNode in="flowing" />
-          </feMerge>
-        </filter>
-      </svg>
       {floating && (
         <span className="twin-portrait-figure">
-          <img src={floating} alt="" draggable={false} style={{ filter: `url(#${filter})` }} />
-          <span className="twin-portrait-motes" />
+          <span className="twin-portrait-layer" style={{ WebkitMaskImage: stillMask, maskImage: stillMask, WebkitMaskComposite: 'xor', maskComposite: 'exclude' }}>
+            <img src={floating} alt="" draggable={false} />
+          </span>
+          <span className="twin-portrait-layer twin-portrait-hair" style={{ WebkitMaskImage: hair, maskImage: hair }}>
+            <img src={floating} alt="" draggable={false} />
+          </span>
+          <span className="twin-portrait-motes"><span className="twin-portrait-motes-layer" /></span>
         </span>
       )}
     </span>
