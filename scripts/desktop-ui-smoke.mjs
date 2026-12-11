@@ -755,10 +755,11 @@ try {
       const twins = [...document.querySelectorAll('.topbar-twins .topbar-twin')].map(item => item.getBoundingClientRect());
       const orb = document.querySelector('.topbar-twins .voice-orbit').getBoundingClientRect();
       const line = document.querySelector('.topbar').getBoundingClientRect().bottom;
-      const names = [...document.querySelectorAll('.topbar-twins .topbar-twin-name')].map(item => item.getBoundingClientRect().bottom);
-      return { display: getComputedStyle(document.querySelector('.topbar-twins')).display, twins: twins.length, left: twins[0]?.right <= orb.left - 30, right: twins[1]?.left >= orb.right + 30, level: Math.abs((twins[0]?.top ?? 0) - (twins[1]?.top ?? 1)) < 1, onLine: names.every(bottom => line - bottom >= 1 && line - bottom <= 6) };
+      // The artwork fades out at the bottom, so its box may end a little below the line the figure rests on.
+      const bases = twins.map(twin => twin.bottom);
+      return { display: getComputedStyle(document.querySelector('.topbar-twins')).display, twins: twins.length, left: twins[0]?.right <= orb.left - 30, right: twins[1]?.left >= orb.right + 30, level: Math.abs((twins[0]?.top ?? 0) - (twins[1]?.top ?? 1)) < 1, onLine: bases.every(bottom => bottom - line >= -2 && bottom - line <= 8), names: document.querySelectorAll('.topbar-twins .topbar-twin-name').length };
     })()`);
-    assert(header.display === 'flex' && header.twins === 2 && header.left && header.right && header.level && header.onLine, `in a conversation the twins stand side by side with the header orb, apart from it, their names just above the header line (${JSON.stringify(header)})`);
+    assert(header.display === 'flex' && header.twins === 2 && header.left && header.right && header.level && header.onLine && header.names === 0, `in a conversation the twins (no names) stand side by side with the header orb, apart from it, resting on the header line (${JSON.stringify(header)})`);
   }
   await evaluate(`document.querySelector('.side-nav .persona-current').click()`);
   const twinOptions = await waitFor(async () => {

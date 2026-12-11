@@ -89,8 +89,7 @@ export function TopbarTwins(props: { readonly active: PersonaId; readonly speaki
   if (!TWINS.every(option => portraitFor(option.id) !== undefined)) return <>{props.orb}</>;
   const side = (option: (typeof TWINS)[number]) => (
     <span className={`topbar-twin${props.active === option.id ? ' topbar-twin-active' : ''}`} title={option.name}>
-      <TwinPortrait twin={option.id} size={62} state={stateOf(option.id, props.active, props.speaking)} />
-      <span className="topbar-twin-name">{option.name}</span>
+      <TwinPortrait twin={option.id} size={76} state={stateOf(option.id, props.active, props.speaking)} />
     </span>
   );
   return (
