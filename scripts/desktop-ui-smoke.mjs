@@ -768,10 +768,14 @@ try {
   })`);
   assert(initialFocus.outline === 'solid' && initialFocus.width === '2px', 'keyboard focus has a visible outline');
 
-  const removedSections = await evaluate(`['Memory', 'Project workspace', 'Settings', 'Models', 'Permissions', 'Approvals']
+  const removedSections = await evaluate(`['Project workspace', 'Models', 'Permissions', 'Approvals']
     .every(label => ![...document.querySelectorAll('.side-nav button')]
       .some(button => button.innerText.trim() === label))`);
   assert(removedSections, 'settings live in Settings, not in the rail (no Models, Permissions or Approvals items)');
+  assert(
+    await evaluate(`document.querySelector('.side-nav .pip-toggle input[role="switch"]')?.getAttribute('aria-label') === 'Show Mini Vyom over other apps'`),
+    'the rail keeps the Mini Vyom switch above New conversation',
+  );
   const railLabels = await evaluate(`[...document.querySelectorAll('.side-nav .side-nav-text')].map(label => label.textContent)`);
   assert(
     ['Chat', 'Activity', 'Memory', 'Twins', 'History', 'Settings'].every(label => railLabels.includes(label)),

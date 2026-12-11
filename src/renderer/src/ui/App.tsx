@@ -206,6 +206,9 @@ export function App() {
           historyTriggerRef={historyTrigger}
           onToggleHistory={() => void toggleHistory()}
           onNewChat={startNewChat}
+          assistantName={assistantName}
+          pipEnabled={pipEnabled}
+          onPipEnabled={enabled => void changePipEnabled(enabled)}
         />
 
         <section className="conversation" aria-label="Conversation" ref={conversation}>

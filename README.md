@@ -130,8 +130,8 @@ The design is in [the Saltanat picture](docs/empire-design.html) and
 </p>
 
 A small, always-on-top assistant for when you are working in VS Code, Chrome,
-or any other app. Turn it on in **Settings → Mini window over other apps**
-(it is off by default). It shows:
+or any other app. Turn it on with the **Mini Vyom** switch at the bottom of the sidebar (also
+in Settings; it is off by default). It shows:
 
 - whether it is listening, and what it heard;
 - what it is doing right now;

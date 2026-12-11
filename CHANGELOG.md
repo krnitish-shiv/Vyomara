@@ -15,6 +15,8 @@ All notable changes to Vyomara are listed here. Versions follow
   tool steps, voice status only when it needs you, and traces folded away.
 - The unfinished-task banner no longer covers the conversation, panel titles
   no longer show a focus box, and Memory's three views fit on one row.
+- The **Mini Vyom** switch is back at the bottom of the sidebar (it is also in
+  Settings).
 
 ## [3.0.0] — 2026-12-11
 
