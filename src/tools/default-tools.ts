@@ -17,6 +17,9 @@ import { registerMcpTools } from './mcp/index.ts';
 import { registerSystemTool } from './system/index.ts';
 import { registerMailTool } from './mail/index.ts';
 import { registerMacAppsTool } from './mac-apps/index.ts';
+import { registerMessageDraftTool } from './messages/index.ts';
+import { registerMapsTool } from './maps/index.ts';
+import { registerShortcutsTool } from './shortcuts/index.ts';
 import { registerPlannerTool } from './planner/index.ts';
 import { registerImageTool } from './image/index.ts';
 import { registerVscodeTool } from './vscode/index.ts';
@@ -61,6 +64,9 @@ export function createDefaultToolRegistry(
     if (options.actions.planner) registerPlannerTool(registry, options.actions.planner, options.actions.approval);
     if (options.actions.mail) registerMailTool(registry, options.actions.mail, options.actions.approval);
     if (options.actions.macApps) registerMacAppsTool(registry, options.actions.macApps, options.actions.approval);
+    if (options.actions.messages) registerMessageDraftTool(registry, options.actions.messages, options.actions.approval);
+    if (options.actions.maps) registerMapsTool(registry, options.actions.maps, options.actions.approval, options.actions.approvalMemory);
+    if (options.actions.shortcuts) registerShortcutsTool(registry, options.actions.shortcuts, options.actions.approval);
     if (options.actions.image) registerImageTool(registry, options.actions.image, options.actions.approval);
   }
   if (options.delegate) registerDelegateTool(registry, options.delegate);

@@ -140,6 +140,23 @@ listed in Verified actions, marked "(always-allowed)". See
 | `explore` | None | A read-only helper agent answers a code question in its own context and reports back with `path:line` references. It sees the same tools but can run only the read-only ones. |
 | `notebook_edit` | Reviewed diff | Replace, insert, or delete one cell of a Jupyter notebook; stale outputs of a replaced code cell are cleared. |
 
+## Messages, Maps, and Shortcuts (the Doot connectors)
+
+Desk tools for Sandesh, Yatra, and Kavach. They are registered for every
+request (so the system prompt and tool list stay the same and Ollama's cached
+prefix stays valid), but each sits on only one desk card. See
+[ADR-0039](./adr/0039-chat-drafts-maps-and-shortcuts.md).
+
+| Tool | Arguments | Approval | Notes |
+|---|---|---|---|
+| `draft_message` | `app` (`whatsapp` or `slack`), `text`, `to?`, `team?` | Every draft: the card shows the app, the recipient, and the full text (full control opens it at once; the owner still sends) | Opens the draft in the app; **never sends**. WhatsApp: `to` is a phone number with country code (`+91 98765 43210` → `919876543210`; a bare 10-digit number is refused), or left out so the owner picks the chat; `whatsapp://send?phone=…&text=…`, falling back to `https://wa.me/…` in the browser when the app is missing. Slack: links cannot carry text, so the text goes to the clipboard (`pbcopy`, through stdin) and `slack://channel?team=T…&id=C…` (or `slack://user`, or `slack://open`) opens; ids only, never `#names`. Text is 1–4,000 characters, URL-encoded with `encodeURIComponent` (spaces `%20`, new lines `%0A`). |
+| `open_maps` | `action` (`directions`: `to`, `from?`, `mode?` driving/walking/transit; `search`: `query`) | The "Open Maps" card, like `open_application`; **Always allow Maps** (`app:Maps`) covers later calls | `maps://?saddr=…&daddr=…&dirflg=d\|w\|r` or `maps://?q=…`. Places are one line, at most 200 characters. Vyomara cannot see what Maps shows. |
+| `shortcuts` | `action` (`list` with `filter?`; `run` with `name`) | `list`: none. `run`: every time, naming the shortcut; no "always", and **full control still asks** | `/usr/bin/shortcuts list` (at most 200 names, `truncated` when cut) and `shortcuts run -- <name>` as an argv array, never a shell. The name must match a listed shortcut (exactly, or one case-only match). A run stops after 60 s; output is cut to 2,000 characters with password- or code-looking lines hidden. This is how HomeKit devices are controlled: through shortcuts the owner made. |
+
+All three use `/usr/bin/open`, `pbcopy`, or `shortcuts` with an argument
+array (`connectors/mac/process.ts`): model text never reaches a shell or a
+script.
+
 ## Slash commands and hooks
 
 - **Commands:** start a message with `/review`, `/fix`, `/test`, `/commit`, or
@@ -195,17 +212,21 @@ in the same format as Claude Desktop:
 ### Which connectors help which desk
 
 Built in (no MCP needed): Calendar and Reminders (`planner`, desks Samay,
-Griha, Kosh, Guru), Mac Mail inbox and drafts (`mail`, Sandesh; never sends), Notes, Contacts, Music and Photos (`mac_apps`, Sandesh, Samay, Kala), the text on screen (`mac_control` → `read_screen`), Mac
+Griha, Kosh, Guru), Mac Mail inbox and drafts (`mail`, Sandesh; never sends),
+Notes, Contacts, Music and Photos (`mac_apps`, Sandesh, Samay, Kala), WhatsApp
+and Slack drafts (`draft_message`, Sandesh; never sends), Apple Maps
+(`open_maps`, Yatra), HomeKit and other devices through the owner's Shortcuts
+(`shortcuts`, Kavach), the text on screen (`mac_control` → `read_screen`), Mac
 controls and screen time (Kavach), the web, weather and currency (Khoj, Yatra,
-Kosh). With every built-in tool on, about 43 of the 64 tool slots are used, so
-roughly 20 MCP tools fit (new Mac app connectors share one tool, `mac_apps`, to keep it that way); prefer small servers and turn off (`"enabled": false`)
+Kosh). With every built-in tool on, about 48 of the 64 tool slots are used, so
+roughly 16 MCP tools fit (Mac app connectors share one tool, `mac_apps`, to keep it that way); prefer small servers and turn off (`"enabled": false`)
 what you do not use.
 
 | Desk | Useful MCP servers (check the current package name before adding) |
 |---|---|
 | Vishwa (Engineering) | GitHub's official server (issues, PRs) |
 | Khoj (Research) | a fetch server (`uvx mcp-server-fetch`) for pages the built-in fetch cannot read |
-| Sandesh (Communication) | a mail or Slack server you trust; every send is still approved |
+| Sandesh (Communication) | a mail or Slack server you trust, only if you want reading; drafts are built in and every send is still approved |
 | Kosh (Money) | a spreadsheet server for your own statements (read-only first) |
 | Kala (Creative) | a design tool's server (Figma, Canva) if you use one |
 

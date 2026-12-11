@@ -14,7 +14,7 @@ import type { LedgerEvent } from '../../storage/ledger.ts';
 export const SIDE_EFFECT_TOOLS: ReadonlySet<string> = new Set([
   'write_file', 'edit_file', 'multi_edit', 'notebook_edit', 'create_directory', 'delete_path',
   'run_command', 'git_commit', 'git_branch', 'git_sync', 'open_application', 'open_url',
-  'mac_control', 'planner', 'make_image', 'mail', 'mac_apps',
+  'mac_control', 'planner', 'make_image', 'mail', 'mac_apps', 'draft_message', 'open_maps', 'shortcuts',
 ]);
 
 export function idempotencyKey(taskId: string, toolId: string, args: unknown): string {

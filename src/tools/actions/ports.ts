@@ -3,6 +3,9 @@ import type { McpPort } from '../../connectors/mcp/client.ts';
 import type { SystemControlPort } from '../system/index.ts';
 import type { MacAppsPort } from '../../core/mac-apps.ts';
 import type { MailPort } from '../../core/mail.ts';
+import type { MessageDraftPort } from '../../core/messages.ts';
+import type { MapsPort } from '../../core/maps.ts';
+import type { ShortcutsPort } from '../../core/shortcuts.ts';
 import type { PlannerPort } from '../../core/planner.ts';
 import type { ImageEnginePort } from '../../core/image.ts';
 import { type ActionApprovalPort, ApprovalMemory } from './approvals-memory.ts';
@@ -81,6 +84,12 @@ export interface ActionToolPorts {
   readonly mail?: MailPort;
   /** Enables mac_apps: Notes, Contacts, Music and Photos (reads free; a new note and playback changes approved). */
   readonly macApps?: MacAppsPort;
+  /** Enables draft_message: WhatsApp and Slack drafts opened for the owner to send (approved; never sends). */
+  readonly messages?: MessageDraftPort;
+  /** Enables open_maps: Apple Maps directions or a search (approved like opening an app). */
+  readonly maps?: MapsPort;
+  /** Enables shortcuts: list the owner's Shortcuts freely; each run approved, every time. */
+  readonly shortcuts?: ShortcutsPort;
   /** Enables make_image: the local image engine as an exclusive job (each picture approved). */
   readonly image?: ImageEnginePort;
   /** Enables screen_time: per-app active time the desktop app records locally. */
