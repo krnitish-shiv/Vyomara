@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -750,6 +750,14 @@ try {
     await evaluate(`document.querySelector('.conversation .twin-stage') === null && document.querySelector('.side-nav .persona-current-name')?.textContent === 'Vyom'`),
     'the active twin is picked in the sidebar (Vyom), not on a stage over the chat',
   );
+  if (readdirSync(join(projectRoot, 'src/renderer/src/ui/assets/twins')).filter(name => /^(vyom|vyomara)\.(png|webp|jpg)$/u.test(name)).length === 2) {
+    const header = await evaluate(`(() => {
+      const twins = [...document.querySelectorAll('.topbar-twins .topbar-twin')].map(item => item.getBoundingClientRect());
+      const orb = document.querySelector('.topbar-twins .voice-orbit').getBoundingClientRect();
+      return { display: getComputedStyle(document.querySelector('.topbar-twins')).display, twins: twins.length, left: twins[0]?.right <= orb.left, right: twins[1]?.left >= orb.right, level: Math.abs((twins[0]?.top ?? 0) - (twins[1]?.top ?? 1)) < 1 };
+    })()`);
+    assert(header.display === 'flex' && header.twins === 2 && header.left && header.right && header.level, `in a conversation the twins stand side by side with the header orb (${JSON.stringify(header)})`);
+  }
   await evaluate(`document.querySelector('.side-nav .persona-current').click()`);
   const twinOptions = await waitFor(async () => {
     const names = await evaluate(`[...document.querySelectorAll('#persona-menu .persona-menu-item strong')].map(item => item.textContent)`);
@@ -1111,7 +1119,6 @@ try {
   );
 
   // Last: a new conversation's welcome shows both twins' portraits above the intro when the artwork is bundled, and nothing otherwise.
-  const { readdirSync } = await import('node:fs');
   const artwork = readdirSync(join(projectRoot, 'src/renderer/src/ui/assets/twins')).filter(name => /^(vyom|vyomara)\.(png|webp|jpg)$/u.test(name)).length === 2;
   await evaluate(`document.querySelector('.side-nav-new-chat')?.click()`);
   await waitFor(async () => (await evaluate(`document.querySelector('.welcome-card') !== null`)) || undefined, 'the welcome after New conversation');

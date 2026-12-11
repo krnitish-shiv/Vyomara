@@ -12,10 +12,10 @@
 .twins-hero-twin:hover .twin-portrait-dim img { opacity: .8; }
 .twins-hero-twin:focus-visible { outline: 2px solid #9ab6ff; outline-offset: 4px; }
 .twins-hero-twin:disabled { cursor: default; }
-.twins-hero-twin-vyom .twins-hero-twin-vyomara 
-/* Chat: small twins beside the header orb. */
-.topbar-twins { display: flex; align-items: center; gap: 2px; }
-.topbar-twin { display: grid; justify-items: center; gap: 0; }
+
+/* Chat: the twins side by side with the header orb, a little apart from it and lifted clear of the rail's curve. */
+.topbar-twins { display: flex; align-items: center; gap: 18px; }
+.topbar-twin { display: grid; justify-items: center; gap: 0; transform: translateY(-10px); }
 .topbar-twin-name { margin-top: -4px; color: #8391a8; font-size: 9px; letter-spacing: .06em; }
 .topbar-twin-active .topbar-twin-name { color: #dfe6f7; }
 
