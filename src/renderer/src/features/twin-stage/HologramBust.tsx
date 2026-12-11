@@ -23,7 +23,7 @@ const PALETTE: Readonly<Record<PersonaId, { readonly dark: readonly [number, num
 
 const VERTEX = `
 attribute vec3 aPos; attribute vec3 aNormal; attribute float aKind; attribute float aRand;
-uniform float uYaw; uniform float uTime; uniform float uVoice; uniform float uBright; uniform float uPx; uniform float uMode;
+uniform float uYaw; uniform float uTime; uniform float uVoice; uniform float uBright; uniform float uPx; uniform float uMode; uniform float uGain;
 uniform vec3 uDark; uniform vec3 uLit;
 varying vec3 vColor; varying float vAlpha;
 void main() {
@@ -64,7 +64,7 @@ void main() {
   gl_PointSize = size;
   // The figure dissolves towards the bottom instead of ending at a hard edge; the chest stays quieter than the face.
   float fade = aKind > 2.5 ? 1.0 : smoothstep(-0.02, 0.3, aPos.y) * (aPos.y < 0.33 ? 0.7 : 1.0);
-  vAlpha = alpha * uBright * fade;
+  vAlpha = alpha * uBright * fade * uGain;
   vColor = mix(uDark, uLit, clamp(light, 0.0, 1.0));
 }`;
 
@@ -177,6 +177,8 @@ export function HologramBust(props: {
     gl.uniform3f(uniform('uDark'), palette.dark[0], palette.dark[1], palette.dark[2]);
     gl.uniform3f(uniform('uLit'), palette.lit[0], palette.lit[1], palette.lit[2]);
     gl.uniform1f(uniform('uPx'), Math.max(1, ratio * Math.sqrt(props.size / 190) * (small ? 0.9 : 1.1)));
+    // Smaller busts have fewer pixels per feature: lift their light so they read as clearly as large ones.
+    gl.uniform1f(uniform('uGain'), Math.min(1.9, Math.max(1, Math.pow(200 / props.size, 0.8))));
     gl.viewport(0, 0, element.width, element.height);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);

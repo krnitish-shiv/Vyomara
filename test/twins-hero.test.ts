@@ -5,6 +5,6 @@ import { heroBustSize } from '../src/renderer/src/features/twin-stage/stage-stat
 
 test('bust size follows the free room above the intro', () => {
   assert.equal(heroBustSize(400), 230);
-  assert.equal(heroBustSize(220), 156);
-  assert.equal(heroBustSize(150), 0, 'too little room: no twins rather than clipped ones');
+  assert.equal(heroBustSize(130), 116, 'the default window (130 px of room) still shows them');
+  assert.equal(heroBustSize(90), 0, 'too little room: no twins rather than clipped ones');
 });

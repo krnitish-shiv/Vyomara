@@ -1114,6 +1114,16 @@ try {
   await evaluate(`document.querySelector('.side-nav-new-chat')?.click()`);
   await waitFor(async () => (await evaluate(`document.querySelector('.welcome-card') !== null`)) || undefined, 'the welcome after New conversation');
   await evaluate(`document.querySelector('.unfinished-dismiss')?.click()`);
+  // Without any window resize, the twins appear once the room above the intro allows them.
+  const room = await evaluate(`document.querySelector('.welcome-card').getBoundingClientRect().top - document.querySelector('.message-list').getBoundingClientRect().top`);
+  if (room >= 94) {
+    assert(
+      await waitFor(async () => (await evaluate(`document.querySelectorAll('.welcome-card .twins-hero canvas.hologram-bust').length === 2`)) || undefined, 'the twins without a resize'),
+      `the twins show in the room above the intro without a window resize (${Math.round(room)} px)`,
+    );
+    await delay(1500);
+    await shot('welcome-default');
+  }
   const viewport = await evaluate(`({ width: innerWidth, scale: devicePixelRatio })`);
   await send('Emulation.setDeviceMetricsOverride', { width: viewport.width, height: 1000, deviceScaleFactor: viewport.scale, mobile: false });
   const hero = await waitFor(async () => (await evaluate(`(() => {

@@ -31,13 +31,20 @@ export function TwinsHero(props: {
     const card = element?.parentElement;
     const list = card?.closest('.message-list');
     if (!element || !card || !list) return;
-    // The twins sit out of flow in the empty space above the intro; measure that space.
+    // The twins sit out of flow in the empty space above the intro; measure that space. The card can move
+    // without resizing (a banner closes, fonts load), so a slow re-check backs up the resize observer.
     const measure = (): void => setSize(heroBustSize(card.getBoundingClientRect().top - list.getBoundingClientRect().top));
     const observer = new ResizeObserver(measure);
     observer.observe(list);
     observer.observe(card);
+    const timer = window.setInterval(measure, 500);
+    window.addEventListener('resize', measure);
     measure();
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.clearInterval(timer);
+      window.removeEventListener('resize', measure);
+    };
   }, []);
   return (
     <div className="twins-hero" ref={container} role="group" aria-label="Your AI twins" hidden={size === 0}>
@@ -52,8 +59,10 @@ export function TwinsHero(props: {
           onClick={() => props.onChoose(option.id)}
         >
           <HologramBust twin={option.id} size={size} state={stateOf(option.id, props.active, props.speaking)} />
-          <span className="twins-hero-name">{option.name}</span>
-          <span className="twins-hero-role">{option.title}</span>
+          <span className="twins-hero-label">
+            <span className="twins-hero-name">{option.name}</span>
+            <span className="twins-hero-role"> · {option.title}</span>
+          </span>
         </button>
       ))}
     </div>
