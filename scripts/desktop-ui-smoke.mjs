@@ -754,9 +754,11 @@ try {
     const header = await evaluate(`(() => {
       const twins = [...document.querySelectorAll('.topbar-twins .topbar-twin')].map(item => item.getBoundingClientRect());
       const orb = document.querySelector('.topbar-twins .voice-orbit').getBoundingClientRect();
-      return { display: getComputedStyle(document.querySelector('.topbar-twins')).display, twins: twins.length, left: twins[0]?.right <= orb.left, right: twins[1]?.left >= orb.right, level: Math.abs((twins[0]?.top ?? 0) - (twins[1]?.top ?? 1)) < 1 };
+      const line = document.querySelector('.topbar').getBoundingClientRect().bottom;
+      const names = [...document.querySelectorAll('.topbar-twins .topbar-twin-name')].map(item => item.getBoundingClientRect().bottom);
+      return { display: getComputedStyle(document.querySelector('.topbar-twins')).display, twins: twins.length, left: twins[0]?.right <= orb.left - 30, right: twins[1]?.left >= orb.right + 30, level: Math.abs((twins[0]?.top ?? 0) - (twins[1]?.top ?? 1)) < 1, onLine: names.every(bottom => line - bottom >= 1 && line - bottom <= 6) };
     })()`);
-    assert(header.display === 'flex' && header.twins === 2 && header.left && header.right && header.level, `in a conversation the twins stand side by side with the header orb (${JSON.stringify(header)})`);
+    assert(header.display === 'flex' && header.twins === 2 && header.left && header.right && header.level && header.onLine, `in a conversation the twins stand side by side with the header orb, apart from it, their names just above the header line (${JSON.stringify(header)})`);
   }
   await evaluate(`document.querySelector('.side-nav .persona-current').click()`);
   const twinOptions = await waitFor(async () => {
