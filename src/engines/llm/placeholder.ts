@@ -1,6 +1,6 @@
 /** A deterministic provider used when no model is configured, and in tests. */
 import type { SessionMessage } from '../../session/session.ts';
-import type { ModelToolDefinition } from '../../tools/contracts.ts';
+import type { ModelToolDefinition } from '../../core/contracts/tool.ts';
 import { ProviderError, type ModelProvider, type ProviderResponse } from './provider.ts';
 export class PlaceholderProvider implements ModelProvider {
   readonly id = 'deterministic-placeholder';

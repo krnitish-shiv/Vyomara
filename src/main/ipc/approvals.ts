@@ -5,10 +5,10 @@
  */
 import { ipcMain, shell } from 'electron';
 import type { VSCodeDiffPreview } from '../../connectors/vscode/diff.ts';
-import { ActionApprovalError, type ActionApprovalManager } from '../../desktop/action-approval.ts';
-import type { ChangeJournal } from '../../desktop/change-journal.ts';
+import { ActionApprovalError, type ActionApprovalManager } from '../../empire/governance/safety/action-approval.ts';
+import type { ChangeJournal } from '../../empire/governance/safety/change-journal.ts';
 import type { DesktopFileOperationProposal, DesktopUndoResult, DesktopUndoStatus } from '../../desktop/contracts.ts';
-import type { FileOperationApprovalManager } from '../../desktop/file-operation-approval.ts';
+import type { FileOperationApprovalManager } from '../../empire/governance/safety/file-operation-approval.ts';
 import { parseDesktopFileOperationApprovalRequest, parseDesktopSessionId } from '../../desktop/validation.ts';
 import type { MainContext } from '../context.ts';
 import { publicErrorMessage } from '../errors.ts';

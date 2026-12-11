@@ -1,45 +1,13 @@
 export type ToolEffect = 'read' | 'propose' | 'launch' | 'write' | 'delete' | 'shell' | 'network';
 
-export type ToolFailureCode =
-  | 'not-found'
-  | 'invalid-path'
-  | 'outside-root'
-  | 'permission-denied'
-  | 'unsupported-operation'
-  | 'tool-failed';
-
-export class ToolFailure extends Error {
-  readonly code: ToolFailureCode;
-
-  constructor(message: string, code: ToolFailureCode) {
-    super(message);
-    this.name = 'ToolFailure';
-    this.code = code;
-  }
-}
-
-export interface ToolArgumentProperty {
-  readonly type: 'string' | 'integer' | 'boolean';
-  readonly description?: string;
-  readonly nullable?: true;
-  readonly maxLength?: number;
-  readonly minimum?: number;
-  readonly maximum?: number;
-  readonly pattern?: string;
-}
-
-export interface ToolArgumentSchema {
-  readonly type: 'object';
-  readonly properties: Readonly<Record<string, ToolArgumentProperty>>;
-  readonly required?: readonly string[];
-  readonly additionalProperties: false;
-}
-
-export interface ModelToolDefinition {
-  readonly id: string;
-  readonly description: string;
-  readonly parameters: ToolArgumentSchema;
-}
+export {
+  type ModelToolDefinition,
+  type ToolArgumentProperty,
+  type ToolArgumentSchema,
+  ToolFailure,
+  type ToolFailureCode,
+} from '../core/contracts/tool.ts';
+import type { ModelToolDefinition, ToolArgumentSchema } from '../core/contracts/tool.ts';
 
 export interface Tool<Input, Output> {
   readonly id: string;

@@ -6,7 +6,7 @@ The models Vyomara runs on.
 - `stt/`: speech-to-text (whisper server, local whisper, the Hinglish model).
 - `tts/`: text-to-speech (macOS `say`, natural voices: Maya, Kokoro).
 
-May import layers 0–1. `llm` still imports the `ModelToolDefinition` type from `tools` (allow-listed until that type moves to `core`).
+May import layers 0–1. `llm` takes the `ModelToolDefinition` type from `core/contracts/tool.ts`.
 - `breaker.ts`: circuit breakers per engine (`withBreaker`, `breakerFor`, `breakerStates` for the Saltanat page).
 - `image.ts`: the image engine (spec §9.2 "Image job"): `MfluxImageEngine` and `ExclusiveImageJobs` (one at a time, memory freed before, restored after). Off unless `VYOM_IMAGE_ENGINE=mflux`.
 - `embed.ts`: the embedder (spec §9.1): `OllamaEmbedder` (`/api/embed`, `keep_alive` 2m, cut to 512 dimensions and L2-normalised), `normalize`, `cosine`. Model `config.embedModel` (default `qwen3-embedding:0.6b`).

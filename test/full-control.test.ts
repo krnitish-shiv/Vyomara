@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FullControlApproval, fullControlAllows, isDangerousCommand } from '../src/desktop/full-control.ts';
+import { FullControlApproval, fullControlAllows, isDangerousCommand } from '../src/empire/governance/safety/full-control.ts';
 import type { ActionProposal } from '../src/tools/actions/index.ts';
 
 test('full control runs everyday steps without asking', () => {

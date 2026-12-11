@@ -2,7 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { ToolFailure } from '../../tools/contracts.ts';
+import { ToolFailure } from '../../core/contracts/tool.ts';
 
 /**
  * A small Model Context Protocol client for stdio servers, configured like

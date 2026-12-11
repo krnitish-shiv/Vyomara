@@ -5,7 +5,7 @@ import { MacMail } from '../connectors/mac/mail.ts';
 import { MacPlanner } from '../connectors/mac/planner.ts';
 import { ExclusiveImageJobs, MfluxImageEngine } from '../engines/image.ts';
 import { canShowDiff, VSCodeDiffPreview } from '../connectors/vscode/diff.ts';
-import { ChangeJournal } from '../desktop/change-journal.ts';
+import { ChangeJournal } from '../empire/governance/safety/change-journal.ts';
 import { personaFor } from '../core/persona.ts';
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Notification, session, shell } from 'electron';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -35,13 +35,13 @@ import {
 } from '../desktop/validation.ts';
 import {
   FileOperationApprovalManager,
-} from '../desktop/file-operation-approval.ts';
-import { ActionApprovalError, ActionApprovalManager } from '../desktop/action-approval.ts';
+} from '../empire/governance/safety/file-operation-approval.ts';
+import { ActionApprovalError, ActionApprovalManager } from '../empire/governance/safety/action-approval.ts';
 import { MacApplicationLauncher } from '../connectors/mac/launcher.ts';
 import { McpManager, readMcpConfig } from '../connectors/mcp/client.ts';
 import { ShellCommandRunner } from '../connectors/shell/runner.ts';
 import { HttpWebClient } from '../connectors/web/client.ts';
-import { FullControlApproval } from '../desktop/full-control.ts';
+import { FullControlApproval } from '../empire/governance/safety/full-control.ts';
 import { isSmallTalk } from '../agent/index.ts';
 import { deskHelper } from '../empire/desks/index.ts';
 import { registerTaskIpc } from './ipc/tasks.ts';

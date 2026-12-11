@@ -1,6 +1,6 @@
 /** The model port every engine implements, and its typed errors. */
 import type { SessionMessage } from '../../session/session.ts';
-import type { ModelToolDefinition } from '../../tools/contracts.ts';
+import type { ModelToolDefinition } from '../../core/contracts/tool.ts';
 
 export type ProviderResponse =
   | { readonly kind: 'final'; readonly text: string }

@@ -1,6 +1,6 @@
 # desktop (layer 1, legacy)
 
-Main-process services in one flat folder: approvals and safety, Mac and Chrome connectors, speech-to-text, text-to-speech, the speech queue, IPC contracts and validation.
+What is left of the legacy main-process folder: the IPC contracts (`contracts.ts`), their validation, session export and UI scale.
 
-- Today some files import `tools` (allow-listed in test/architecture.test.ts).
-- This folder is dissolved during Step R: STT/TTS → `engines/`, Mac/Chrome/VS Code → `connectors/`, speech queue/echo → `voice/`, approvals → `empire/governance/safety/`, contracts → `main/ipc/`.
+- Imports only layers 0–1. The approvals, full control and change journal moved to `empire/governance/safety/` (R9).
+- The contracts stay here (not `main/ipc/`) because the renderer and `empire/governance/safety/` both import them, and neither may import `main`.

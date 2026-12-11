@@ -1,8 +1,8 @@
 /**
  * Enforces the layer rule from docs/code-organisation.md §3.2: a module may
- * import its own layer or a lower one, never a higher one. Today's known
- * violations are allow-listed; Step R removes them one by one (R9 empties the
- * list). A stale allow-list entry also fails, so the list can only shrink.
+ * import its own layer or a lower one, never a higher one. There is no
+ * allow-list (Step R9 removed it): a type a lower layer needs lives in
+ * `core/contracts/`, and code that needs a higher layer moves up.
  */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -40,26 +40,6 @@ const LAYERS: Readonly<Record<string, number>> = {
  * it to `main/ipc/contracts/`).
  */
 const RENDERER_MAY_IMPORT = new Set(['core', 'voice/shared', 'desktop/contracts.ts']);
-
-/** `from-file -> to-module` pairs that break the rule today. Only ever remove lines. */
-const ALLOWED_VIOLATIONS = new Set<string>([
-  'src/connectors/chrome.ts -> tools',
-  'src/connectors/mac/launcher.ts -> tools',
-  'src/connectors/mac/system-control.ts -> tools',
-  'src/connectors/mcp/client.ts -> tools',
-  'src/connectors/shell/runner.ts -> tools',
-  'src/connectors/web/client.ts -> tools',
-  'src/desktop/action-approval.ts -> tools',
-  'src/desktop/contracts.ts -> tools',
-  'src/desktop/file-operation-approval.ts -> tools',
-  'src/desktop/full-control.ts -> tools',
-  'src/engines/llm/ollama/client.ts -> tools',
-  'src/engines/llm/ollama/wire.ts -> tools',
-  'src/engines/llm/placeholder.ts -> tools',
-  'src/engines/llm/provider.ts -> tools',
-  'src/renderer/src/features/activity/activity.ts -> diagnostics',
-  'src/types.ts -> diagnostics',
-]);
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -116,14 +96,6 @@ test('every src module has a layer', () => {
   for (const name of modules) assert.ok(name in LAYERS, `add "${name}" to LAYERS`);
 });
 
-test('imports never point to a higher layer (except the allow-list)', () => {
-  const found = violations();
-  const added = found.filter((v) => !ALLOWED_VIOLATIONS.has(v));
-  assert.deepEqual(added, [], 'new layer violation(s); import a lower layer or move the code');
-});
-
-test('the allow-list has no stale entries', () => {
-  const found = new Set(violations());
-  const stale = [...ALLOWED_VIOLATIONS].filter((v) => !found.has(v));
-  assert.deepEqual(stale, [], 'fixed violation(s): remove them from ALLOWED_VIOLATIONS');
+test('imports never point to a higher layer', () => {
+  assert.deepEqual(violations(), [], 'layer violation(s); import a lower layer or move the code');
 });

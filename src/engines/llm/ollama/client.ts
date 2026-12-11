@@ -1,6 +1,6 @@
 /** The Ollama engine: chat with streaming and tools, model list, details and pull. */
 import type { SessionMessage } from '../../../session/session.ts';
-import type { ModelToolDefinition } from '../../../tools/contracts.ts';
+import type { ModelToolDefinition } from '../../../core/contracts/tool.ts';
 import {
   ProviderError,
   type FetchImplementation,

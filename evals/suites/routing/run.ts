@@ -20,7 +20,7 @@ import { join } from 'node:path';
 import { readTrace, recentTraces, runRequest } from '../../../src/app/application.ts';
 import { loadConfig, validateOllamaModel, type AppConfig } from '../../../src/config/config.ts';
 import { ShellCommandRunner } from '../../../src/connectors/shell/runner.ts';
-import { FileOperationApprovalManager } from '../../../src/desktop/file-operation-approval.ts';
+import { FileOperationApprovalManager } from '../../../src/empire/governance/safety/file-operation-approval.ts';
 import { createLogger } from '../../../src/diagnostics/logger.ts';
 import type { ActionApprovalPort } from '../../../src/tools/actions/index.ts';
 import { ROUTING_CASES } from './cases.ts';
