@@ -4,7 +4,7 @@ One folder per screen feature (docs/code-organisation.md §3.3, §5.3). Each hol
 
 - `topbar/`: `Topbar.tsx`, the top bar (brand, orbital rails, compact orb, engine status).
 - `welcome/`: `WelcomeCard.tsx`, the card before the first message.
-- `ledger/`: `UnfinishedTasks.tsx`, the "continue unfinished work" banner (padaav 0); `FarmaanCard.tsx` + `bahi-khata.ts`, the top of the Bahi-khata drawer: the current farmaan, budget used (tool calls and minutes against the task budget), desks at work, help requests between desks, verifier and cloud checks. `FarmaanLineCard.tsx` ("Line mein": waiting farmaans with place and cancel) and `useFarmaanLine.ts` (mirrors main's line, queues while busy, starts the head when idle), ADR-0040.
+- `ledger/`: `UnfinishedTasks.tsx`, the "continue unfinished work" card in the Activity panel (padaav 0); `FarmaanCard.tsx` + `bahi-khata.ts`, the top of the Bahi-khata drawer: the current farmaan, budget used (tool calls and minutes against the task budget), desks at work, help requests between desks, verifier and cloud checks. `FarmaanLineCard.tsx` ("Line mein": waiting farmaans with place and cancel) and `useFarmaanLine.ts` (mirrors main's line, queues while busy, starts the head when idle), ADR-0040.
 - `history/`: `HistoryPanel.tsx` (saved conversations: groups, search, two-click delete) and `sessions.ts` (pure helpers).
 - `activity/`: `ActivityPanel.tsx`, the Bahi-khata drawer (was Tasks & Activity): the farmaan card, plan, tool steps, current task with Stop, traces, voice status.
 - `trace/`: `TraceViewer.tsx` + `trace.css`, the trace viewer inside the activity drawer (spec §13): recent requests and the chosen one's span tree with timings; `trace-view.ts` holds the pure helpers.

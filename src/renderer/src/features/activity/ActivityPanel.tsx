@@ -1,15 +1,17 @@
 /**
  * The Activity drawer (docs/code-organisation.md §5.3): the current task with
- * its budget, desks, help requests and Stop; the tasks waiting in line (with
+ * its budget, desks, help requests and Stop; work an earlier run left
+ * unfinished (Continue or dismiss); the tasks waiting in line (with
  * cancel); the plan; each tool step as it runs; voice status only when it
  * needs attention; and request traces, folded away.
  */
 import type { RefObject } from 'react';
-import type { DesktopPlan, DesktopSpeechSetupStatus, DesktopToolActivity } from '../../../../desktop/contracts.ts';
+import type { DesktopPlan, DesktopSpeechSetupStatus, DesktopToolActivity, DesktopUnfinishedTask } from '../../../../desktop/contracts.ts';
 import { activityIcon } from './activity.ts';
 import { TraceViewer } from '../trace/TraceViewer.tsx';
 import { FarmaanCard, type Farmaan } from '../ledger/FarmaanCard.tsx';
 import { FarmaanLineCard } from '../ledger/FarmaanLineCard.tsx';
+import { UnfinishedTasks } from '../ledger/UnfinishedTasks.tsx';
 import '../ledger/unfinished-tasks.css';
 
 export function ActivityPanel(props: {
@@ -23,6 +25,8 @@ export function ActivityPanel(props: {
   readonly taskDetail: string;
   readonly requestPending: boolean;
   readonly onCancel: () => void;
+  /** Reopen an unfinished task's conversation and continue it. */
+  readonly onContinueTask: (task: DesktopUnfinishedTask) => Promise<void>;
   /** The request in flight or the last one, for the farmaan card. */
   readonly farmaan?: Farmaan;
   /** The task budget (spec §7.3). */
@@ -63,6 +67,7 @@ export function ActivityPanel(props: {
             {props.requestPending && <button className="activity-cancel" type="button" onClick={props.onCancel}>Stop task</button>}
           </section>
         )}
+        <UnfinishedTasks busy={props.requestPending} onContinue={props.onContinueTask} />
         <FarmaanLineCard />
         {plan.length > 0 && (
           <section className="plan-card" aria-label={`${props.assistantName}’s plan`}>

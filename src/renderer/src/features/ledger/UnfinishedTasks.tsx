@@ -1,7 +1,7 @@
 /**
- * Banner for work an earlier run left unfinished (padaav 0 ledger): the owner
- * can continue it in its conversation or dismiss it. Grows into the
- * Bahi-khata drawer (docs/code-organisation.md §5.3).
+ * Work an earlier run left unfinished (padaav 0 ledger), as a card in the
+ * Activity panel (never a banner over the chat): the owner can continue it in
+ * its conversation or dismiss it.
  */
 import { useEffect, useState } from 'react';
 import type { DesktopUnfinishedTask } from '../../../../desktop/contracts.ts';
@@ -34,11 +34,12 @@ export function UnfinishedTasks(props: {
 
   if (tasks.length === 0) return null;
   return (
-    <div className="unfinished-tasks" role="region" aria-label="Unfinished work">
+    <section className="unfinished-tasks" aria-label="Unfinished work">
+      <p className="unfinished-title">UNFINISHED</p>
       {tasks.slice(0, SHOWN).map(task => (
         <div className="unfinished-task" key={task.id}>
           <span className="unfinished-text">
-            Unfinished task: <strong>{task.request.length > MAX_REQUEST_CHARS ? `${task.request.slice(0, MAX_REQUEST_CHARS)}…` : task.request}</strong>
+            <strong>{task.request.length > MAX_REQUEST_CHARS ? `${task.request.slice(0, MAX_REQUEST_CHARS)}…` : task.request}</strong>
           </span>
           <button
             type="button"
@@ -54,7 +55,7 @@ export function UnfinishedTasks(props: {
           <button type="button" className="unfinished-dismiss" aria-label="Dismiss" onClick={() => close(task)}>✕</button>
         </div>
       ))}
-    </div>
+    </section>
   );
 }
 

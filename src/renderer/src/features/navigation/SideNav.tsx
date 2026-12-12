@@ -1,7 +1,8 @@
 /**
  * The sidebar (code-organisation §5.4): one button for every place in the app,
- * grouped as Work, Your data and Setup; each opens its page in the right-hand
- * panel. New chat sits on top, the Mini switch at the bottom.
+ * as chips (no section labels; small gaps separate work, your data and
+ * setup); each opens its page in the right-hand
+ * panel. The Mini switch and New conversation sit at the bottom.
  * The twins are chosen in the header (or by name).
  */
 import type { ReactNode, RefObject } from 'react';
@@ -71,15 +72,8 @@ export function SideNav(props: {
   const { assistantName, requestPending, pendingApprovals, pipEnabled } = props;
   return (
     <nav className="side-nav" aria-label="Main navigation">
-      <div className="sidebar-top">
-        <button className="new-chat-button side-nav-new-chat" type="button" onClick={props.onNewChat} disabled={requestPending} title="New conversation" aria-label="New conversation">
-          <span aria-hidden="true">＋</span> <span className="side-nav-text">New chat</span>
-        </button>
-      </div>
-
       <div className="sidebar-sections">
         <div className="side-nav-group">
-          <p className="side-nav-label">WORK</p>
           <NavItem
             icon="▤"
             label="Activity"
@@ -116,7 +110,6 @@ export function SideNav(props: {
         </div>
 
         <div className="side-nav-group">
-          <p className="side-nav-label">YOUR DATA</p>
           <NavItem
             icon="✦"
             label="Memory"
@@ -138,7 +131,6 @@ export function SideNav(props: {
         </div>
 
         <div className="side-nav-group">
-          <p className="side-nav-label">SETUP</p>
           <NavItem
             icon="◎"
             label="Models"
@@ -187,6 +179,9 @@ export function SideNav(props: {
           />
           <span className="pip-toggle-switch" aria-hidden="true" />
         </label>
+        <button className="new-chat-button side-nav-new-chat" type="button" onClick={props.onNewChat} disabled={requestPending}>
+          <span aria-hidden="true">＋</span> <span className="side-nav-text">New conversation</span>
+        </button>
       </div>
     </nav>
   );

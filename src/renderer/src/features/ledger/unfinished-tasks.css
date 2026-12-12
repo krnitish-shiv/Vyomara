@@ -1,8 +1,10 @@
-/* Unfinished work from an earlier run (padaav 0 ledger). */
-.unfinished-tasks { display: grid; flex-shrink: 0; gap: 8px; margin: 4px auto 8px; width: min(100%, 960px); padding: 0 16px; box-sizing: border-box; }
-.unfinished-task { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255, 196, 92, 0.35); background: rgba(255, 196, 92, 0.08); backdrop-filter: blur(12px); font-size: 0.9rem; }
-.unfinished-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.unfinished-continue { border: 0; border-radius: 8px; padding: 6px 12px; font: inherit; font-weight: 600; cursor: pointer; background: rgba(255, 196, 92, 0.9); color: #1b1408; }
+/* Unfinished work from an earlier run (padaav 0 ledger): a card in the Activity panel. */
+.unfinished-tasks { display: grid; gap: 6px; margin: 0 0 10px; padding: 10px 12px; border: 1px solid rgba(255, 196, 92, 0.28); border-radius: 10px; background: rgba(255, 196, 92, 0.05); }
+.unfinished-title { margin: 0; color: #f2c879; font-size: 9px; font-weight: 700; letter-spacing: 0.12em; }
+.unfinished-task { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+.unfinished-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #eef0f6; }
+.unfinished-text strong { font-weight: 600; }
+.unfinished-continue { border: 0; border-radius: 7px; padding: 4px 10px; font: inherit; font-size: 10.5px; font-weight: 600; cursor: pointer; background: rgba(255, 196, 92, 0.9); color: #1b1408; }
 .unfinished-continue:disabled { opacity: 0.5; cursor: default; }
 .unfinished-dismiss { border: 0; background: transparent; color: inherit; opacity: 0.6; cursor: pointer; font: inherit; padding: 4px 6px; }
 .unfinished-dismiss:hover, .unfinished-dismiss:focus-visible { opacity: 1; }

@@ -15,11 +15,13 @@ All notable changes to Vyomara are listed here. Versions follow
   conversation. Black is turned into transparency so they float; only their hair
   flows (the face, collar and seal stay still) and faint motes of light rise; the speaking twin quickens and glows brighter, the other waits dimmed.
   The twin you call by name lights at once; click one to talk to it.
-- **The sidebar is a button for every page**, and each opens in the right
-  panel: New chat on top; **Work** (Activity, Approvals with a
-  count, Conversations), **Your data** (Memory, Twins) and **Setup** (Models,
-  Permissions, Settings); the Mini switch at the bottom. Pick a twin by
-  clicking it in the header.
+- **The sidebar is a chip for every page**, no section labels, and each opens
+  in the right panel: Activity, Approvals (with a count), Conversations,
+  Memory, Twins, Models, Permissions, Settings; the Mini switch and New
+  conversation stay at the bottom, as before. Pick a twin by clicking it in
+  the header.
+- Work an earlier run left unfinished is offered in the Activity panel
+  (Continue or dismiss) instead of a banner over the chat.
 - **Conversations** (the former History) groups by **project** (the folder a
   conversation worked in, recorded automatically; chips to filter), shows
   pinned conversations first, then by day, and each can be pinned, renamed in

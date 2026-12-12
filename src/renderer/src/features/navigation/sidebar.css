@@ -1,15 +1,13 @@
-/* The sidebar: New chat on top, a button for every page (grouped), the Mini switch at the bottom. Pages open in the right-hand panel. */
+/* The sidebar: a button for every page (grouped), then the Mini switch and New conversation at the bottom. Pages open in the right-hand panel. */
 .side-nav { min-height: 0; overflow: hidden; gap: 16px; }
 
-.sidebar-top { display: flex; gap: 6px; }
-.side-nav .sidebar-top .side-nav-new-chat { flex: 1; min-width: 0; margin-top: 0; min-height: 36px; display: inline-flex; align-items: center; gap: 7px; padding: 0 12px; overflow: hidden; border-radius: 10px; white-space: nowrap; font-size: 11.5px; }
-
 /* The groups scroll if the window is short. */
-.sidebar-sections { flex: 1; min-height: 0; display: grid; align-content: start; gap: 18px; overflow-y: auto; margin: 0 -4px; padding: 0 4px; scrollbar-width: thin; scrollbar-color: rgba(120, 140, 220, .25) transparent; }
-.sidebar-sections .side-nav-group { gap: 4px; }
+.sidebar-sections { flex: 1; min-height: 0; display: grid; align-content: start; gap: 14px; overflow-y: auto; margin: 0 -4px; padding: 0 4px; scrollbar-width: thin; scrollbar-color: rgba(120, 140, 220, .25) transparent; }
+.sidebar-sections .side-nav-group { gap: 6px; }
 
 /* Each page is a chip: an icon tile, its name, and a badge or count. */
-.side-nav .side-nav-item { min-height: 38px; gap: 10px; padding: 0 8px; border-radius: 11px; }
+.side-nav .side-nav-item { min-height: 38px; gap: 10px; padding: 0 8px; border: 1px solid rgba(140, 160, 240, .16); border-radius: 12px; background: rgba(255, 255, 255, .025); }
+.side-nav .side-nav-item:hover:not(:disabled) { border-color: rgba(156, 178, 255, .34); }
 .side-nav .side-nav-item > .side-nav-icon { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 8px; background: rgba(120, 140, 255, .10); color: #a9bbea; font-size: 12px; }
 .side-nav .side-nav-item-active > .side-nav-icon { background: rgba(255, 255, 255, .16); color: #fff; }
 .side-nav .side-nav-item:disabled > .side-nav-icon { background: rgba(255, 255, 255, .04); }
@@ -18,13 +16,13 @@
 .nav-count { margin-left: auto; color: #6b7ca3; font-size: 9.5px; }
 .side-nav-item-active .nav-count { color: #c9d4ff; }
 
-/* The bottom: the Mini switch. */
-.sidebar-footer { display: grid; gap: 6px; }
+/* The bottom: the Mini switch, then New conversation. */
+.sidebar-footer { display: grid; gap: 8px; }
 .sidebar-footer .pip-toggle { margin: 0; }
+.side-nav .sidebar-footer .side-nav-new-chat { margin-top: 0; }
 
 @media (max-width: 900px) {
   .side-nav { overflow-x: auto; }
   .sidebar-sections { display: flex; overflow: visible; gap: 4px; }
-  .sidebar-top, .sidebar-footer { display: flex; align-items: center; }
-  .side-nav .sidebar-top .side-nav-new-chat { flex: none; }
+  .sidebar-footer { display: flex; align-items: center; }
 }

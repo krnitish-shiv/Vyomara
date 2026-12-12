@@ -24,7 +24,7 @@ await new Promise((resolveClose, rejectClose) => {
   debugPortProbe.close(error => error ? rejectClose(error) : resolveClose());
 });
 
-// An unfinished task from an "earlier run", so the continue banner shows (padaav 0 ledger).
+// An unfinished task from an "earlier run", so the continue card shows in Activity (padaav 0 ledger).
 {
   const { DatabaseSync } = await import('node:sqlite');
   const { mkdirSync } = await import('node:fs');
@@ -459,8 +459,9 @@ try {
     })()`),
     'orb gives clear visual feedback when hovered like an interactive button',
   );
+  // The send button settles a moment after the welcome renders, so wait for it rather than sampling once.
   assert(
-    await evaluate(`(() => {
+    await waitFor(async () => (await evaluate(`(() => {
       const microphone = document.querySelector('.composer .voice-input-button');
       const send = document.querySelector('.composer .send-button');
       return microphone?.type === 'button' &&
@@ -472,7 +473,7 @@ try {
         microphone.getBoundingClientRect().height === 34 &&
         document.querySelector('.composer').getBoundingClientRect().height <= 112 &&
         document.querySelector('#prompt').getBoundingClientRect().height <= 92;
-    })()`),
+    })()`)) || undefined, 'the compact composer').catch(() => false),
     'composer starts compact with the record button and a disabled send button when the message is empty',
   );
   const microphonePosition = await evaluate(`(() => {
@@ -778,13 +779,13 @@ try {
 
   assert(
     await evaluate(`document.querySelector('.side-nav .pip-toggle input[role="switch"]')?.getAttribute('aria-label') === 'Show Mini Vyom over other apps'`),
-    'the sidebar keeps the Mini Vyom switch at the bottom',
+    'the sidebar keeps the Mini Vyom switch at the bottom, above New conversation',
   );
   const railLabels = await evaluate(`[...document.querySelectorAll('.side-nav .side-nav-text')].map(label => label.textContent)`);
   assert(
-    JSON.stringify(railLabels) === JSON.stringify(['New chat', 'Activity', 'Approvals', 'Conversations', 'Memory', 'Twins', 'Models', 'Permissions', 'Settings']) &&
+    JSON.stringify(railLabels) === JSON.stringify(['Activity', 'Approvals', 'Conversations', 'Memory', 'Twins', 'Models', 'Permissions', 'Settings', 'New conversation']) &&
       await evaluate(`document.querySelector('.side-nav .sidebar-search') === null`),
-    `the sidebar has New chat, then a button for every page: work, your data, setup (${railLabels.join(', ')})`,
+    `the sidebar has a button for every page (work, your data, setup), then New conversation at the bottom (${railLabels.join(', ')})`,
   );
   const conversationsButton = `[...document.querySelectorAll('.side-nav .side-nav-item')].find(button => button.textContent.includes('Conversations'))`;
   await evaluate(`${conversationsButton}.click()`);
@@ -890,11 +891,15 @@ try {
   const unfinished = await waitFor(async () => {
     const text = await evaluate(`document.querySelector('.unfinished-task')?.textContent ?? ''`);
     return text.includes('Fix the failing cart test') ? text : undefined;
-  }, 'the unfinished-task banner');
-  assert(unfinished.includes('Unfinished task') && unfinished.includes('Continue'), 'an unfinished task from an earlier run is offered with Continue');
+  }, 'the unfinished-task card');
+  assert(
+    unfinished.includes('Continue') &&
+      await evaluate(`document.querySelector('.conversation .unfinished-task') === null && document.querySelector('aside[aria-label="Activity"] .unfinished-task') !== null`),
+    'an unfinished task from an earlier run is offered with Continue in the Activity panel, not as a banner over the chat',
+  );
   await evaluate(`document.querySelector('.unfinished-dismiss').click()`);
-  await waitFor(async () => (await evaluate(`document.querySelector('.unfinished-task') === null`)) || undefined, 'the banner to close');
-  assert(true, 'dismissing the unfinished task removes the banner');
+  await waitFor(async () => (await evaluate(`document.querySelector('.unfinished-task') === null`)) || undefined, 'the card to close');
+  assert(true, 'dismissing the unfinished task removes its card');
 
   // Saltanat: engines (health, memory bar, breakers), settings links, privacy.
   await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Settings')).click()`);

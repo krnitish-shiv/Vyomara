@@ -1,5 +1,4 @@
 import { HistoryPanel } from '../features/history/HistoryPanel.tsx';
-import { UnfinishedTasks } from '../features/ledger/UnfinishedTasks.tsx';
 import { ActivityPanel } from '../features/activity/ActivityPanel.tsx';
 import { SideNav } from '../features/navigation/SideNav.tsx';
 import { Composer } from '../features/composer/Composer.tsx';
@@ -207,7 +206,6 @@ export function App() {
         />
 
         <section className="conversation" aria-label="Conversation" ref={conversation}>
-          <UnfinishedTasks busy={requestPending} onContinue={continueTask} />
           <div
             className="message-list"
             ref={messageList}
@@ -416,6 +414,7 @@ export function App() {
           taskDetail={currentTaskDetail}
           requestPending={requestPending}
           onCancel={() => void cancel()}
+          onContinueTask={continueTask}
           voice={{ starting: voiceStarting, listening: voiceListening, setup: speechSetup, transcript: voiceTranscript }}
         />
         </>
