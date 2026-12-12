@@ -16,7 +16,8 @@ All notable changes to Vyomara are listed here. Versions follow
   flows (the face, collar and seal stay still) and faint motes of light rise; the speaking twin quickens and glows brighter, the other waits dimmed.
   The twin you call by name lights at once; click one to talk to it.
 - **The sidebar is a chip for every page**, no section labels, and each opens
-  in the right panel: Activity, Approvals (with a count), Conversations,
+  in the right panel: Activity (with a count, and a jump to the card, while
+  approvals wait), Conversations,
   Memory, Twins, Models, Permissions, Settings; the Mini switch and New
   conversation stay at the bottom, as before. Pick a twin by clicking it in
   the header.

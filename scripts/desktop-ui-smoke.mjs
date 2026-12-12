@@ -783,7 +783,7 @@ try {
   );
   const railLabels = await evaluate(`[...document.querySelectorAll('.side-nav .side-nav-text')].map(label => label.textContent)`);
   assert(
-    JSON.stringify(railLabels) === JSON.stringify(['Activity', 'Approvals', 'Conversations', 'Memory', 'Twins', 'Models', 'Permissions', 'Settings', 'New conversation']) &&
+    JSON.stringify(railLabels) === JSON.stringify(['Activity', 'Conversations', 'Memory', 'Twins', 'Models', 'Permissions', 'Settings', 'New conversation']) &&
       await evaluate(`document.querySelector('.side-nav .sidebar-search') === null`),
     `the sidebar has a button for every page (work, your data, setup), then New conversation at the bottom (${railLabels.join(', ')})`,
   );

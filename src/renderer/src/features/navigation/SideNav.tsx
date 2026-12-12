@@ -74,27 +74,21 @@ export function SideNav(props: {
     <nav className="side-nav" aria-label="Main navigation">
       <div className="sidebar-sections">
         <div className="side-nav-group">
+          {/* While something waits for approval, Activity shows the count and takes you to it. */}
           <NavItem
             icon="▤"
             label="Activity"
             open={props.activityOpen}
-            title="The current task, its steps and budget, and tasks waiting in line"
-            onClick={props.onToggleActivity}
+            title={pendingApprovals > 0 ? 'Review what is waiting for your approval' : 'The current task, its steps and budget, and tasks waiting in line'}
+            {...(pendingApprovals > 0 ? {
+              ariaLabel: `Activity: review ${pendingApprovals} pending approval${pendingApprovals === 1 ? '' : 's'}`,
+              extraClass: 'side-nav-item-review',
+            } : {})}
+            onClick={pendingApprovals > 0 ? props.onReviewApprovals : props.onToggleActivity}
           >
-            {requestPending && <span className="nav-indicator" aria-label="Task running">●</span>}
-          </NavItem>
-          <NavItem
-            icon="◇"
-            label="Approvals"
-            disabled={pendingApprovals === 0}
-            ariaLabel={pendingApprovals > 0
-              ? `Review ${pendingApprovals} pending approval${pendingApprovals === 1 ? '' : 's'}`
-              : 'No pending approvals'}
-            title={pendingApprovals > 0 ? 'Review what is waiting for your approval' : 'Nothing is waiting for your approval'}
-            onClick={props.onReviewApprovals}
-            {...(pendingApprovals > 0 ? { extraClass: 'side-nav-item-review' } : {})}
-          >
-            {pendingApprovals > 0 && <span className="nav-badge" aria-hidden="true">{pendingApprovals}</span>}
+            {pendingApprovals > 0
+              ? <span className="nav-badge" aria-hidden="true">{pendingApprovals}</span>
+              : requestPending && <span className="nav-indicator" aria-label="Task running">●</span>}
           </NavItem>
           <NavItem
             icon="◷"
