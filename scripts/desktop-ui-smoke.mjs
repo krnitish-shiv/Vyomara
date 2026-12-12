@@ -748,8 +748,8 @@ try {
     'Activity shows the last task with its budget used',
   );
   assert(
-    await evaluate(`document.querySelector('.conversation .twin-stage') === null && document.querySelector('.side-nav .persona-current') === null`),
-    'no twin picker in the sidebar and no stage over the chat: the twins are chosen in the header',
+    await evaluate(`document.querySelector('.conversation .twin-stage') === null && document.querySelector('.side-nav .persona-current-name')?.textContent === 'Vyom'`),
+    'the assistant picker sits at the top of the sidebar (Vyom), with no stage over the chat',
   );
   if (readdirSync(join(projectRoot, 'src/renderer/src/ui/assets/twins')).filter(name => /^(vyom|vyomara)\.(png|webp|jpg)$/u.test(name)).length === 2) {
     const header = await evaluate(`(() => {
@@ -769,6 +769,14 @@ try {
       `the header twins are buttons, the chosen one pressed (${JSON.stringify(twinButtons)})`,
     );
   }
+  await evaluate(`document.querySelector('.side-nav .persona-current').click()`);
+  const twinOptions = await waitFor(async () => {
+    const names = await evaluate(`[...document.querySelectorAll('#persona-menu .persona-menu-item strong')].map(item => item.textContent)`);
+    return names.length === 2 ? names : undefined;
+  }, 'the assistant menu');
+  assert(twinOptions.join() === 'Vyom,Vyomara', 'the assistant menu lists both twins');
+  await pressKey('Escape', 'Escape', 27);
+  await waitFor(async () => (await evaluate(`document.querySelector('#persona-menu') === null`)) || undefined, 'the assistant menu to close');
   await shot('main');
   await pressKey('Tab', 'Tab', 9);
   const initialFocus = await evaluate(`({

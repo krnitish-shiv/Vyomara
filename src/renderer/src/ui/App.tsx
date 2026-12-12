@@ -56,19 +56,19 @@ export function App() {
     fileOperationActionPending, actionPendingId, sessionId, historyOpen, sessions, historyLoading,
     historyError, historyNotice, prompt, requestPending, sentPrompt, farmaan, requestError, speechSetup,
     voiceListening, dictation, voiceStarting, voiceDownloading, voiceDownloadProgress, voiceTranscript,
-    voiceError, speechError, voiceHearing, vyomSpeaking, persona, personaSaving, liveTurn, showJumpToLatest,
+    voiceError, speechError, voiceHearing, vyomSpeaking, persona, personaSaving, personaMenuOpen, liveTurn, showJumpToLatest,
     activityOpen, paletteOpen, onboardingOpen,
   } = state;
   const {
     setProvider, setAttachments, setPlanMode, setIncognito, setModelsOpen, setPermissionsOpen,
     setMemoriesOpen, setIdentityOpen, setSaltanatOpen, setFileOperationConfirmations,
-    setPrompt, setRequestError, setShowJumpToLatest, setActivityOpen, setPaletteOpen, setOnboardingOpen,
+    setPrompt, setRequestError, setShowJumpToLatest, setActivityOpen, setPaletteOpen, setOnboardingOpen, setPersonaMenuOpen,
   } = set;
   const {
     imageInput, dictationRef, messageList, followLatest, promptInput, conversation, historyTrigger,
     activityHeading, historyHeading, fileOperationReview, actionReview, modelsTrigger, modelsHeading,
     permissionsTrigger, memoriesTrigger, memoriesHeading, identityTrigger, saltanatTrigger, saltanatHeading,
-    identityHeading, permissionsHeading,
+    identityHeading, permissionsHeading, personaPicker, personaTrigger,
   } = refs;
   const {
     addAttachments, submitPrompt, submit, cancel, undoLastChange, startNewChat, stopDictation,
@@ -167,7 +167,14 @@ export function App() {
 
       <div className={`workspace${activityOpen ? ' activity-drawer-open' : ''}`}>
         <SideNav
+          persona={persona}
           assistantName={assistantName}
+          personaSaving={personaSaving}
+          personaMenuOpen={personaMenuOpen}
+          setPersonaMenuOpen={setPersonaMenuOpen}
+          personaPickerRef={personaPicker}
+          personaTriggerRef={personaTrigger}
+          onChoosePersona={id => void choosePersona(id)}
           requestPending={requestPending}
           onNewChat={startNewChat}
           activityOpen={activityOpen}

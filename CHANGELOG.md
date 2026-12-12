@@ -19,8 +19,9 @@ All notable changes to Vyomara are listed here. Versions follow
   in the right panel: Activity (with a count, and a jump to the card, while
   approvals wait), Conversations,
   Memory, Twins, Models, Permissions, Settings; the Mini switch and New
-  conversation stay at the bottom, as before. Pick a twin by clicking it in
-  the header.
+  conversation stay at the bottom, as before. The assistant picker (Vyom or
+  Vyomara) stays at the top; a twin can also be picked by clicking it in the
+  header.
 - **Settings is only what has no other place**: Engines (Ollama health, the
   mode, memory held by models; breakers folded under Advanced), Voices,
   Proactive messages, Privacy and Replay the introduction. The links to
