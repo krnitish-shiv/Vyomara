@@ -11,7 +11,7 @@ export function usePanels(app: AppCore) {
   } = app.set;
   const {
     historyTrigger, historyHeading, modelsTrigger, modelsHeading, permissionsTrigger, memoriesTrigger,
-    identityTrigger, permissionsHeading,
+    identityTrigger, permissionsHeading, saltanatTrigger,
   } = app.refs;
 
   useEffect(() => {
@@ -70,11 +70,25 @@ export function usePanels(app: AppCore) {
         setIdentityOpen(false);
         identityTrigger.current?.focus();
       }
+      if (saltanatOpen) {
+        setSaltanatOpen(false);
+        saltanatTrigger.current?.focus();
+      }
     }
 
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
   }, [historyOpen, modelsOpen, permissionsOpen, memoriesOpen, identityOpen, saltanatOpen]);
+
+  /** Activity is the panel shown when no other page is open: close them all. */
+  function showActivity(): void {
+    setHistoryOpen(false);
+    setModelsOpen(false);
+    setPermissionsOpen(false);
+    setMemoriesOpen(false);
+    setIdentityOpen(false);
+    setSaltanatOpen(false);
+  }
 
   function closePanel(): void {
     setHistoryOpen(false);
@@ -170,5 +184,5 @@ export function usePanels(app: AppCore) {
     }
   }
 
-  Object.assign(app.actions, { closePanel, toggleModels, togglePermissions, toggleMemories, toggleIdentity, toggleSaltanat, toggleHistory });
+  Object.assign(app.actions, { showActivity, closePanel, toggleModels, togglePermissions, toggleMemories, toggleIdentity, toggleSaltanat, toggleHistory });
 }

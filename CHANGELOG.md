@@ -27,6 +27,9 @@ All notable changes to Vyomara are listed here. Versions follow
   Proactive messages, Privacy and Replay the introduction. The links to
   Models, Permissions, Twins and Memory and the second Mini switch are gone
   (the sidebar has them).
+- The Activity chip shows Activity: it closes whichever page is open (it used
+  to only light up), and it is highlighted whenever Activity is showing.
+  Escape now closes Settings too.
 - Work an earlier run left unfinished is offered in the Activity panel
   (Continue or dismiss) instead of a banner over the chat.
 - **Conversations** (the former History) groups by **project** (the folder a

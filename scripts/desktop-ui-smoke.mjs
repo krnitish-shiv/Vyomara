@@ -830,7 +830,7 @@ try {
   await evaluate(`${conversationsButton}.focus()`);
   await pressKey('Escape', 'Escape', 27);
   await waitFor(
-    () => evaluate(`document.querySelector('button[aria-expanded="true"]') === null`),
+    () => evaluate(`document.getElementById('history-panel') === null`),
     'closing Conversations with Escape',
   );
   const historyRestoredFocus = await evaluate(`({
@@ -922,6 +922,20 @@ try {
     'Settings shows Ollama health, the mode, the memory bar, breakers under Advanced, voices, proactive messages (0 of 3 today), privacy and the introduction (no duplicate links or Mini switch), focus on its heading',
   );
   await shot('saltanat');
+  // Activity is the default panel: its chip closes the open page and shows it.
+  const activityChip = `[...document.querySelectorAll('.side-nav .side-nav-item')].find(button => button.textContent.includes('Activity'))`;
+  assert(await evaluate(`!${activityChip}.classList.contains('side-nav-item-active')`), 'while Settings is open the Activity chip is not highlighted');
+  await evaluate(`${activityChip}.click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#saltanat-panel') === null && document.querySelector('aside[aria-label="Activity"]') !== null && ${activityChip}.classList.contains('side-nav-item-active')`)) || undefined, 'Activity from its chip');
+  assert(true, 'the Activity chip closes Settings and shows Activity, highlighted');
+  // Escape closes Settings like every other page.
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Settings')).click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#saltanat-panel') !== null`)) || undefined, 'Settings again');
+  await pressKey('Escape', 'Escape', 27);
+  await waitFor(async () => (await evaluate(`document.querySelector('#saltanat-panel') === null`)) || undefined, 'Settings to close with Escape');
+  assert(true, 'Escape closes Settings');
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Settings')).click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#saltanat-panel .saltanat-mode button') !== null`)) || undefined, 'Settings for Change');
   await evaluate(`[...document.querySelectorAll('#saltanat-panel .saltanat-mode button')].find(button => button.textContent === 'Change').click()`);
   await waitFor(async () => (await evaluate(`document.querySelector('#models-panel') !== null && document.querySelector('#saltanat-panel') === null`)) || undefined, 'Models from Settings');
   assert(true, 'Change beside the mode opens Models in place of Settings');

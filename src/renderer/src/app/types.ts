@@ -35,6 +35,8 @@ export interface AppActions {
   readonly rejectFileOperation: (proposal: DesktopFileOperationProposal) => Promise<void>;
   readonly decideAction: (proposal: DesktopActionProposal, approve: boolean, always?: boolean) => Promise<void>;
   readonly changePipEnabled: (enabled: boolean) => Promise<void>;
+  /** Show Activity, the default panel: close every other page. */
+  readonly showActivity: () => void;
   readonly closePanel: () => void;
   readonly toggleModels: () => Promise<void>;
   readonly togglePermissions: () => void;

@@ -73,12 +73,14 @@ export function App() {
   const {
     addAttachments, submitPrompt, submit, cancel, undoLastChange, startNewChat, stopDictation,
     downloadVoiceModel, toggleVoiceListening, toggleComposerDictation, choosePersona, approveFileOperation,
-    approveAllFileOperations, rejectFileOperation, decideAction, changePipEnabled, closePanel, toggleModels,
+    approveAllFileOperations, rejectFileOperation, decideAction, changePipEnabled, showActivity, closePanel, toggleModels,
     togglePermissions, toggleMemories, toggleIdentity, toggleSaltanat, toggleHistory, openSession,
     continueTask, deleteSessions, pinSession, renameSession,
   } = app.actions;
 
   const assistantName = PERSONAS[persona].name;
+  /** A page other than Activity fills the right-hand panel. */
+  const otherPanelOpen = historyOpen || modelsOpen || permissionsOpen || memoriesOpen || identityOpen || saltanatOpen;
   const providerTitle = provider
     ? provider.provider === 'ollama'
       ? `Local Ollama · ${provider.model}`
@@ -177,10 +179,16 @@ export function App() {
           onChoosePersona={id => void choosePersona(id)}
           requestPending={requestPending}
           onNewChat={startNewChat}
-          activityOpen={activityOpen}
+          activityOpen={!otherPanelOpen}
           onToggleActivity={() => {
-            // On narrow windows the activity panel is a drawer: this opens and closes it.
-            setActivityOpen(open => !open);
+            // Activity is the panel shown when no other page is open: close the open page.
+            // On narrow windows it is a drawer, which this opens (and closes when it is already showing).
+            if (otherPanelOpen) {
+              showActivity();
+              setActivityOpen(true);
+            } else {
+              setActivityOpen(open => !open);
+            }
             requestAnimationFrame(() => activityHeading.current?.focus());
           }}
           pendingApprovals={pendingApprovals}
