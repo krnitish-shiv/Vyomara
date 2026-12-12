@@ -13,6 +13,28 @@ export function readDesktopSessions(config: AppConfig): readonly DesktopSessionS
   }
 }
 
+/** Pins or unpins a conversation; returns the updated list. */
+export function pinDesktopSession(config: AppConfig, sessionId: string, pinned: boolean): readonly DesktopSessionSummary[] {
+  const store = new SqliteStore(config.dataDirectory);
+  try {
+    store.setSessionPinned(sessionId, pinned);
+    return store.listSessions();
+  } finally {
+    store.close();
+  }
+}
+
+/** Renames a conversation (an empty name goes back to its first question); returns the updated list. */
+export function renameDesktopSession(config: AppConfig, sessionId: string, title: string): readonly DesktopSessionSummary[] {
+  const store = new SqliteStore(config.dataDirectory);
+  try {
+    store.renameSession(sessionId, title);
+    return store.listSessions();
+  } finally {
+    store.close();
+  }
+}
+
 export function deleteDesktopSession(config: AppConfig, sessionId: string): boolean {
   const store = new SqliteStore(config.dataDirectory);
   try {

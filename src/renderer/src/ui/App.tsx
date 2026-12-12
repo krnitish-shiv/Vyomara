@@ -57,26 +57,26 @@ export function App() {
     fileOperationActionPending, actionPendingId, sessionId, historyOpen, sessions, historyLoading,
     historyError, historyNotice, prompt, requestPending, sentPrompt, farmaan, requestError, speechSetup,
     voiceListening, dictation, voiceStarting, voiceDownloading, voiceDownloadProgress, voiceTranscript,
-    voiceError, speechError, voiceHearing, vyomSpeaking, persona, personaSaving, personaMenuOpen, liveTurn, showJumpToLatest,
+    voiceError, speechError, voiceHearing, vyomSpeaking, persona, personaSaving, liveTurn, showJumpToLatest,
     activityOpen, paletteOpen, onboardingOpen,
   } = state;
   const {
     setProvider, setAttachments, setPlanMode, setIncognito, setModelsOpen, setPermissionsOpen,
     setMemoriesOpen, setIdentityOpen, setSaltanatOpen, setFileOperationConfirmations,
-    setPrompt, setRequestError, setShowJumpToLatest, setActivityOpen, setPaletteOpen, setOnboardingOpen, setPersonaMenuOpen,
+    setPrompt, setRequestError, setShowJumpToLatest, setActivityOpen, setPaletteOpen, setOnboardingOpen,
   } = set;
   const {
     imageInput, dictationRef, messageList, followLatest, promptInput, conversation, historyTrigger,
     activityHeading, historyHeading, fileOperationReview, actionReview, modelsTrigger, modelsHeading,
     permissionsTrigger, memoriesTrigger, memoriesHeading, identityTrigger, saltanatTrigger, saltanatHeading,
-    identityHeading, permissionsHeading, personaPicker, personaTrigger,
+    identityHeading, permissionsHeading,
   } = refs;
   const {
     addAttachments, submitPrompt, submit, cancel, undoLastChange, startNewChat, stopDictation,
     downloadVoiceModel, toggleVoiceListening, toggleComposerDictation, choosePersona, approveFileOperation,
     approveAllFileOperations, rejectFileOperation, decideAction, changePipEnabled, closePanel, toggleModels,
     togglePermissions, toggleMemories, toggleIdentity, toggleSaltanat, toggleHistory, openSession,
-    continueTask, deleteSessions,
+    continueTask, deleteSessions, pinSession, renameSession,
   } = app.actions;
 
   const assistantName = PERSONAS[persona].name;
@@ -162,19 +162,16 @@ export function App() {
         onToggleModels={() => void toggleModels()}
         persona={litTwinId}
         speaking={vyomSpeaking}
+        choosing={requestPending || personaSaving}
+        onChooseTwin={id => void choosePersona(id)}
       />
 
       <div className={`workspace${activityOpen ? ' activity-drawer-open' : ''}`}>
         <SideNav
-          persona={persona}
           assistantName={assistantName}
-          personaSaving={personaSaving}
-          personaMenuOpen={personaMenuOpen}
-          setPersonaMenuOpen={setPersonaMenuOpen}
-          personaPickerRef={personaPicker}
-          personaTriggerRef={personaTrigger}
-          onChoosePersona={id => void choosePersona(id)}
           requestPending={requestPending}
+          onNewChat={startNewChat}
+          onSearch={() => setPaletteOpen(true)}
           activityOpen={activityOpen}
           onToggleActivity={() => {
             // On narrow windows the activity panel is a drawer: this opens and closes it.
@@ -188,26 +185,23 @@ export function App() {
               : actionReview.current;
             review?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }}
+          sessions={sessions}
+          activeSessionId={sessionId}
+          onOpenSession={id => void openSession(id)}
+          onPinSession={(id, pinned) => void pinSession(id, pinned)}
+          onRenameSession={(id, title) => void renameSession(id, title)}
+          onDeleteSession={id => void deleteSessions([id])}
           historyOpen={historyOpen}
           historyTriggerRef={historyTrigger}
           onToggleHistory={() => void toggleHistory()}
           memoriesOpen={memoriesOpen}
           memoriesTriggerRef={memoriesTrigger}
           onToggleMemories={toggleMemories}
-          identityOpen={identityOpen}
-          identityTriggerRef={identityTrigger}
-          onToggleIdentity={toggleIdentity}
-          modelsOpen={modelsOpen}
-          onToggleModels={() => void toggleModels()}
-          permissionsOpen={permissionsOpen}
-          permissionsTriggerRef={permissionsTrigger}
-          onTogglePermissions={togglePermissions}
           saltanatOpen={saltanatOpen}
           saltanatTriggerRef={saltanatTrigger}
           onToggleSaltanat={toggleSaltanat}
           pipEnabled={pipEnabled}
           onPipEnabled={enabled => void changePipEnabled(enabled)}
-          onNewChat={startNewChat}
         />
 
         <section className="conversation" aria-label="Conversation" ref={conversation}>

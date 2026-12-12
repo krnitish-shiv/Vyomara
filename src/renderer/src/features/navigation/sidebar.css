@@ -1,0 +1,56 @@
+/* The sidebar: New conversation + search on top, Activity, projects and conversations (the only part that scrolls), Memory, then Mini and Settings at the bottom. */
+.side-nav { min-height: 0; overflow: hidden; gap: 12px; }
+
+.sidebar-top { display: flex; gap: 6px; }
+.side-nav .sidebar-top .side-nav-new-chat { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; margin-top: 0; min-height: 34px; display: inline-flex; align-items: center; gap: 7px; padding: 0 11px; border-radius: 9px; font-size: 11.5px; }
+.sidebar-search { flex: none; width: 34px; min-height: 34px; display: inline-grid; place-items: center; padding: 0; border: 1px solid rgba(120, 140, 220, .22); border-radius: 9px; background: rgba(255, 255, 255, .03); color: #a9b7d8; font-size: 17px; cursor: pointer; }
+.sidebar-search:hover { border-color: rgba(156, 178, 255, .4); color: #eef2ff; }
+
+.nav-badge { margin-left: auto; min-width: 18px; height: 18px; display: inline-grid; place-items: center; padding: 0 5px; border-radius: 999px; background: linear-gradient(135deg, #7a5cff, #4f7bff); color: #fff; font-size: 9.5px; font-weight: 700; }
+
+/* Only the projects and conversations scroll. */
+.sidebar-conversations { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px; scrollbar-width: thin; scrollbar-color: rgba(120, 140, 220, .25) transparent; }
+
+.sidebar-projects, .sidebar-day ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 1px; }
+.sidebar-project { width: 100%; min-height: 28px; display: flex; align-items: center; gap: 7px; padding: 0 9px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #a6b4d4; font-size: 11px; text-align: left; cursor: pointer; }
+.sidebar-project > span:first-child { color: #6f80a6; font-size: 9px; transition: transform .15s ease; }
+.sidebar-project:hover { background: rgba(120, 140, 255, .08); color: #eef2ff; }
+.sidebar-project-active { border-color: rgba(156, 178, 255, .25); background: rgba(90, 110, 230, .16); color: #f2f5ff; }
+.sidebar-project-active > span:first-child { transform: rotate(90deg); color: #b8c6ff; }
+.sidebar-project-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-project-count { color: #63739a; font-size: 9.5px; }
+
+.sidebar-history { gap: 2px; }
+.sidebar-day { display: grid; gap: 1px; }
+.sidebar-day + .sidebar-day { margin-top: 8px; }
+.sidebar-day-label { margin: 0 0 2px 9px; color: #6b7ca3; font-size: 9.5px; font-weight: 600; }
+.sidebar-empty { margin: 2px 9px; color: #63739a; font-size: 10.5px; }
+
+.sidebar-conversation { position: relative; display: flex; align-items: center; border-radius: 7px; }
+.sidebar-conversation:hover, .sidebar-conversation:focus-within { background: rgba(120, 140, 255, .08); }
+.sidebar-conversation-active { background: rgba(90, 110, 230, .18); box-shadow: inset 2px 0 0 #7d8dff; }
+.sidebar-conversation-open { flex: 1; min-width: 0; min-height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 9px; border: 0; background: transparent; color: #b4c0dc; font-size: 11px; text-align: left; cursor: pointer; }
+.sidebar-conversation-active .sidebar-conversation-open { color: #f2f5ff; }
+.sidebar-conversation-open:disabled { cursor: default; opacity: .6; }
+.sidebar-conversation-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-pin-mark { color: #c7a6ff; font-size: 10px; }
+.sidebar-conversation-actions { display: none; align-items: center; gap: 1px; padding-right: 4px; }
+.sidebar-conversation:hover .sidebar-conversation-actions, .sidebar-conversation:focus-within .sidebar-conversation-actions { display: flex; }
+.sidebar-action { min-width: 20px; height: 20px; display: inline-grid; place-items: center; padding: 0 4px; border: 0; border-radius: 5px; background: transparent; color: #7f8fb5; font-size: 10.5px; cursor: pointer; }
+.sidebar-action:hover:not(:disabled) { background: rgba(156, 178, 255, .14); color: #eef2ff; }
+.sidebar-action-danger { padding: 0 7px; background: rgba(230, 80, 110, .2); color: #ffb3c3; font-size: 10px; font-weight: 600; }
+.sidebar-action-danger:hover { background: rgba(230, 80, 110, .36) !important; color: #fff !important; }
+.sidebar-rename { width: 100%; min-height: 28px; padding: 0 8px; border: 1px solid rgba(156, 178, 255, .45); border-radius: 7px; background: rgba(8, 14, 34, .8); color: #f2f5ff; font-size: 11px; outline: none; }
+.sidebar-all-history { justify-self: start; margin: 6px 0 0 9px; padding: 0; border: 0; background: transparent; color: #7f8fb5; font-size: 10.5px; cursor: pointer; }
+.sidebar-all-history:hover, .sidebar-all-history[aria-expanded="true"] { color: #c9d4ff; }
+
+/* The bottom: Mini switch and Settings. */
+.sidebar-footer { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid rgba(156, 178, 255, .08); }
+.sidebar-footer .pip-toggle { margin: 0; }
+
+@media (max-width: 900px) {
+  .side-nav { overflow-x: auto; }
+  .sidebar-conversations { display: none; }
+  .sidebar-top, .sidebar-footer { display: flex; align-items: center; padding: 0; border: 0; }
+  .side-nav .sidebar-top .side-nav-new-chat { flex: none; }
+}

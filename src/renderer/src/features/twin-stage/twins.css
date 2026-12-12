@@ -15,7 +15,10 @@
 
 /* Chat: the twins (no names) side by side with the header orb, apart from it, each resting its faded base on the header line. */
 .topbar-twins { display: flex; align-items: center; gap: 34px; }
-.topbar-twin { display: block; transform: translateY(-4px); }
+.topbar-twin { display: block; padding: 0; border: 0; background: transparent; cursor: pointer; transform: translateY(-4px); border-radius: 50%; }
+.topbar-twin:disabled { cursor: default; }
+.topbar-twin:focus-visible { outline: 2px solid #9ab6ff; outline-offset: 2px; }
+.topbar-twin:hover .twin-portrait-dim .twin-portrait-figure { opacity: .7; }
 
 @media (max-width: 760px) {
   .topbar-twin { display: none; }

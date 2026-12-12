@@ -55,6 +55,10 @@ export interface DesktopSessionSummary {
   readonly title?: string;
   /** The last final reply, shortened. */
   readonly preview?: string;
+  /** The project folder the conversation worked in, if any. */
+  readonly project?: string;
+  /** Pinned conversations come first. */
+  readonly pinned: boolean;
 }
 
 export interface DesktopConversationMessage {

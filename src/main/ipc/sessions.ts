@@ -1,8 +1,8 @@
-/** IPC for saved conversations: list, open, export to a file, delete. */
+/** IPC for saved conversations: list, open, pin, rename, export to a file, delete. */
 import { dialog, ipcMain, type SaveDialogOptions } from 'electron';
-import { deleteDesktopSession, exportDesktopSession, readDesktopSession, readDesktopSessions } from '../../app/application.ts';
+import { deleteDesktopSession, exportDesktopSession, pinDesktopSession, readDesktopSession, readDesktopSessions, renameDesktopSession } from '../../app/application.ts';
 import { exportToSelectedFile } from '../../desktop/session-export.ts';
-import { DesktopValidationError, parseDesktopSessionDeleteRequest, parseDesktopSessionId } from '../../desktop/validation.ts';
+import { DesktopValidationError, parseDesktopSessionDeleteRequest, parseDesktopSessionId, parseDesktopSessionPin, parseDesktopSessionRename } from '../../desktop/validation.ts';
 import { requireConfig, type MainContext } from '../context.ts';
 import { publicErrorMessage } from '../errors.ts';
 
@@ -11,6 +11,26 @@ export function registerSessionIpc(context: MainContext): void {
     const config = requireConfig(context);
     try {
       return readDesktopSessions(config);
+    } catch (error) {
+      throw new Error(publicErrorMessage(error));
+    }
+  });
+
+  ipcMain.handle('vyomara:session-pin', (_event, input: unknown) => {
+    const config = requireConfig(context);
+    try {
+      const request = parseDesktopSessionPin(input);
+      return pinDesktopSession(config, request.id, request.pinned);
+    } catch (error) {
+      throw new Error(publicErrorMessage(error));
+    }
+  });
+
+  ipcMain.handle('vyomara:session-rename', (_event, input: unknown) => {
+    const config = requireConfig(context);
+    try {
+      const request = parseDesktopSessionRename(input);
+      return renameDesktopSession(config, request.id, request.title);
     } catch (error) {
       throw new Error(publicErrorMessage(error));
     }

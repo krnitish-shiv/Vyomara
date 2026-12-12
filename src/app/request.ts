@@ -1,5 +1,6 @@
 /** One request end to end: talker or worker, tools, ledger, saved history; and priming. */
-import { primeAgent, runAgent, runExplorer, runVerifier, type ToolActivity } from '../agent/index.ts';
+import { homedir } from 'node:os';
+import { activeProjectFromSession, discoverProjectFolders, primeAgent, runAgent, runExplorer, runVerifier, type ToolActivity } from '../agent/index.ts';
 import type { AppConfig } from '../config/config.ts';
 import type { PersonaId } from '../core/persona.ts';
 import type { FileOperationApprovalPort } from '../desktop/contracts.ts';
@@ -405,6 +406,12 @@ export async function runRequest(
       store.saveSession(session);
     } catch (error) {
       historyError = error;
+    }
+    // The sidebar groups conversations by the project they work in.
+    if (historyError === undefined) {
+      try {
+        store.setSessionProject(session.id, activeProjectFromSession(session.messages(), homedir(), discoverProjectFolders()));
+      } catch { /* grouping is a convenience; the conversation is saved */ }
     }
     if (requestError !== undefined && historyError !== undefined) {
       throw new AggregateError(

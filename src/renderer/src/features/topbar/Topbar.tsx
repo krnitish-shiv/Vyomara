@@ -21,6 +21,8 @@ export function Topbar(props: {
   readonly onToggleModels: () => void;
   readonly persona: PersonaId;
   readonly speaking: boolean;
+  readonly choosing: boolean;
+  readonly onChooseTwin: (twin: PersonaId) => void;
 }) {
   const { messageCount, conversationRef: conversation } = props;
   const [orbRailGeometry, setOrbRailGeometry] = useState<{ readonly width: number; readonly center: number; readonly span: number }>();
@@ -107,7 +109,7 @@ export function Topbar(props: {
         )}
         {messageCount > 0 && (
           <div className="topbar-orbit">
-            <TopbarTwins active={props.persona} speaking={props.speaking} orb={<VoiceOrb {...props.orb} compact />} />
+            <TopbarTwins active={props.persona} speaking={props.speaking} disabled={props.choosing} onChoose={props.onChooseTwin} orb={<VoiceOrb {...props.orb} compact />} />
           </div>
         )}
         <button

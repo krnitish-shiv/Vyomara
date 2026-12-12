@@ -16,6 +16,20 @@ export function parseDesktopSessionId(value: unknown): string {
   return value;
 }
 
+export function parseDesktopSessionPin(value: unknown): { readonly id: string; readonly pinned: boolean } {
+  if (typeof value !== 'object' || value === null || Object.keys(value).some(key => key !== 'id' && key !== 'pinned')) throw new Error('Session request is invalid.');
+  const { id, pinned } = value as { id?: unknown; pinned?: unknown };
+  if (typeof pinned !== 'boolean') throw new Error('Session request is invalid.');
+  return { id: parseDesktopSessionId(id), pinned };
+}
+
+export function parseDesktopSessionRename(value: unknown): { readonly id: string; readonly title: string } {
+  if (typeof value !== 'object' || value === null || Object.keys(value).some(key => key !== 'id' && key !== 'title')) throw new Error('Session request is invalid.');
+  const { id, title } = value as { id?: unknown; title?: unknown };
+  if (typeof title !== 'string' || title.length > 120) throw new Error('A conversation name has at most 120 characters.');
+  return { id: parseDesktopSessionId(id), title };
+}
+
 export function parseDesktopFileOperationApprovalRequest(
   value: unknown,
 ): { readonly id: string; readonly confirmation?: string } {

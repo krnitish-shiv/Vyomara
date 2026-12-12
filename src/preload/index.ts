@@ -148,6 +148,12 @@ const api: VyomaraDesktopApi = {
   getTrace(id: string) {
     return ipcRenderer.invoke('vyomara:trace-get', id);
   },
+  pinSession(sessionId: string, pinned: boolean) {
+    return ipcRenderer.invoke('vyomara:session-pin', { id: sessionId, pinned });
+  },
+  renameSession(sessionId: string, title: string) {
+    return ipcRenderer.invoke('vyomara:session-rename', { id: sessionId, title });
+  },
   loadSession(sessionId: string) {
     return ipcRenderer.invoke('vyomara:session-load', sessionId);
   },

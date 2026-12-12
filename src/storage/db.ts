@@ -1,4 +1,4 @@
-/** The main store's SQLite file: safe open, pragmas, migrations (user_version 1→3), `PersistenceError`, shared limits and row checks. */
+/** The main store's SQLite file: safe open, pragmas, migrations (user_version 1→4), `PersistenceError`, shared limits and row checks. */
 import {
   chmodSync,
   closeSync,
@@ -98,7 +98,7 @@ function prepareDatabaseFile(path: string): void {
 function migrate(database: DatabaseSync): void {
   const versionRow = database.prepare('PRAGMA user_version').get();
   const version = isRecord(versionRow) ? versionRow.user_version : undefined;
-  if (typeof version !== 'number' || version < 0 || version > 3) {
+  if (typeof version !== 'number' || version < 0 || version > 4) {
     throw new PersistenceError('The local database version is not supported.', 'database-error');
   }
 
@@ -183,6 +183,26 @@ function migrate(database: DatabaseSync): void {
 
         PRAGMA user_version = 3;
       `);
+      database.exec('COMMIT');
+    } catch (error) {
+      database.exec('ROLLBACK');
+      if (error instanceof PersistenceError) throw error;
+      throw new PersistenceError('The local database migration failed safely.', 'database-error');
+    }
+  }
+
+  if (version < 4) {
+    // The sidebar groups conversations by project and keeps pinned and renamed ones.
+    database.exec('BEGIN IMMEDIATE');
+    try {
+      const columns = new Set(database.prepare('PRAGMA table_info(sessions)').all().map(row => (isRecord(row) ? row.name : undefined)));
+      const add: Record<string, string> = {
+        project: 'ALTER TABLE sessions ADD COLUMN project TEXT CHECK (project IS NULL OR length(project) BETWEEN 1 AND 1024);',
+        pinned: 'ALTER TABLE sessions ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1));',
+        custom_title: 'ALTER TABLE sessions ADD COLUMN custom_title TEXT CHECK (custom_title IS NULL OR length(custom_title) BETWEEN 1 AND 120);',
+      };
+      for (const [column, statement] of Object.entries(add)) if (!columns.has(column)) database.exec(statement);
+      database.exec('PRAGMA user_version = 4;');
       database.exec('COMMIT');
     } catch (error) {
       database.exec('ROLLBACK');

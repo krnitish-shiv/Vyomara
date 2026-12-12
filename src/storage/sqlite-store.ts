@@ -60,6 +60,21 @@ export class SqliteStore {
     return this.#sessions.listSessions();
   }
 
+  setSessionProject(id: string, project: string | undefined): void {
+    this.assertOpen();
+    this.#sessions.setSessionProject(id, project);
+  }
+
+  setSessionPinned(id: string, pinned: boolean): boolean {
+    this.assertOpen();
+    return this.#sessions.setSessionPinned(id, pinned);
+  }
+
+  renameSession(id: string, title: string): boolean {
+    this.assertOpen();
+    return this.#sessions.renameSession(id, title);
+  }
+
   initializeFilesystemRoots(defaultRoots: readonly string[]): readonly string[] {
     this.assertOpen();
     return this.#settings.initializeFilesystemRoots(defaultRoots);

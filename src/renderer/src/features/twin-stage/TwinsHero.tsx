@@ -85,12 +85,26 @@ export function TwinsHero(props: {
   );
 }
 
-export function TopbarTwins(props: { readonly active: PersonaId; readonly speaking: boolean; readonly orb: ReactNode }) {
+export function TopbarTwins(props: {
+  readonly active: PersonaId;
+  readonly speaking: boolean;
+  readonly disabled: boolean;
+  readonly onChoose: (twin: PersonaId) => void;
+  readonly orb: ReactNode;
+}) {
   if (!TWINS.every(option => portraitFor(option.id) !== undefined)) return <>{props.orb}</>;
   const side = (option: (typeof TWINS)[number]) => (
-    <span className={`topbar-twin${props.active === option.id ? ' topbar-twin-active' : ''}`} title={option.name}>
+    <button
+      type="button"
+      className={`topbar-twin${props.active === option.id ? ' topbar-twin-active' : ''}`}
+      title={props.active === option.id ? `${option.name} is talking to you` : `Talk to ${option.name}`}
+      aria-label={props.active === option.id ? `${option.name} (talking to you)` : `Talk to ${option.name}`}
+      aria-pressed={props.active === option.id}
+      disabled={props.disabled}
+      onClick={() => props.onChoose(option.id)}
+    >
       <TwinPortrait twin={option.id} size={76} state={stateOf(option.id, props.active, props.speaking)} />
-    </span>
+    </button>
   );
   return (
     <div className="topbar-twins">

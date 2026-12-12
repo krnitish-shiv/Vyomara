@@ -21,7 +21,13 @@ export interface StoredSessionSummary {
   readonly title?: string;
   /** The last final reply, shortened. */
   readonly preview?: string;
+  /** The project folder the conversation worked in, if any. */
+  readonly project?: string;
+  readonly pinned: boolean;
 }
+
+/** Most characters in a name the owner gives a conversation. */
+export const MAX_SESSION_TITLE_CHARS = 120;
 
 /** Shorten stored text for a list: drop app notes and footers, collapse whitespace. */
 export function summaryText(value: unknown, maxChars: number): string | undefined {
@@ -166,7 +172,7 @@ export class SessionRepository {
 
   listSessions(): readonly StoredSessionSummary[] {
     return this.#database.prepare(`
-      SELECT s.id, s.created_at, s.updated_at, COUNT(m.ordinal) AS message_count,
+      SELECT s.id, s.created_at, s.updated_at, s.project, s.pinned, s.custom_title, COUNT(m.ordinal) AS message_count,
         (SELECT substr(json_extract(f.message_json, '$.content'), 1, 600) FROM session_messages AS f
           WHERE f.session_id = s.id AND json_extract(f.message_json, '$.role') = 'user'
           ORDER BY f.ordinal LIMIT 1) AS title,
@@ -177,7 +183,7 @@ export class SessionRepository {
       FROM sessions AS s
       LEFT JOIN session_messages AS m ON m.session_id = s.id
       GROUP BY s.id
-      ORDER BY s.updated_at DESC, s.id
+      ORDER BY s.pinned DESC, s.updated_at DESC, s.id
     `).all().map(row => {
       if (!isRecord(row) ||
         typeof row.id !== 'string' ||
@@ -186,7 +192,7 @@ export class SessionRepository {
         typeof row.message_count !== 'number') {
         throw new PersistenceError('Stored session index is invalid.', 'invalid-data');
       }
-      const title = summaryText(row.title, 90);
+      const title = typeof row.custom_title === 'string' ? row.custom_title : summaryText(row.title, 90);
       const preview = summaryText(row.preview, 140);
       return {
         id: row.id,
@@ -195,8 +201,30 @@ export class SessionRepository {
         messageCount: row.message_count,
         ...(title === undefined ? {} : { title }),
         ...(preview === undefined ? {} : { preview }),
+        ...(typeof row.project === 'string' ? { project: row.project } : {}),
+        pinned: row.pinned === 1,
       };
     });
+  }
+
+  /** Records the project a conversation works in (undefined clears it). */
+  setSessionProject(id: string, project: string | undefined): void {
+    assertUuid(id);
+    if (project !== undefined && (project.length < 1 || project.length > 1024)) throw new PersistenceError('Project path is invalid.', 'invalid-data');
+    this.#database.prepare('UPDATE sessions SET project = ? WHERE id = ?').run(project ?? null, id);
+  }
+
+  setSessionPinned(id: string, pinned: boolean): boolean {
+    assertUuid(id);
+    return this.#database.prepare('UPDATE sessions SET pinned = ? WHERE id = ?').run(pinned ? 1 : 0, id).changes > 0;
+  }
+
+  /** The owner's name for a conversation; an empty name goes back to the first question. */
+  renameSession(id: string, title: string): boolean {
+    assertUuid(id);
+    const clean = title.replace(/\s+/gu, ' ').trim();
+    if (clean.length > MAX_SESSION_TITLE_CHARS) throw new PersistenceError(`A conversation name has at most ${MAX_SESSION_TITLE_CHARS} characters.`, 'invalid-data');
+    return this.#database.prepare('UPDATE sessions SET custom_title = ? WHERE id = ?').run(clean === '' ? null : clean, id).changes > 0;
   }
 
   deleteSession(id: string): boolean {

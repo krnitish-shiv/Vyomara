@@ -149,7 +149,7 @@ test('SQLite backups are consistent, owner-only, and never overwrite an existing
     (backup.prepare('PRAGMA integrity_check').get() as { integrity_check: string }).integrity_check,
     'ok',
   );
-  assert.equal((backup.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 3);
+  assert.equal((backup.prepare('PRAGMA user_version').get() as { user_version: number }).user_version, 4);
   assert.equal(
     (backup.prepare('SELECT message_json FROM session_messages').get() as { message_json: string })
       .message_json.includes('private conversation fixture'),
@@ -399,4 +399,39 @@ test('summary text drops app notes and footers and is shortened', async () => {
   assert.equal(summaryText('Done.\n\n---\n**Verified actions**\n- ✅ Edited `a.js`', 90), 'Done.');
   assert.equal(summaryText('x'.repeat(200), 10), `${'x'.repeat(9)}…`);
   assert.equal(summaryText(undefined, 10), undefined);
+});
+
+test('conversations keep a project, a pin and an owner-given name; a version 3 database migrates', t => {
+  const root = temporaryDirectory();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const store = new SqliteStore(root);
+  const first = store.createSession();
+  first.add({ role: 'user', content: 'fix the cart test in the shop project' });
+  const second = store.createSession();
+  second.add({ role: 'user', content: 'plan a Goa trip' });
+  store.saveSession(first);
+  store.saveSession(second);
+  store.setSessionProject(first.id, '/Users/me/Projects/shop');
+  assert.equal(store.setSessionPinned(second.id, true), true);
+  assert.equal(store.renameSession(first.id, '  Cart   bug  '), true);
+  let list = store.listSessions();
+  assert.equal(list[0]?.id, second.id, 'pinned first');
+  assert.equal(list[0]?.pinned, true);
+  const cart = list.find(item => item.id === first.id)!;
+  assert.deepEqual([cart.title, cart.project, cart.pinned], ['Cart bug', '/Users/me/Projects/shop', false]);
+  store.renameSession(first.id, '');
+  store.setSessionProject(first.id, undefined);
+  list = store.listSessions();
+  assert.equal(list.find(item => item.id === first.id)?.title, 'fix the cart test in the shop project', 'an empty name restores the first question');
+  assert.equal(list.find(item => item.id === first.id)?.project, undefined);
+  assert.throws(() => store.renameSession(first.id, 'x'.repeat(121)));
+  store.close();
+
+  // A database written before version 4 gains the columns and keeps its conversations.
+  const database = new DatabaseSync(join(root, 'vyomara.sqlite'));
+  database.exec('PRAGMA user_version = 3;');
+  database.close();
+  const migrated = new SqliteStore(root);
+  assert.equal(migrated.listSessions().length, 2);
+  migrated.close();
 });

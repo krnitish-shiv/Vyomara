@@ -1,4 +1,5 @@
-/** Opening, continuing and deleting saved conversations. */
+/** Opening, continuing, pinning, renaming and deleting saved conversations; the list stays fresh for the sidebar. */
+import { useEffect } from 'react';
 import type { DesktopUnfinishedTask } from '../../../../desktop/contracts.ts';
 import { continuePrompt } from '../ledger/UnfinishedTasks.tsx';
 import type { AppActions, AppCore } from '../../app/types.ts';
@@ -67,5 +68,29 @@ export function useHistory(app: AppCore) {
     }
   }
 
-  Object.assign(app.actions, { openSession, continueTask, deleteSessions });
+  // The sidebar lists conversations: load them at start, after each request, and when the conversation changes.
+  useEffect(() => {
+    if (requestPending) return;
+    let current = true;
+    void window.vyomara.listSessions().then(list => { if (current) setSessions(list); }).catch(() => undefined);
+    return () => { current = false; };
+  }, [requestPending, sessionId]);
+
+  async function pinSession(id: string, pinned: boolean): Promise<void> {
+    try {
+      setSessions(await window.vyomara.pinSession(id, pinned));
+    } catch (error) {
+      setHistoryError(error instanceof Error ? error.message : 'The conversation could not be pinned.');
+    }
+  }
+
+  async function renameSession(id: string, title: string): Promise<void> {
+    try {
+      setSessions(await window.vyomara.renameSession(id, title));
+    } catch (error) {
+      setHistoryError(error instanceof Error ? error.message : 'The conversation could not be renamed.');
+    }
+  }
+
+  Object.assign(app.actions, { openSession, continueTask, deleteSessions, pinSession, renameSession });
 }

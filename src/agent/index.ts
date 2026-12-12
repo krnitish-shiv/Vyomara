@@ -1,6 +1,7 @@
 /** Public API of the agent: run a request, prime the model, helpers for tool labels and reply checks. */
 export { describeToolCall, shortPath } from './describe-tool-call.ts';
 export { runAgent } from './loop/run.ts';
+export { activeProjectFromSession, discoverProjectFolders } from './prompt/system-prompt.ts';
 export { primeAgent } from './loop/turn.ts';
 export { AgentError, type AgentOptions, type GovernedStep, type GovernorVerdict, type StepGovernor, type ToolActivity } from './loop/types.ts';
 export { stripAppFooters } from './loop/verified-actions.ts';

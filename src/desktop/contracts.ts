@@ -67,6 +67,10 @@ export interface VyomaraDesktopApi {
   listTraces(): Promise<readonly DesktopTraceSummary[]>;
   /** One trace with its spans, by trace id or ledger task id; undefined when pruned. */
   getTrace(id: string): Promise<DesktopTrace | undefined>;
+  /** Pins or unpins a conversation (pinned come first); returns the updated list. */
+  pinSession(sessionId: string, pinned: boolean): Promise<readonly DesktopSessionSummary[]>;
+  /** Renames a conversation (an empty name restores its first question); returns the updated list. */
+  renameSession(sessionId: string, title: string): Promise<readonly DesktopSessionSummary[]>;
   loadSession(sessionId: string): Promise<DesktopSessionHistory>;
   exportSession(sessionId: string): Promise<DesktopSessionExportResult>;
   deleteSession(sessionId: string, confirmation: string): Promise<boolean>;

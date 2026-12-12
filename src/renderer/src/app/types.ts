@@ -45,6 +45,8 @@ export interface AppActions {
   readonly openSession: (id: string) => Promise<void>;
   readonly continueTask: (task: DesktopUnfinishedTask) => Promise<void>;
   readonly deleteSessions: (ids: readonly string[]) => Promise<void>;
+  readonly pinSession: (id: string, pinned: boolean) => Promise<void>;
+  readonly renameSession: (id: string, title: string) => Promise<void>;
 }
 
 export interface AppCore {
