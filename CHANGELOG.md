@@ -20,6 +20,11 @@ All notable changes to Vyomara are listed here. Versions follow
   Memory, Twins, Models, Permissions, Settings; the Mini switch and New
   conversation stay at the bottom, as before. Pick a twin by clicking it in
   the header.
+- **Settings is only what has no other place**: Engines (Ollama health, the
+  mode, memory held by models; breakers folded under Advanced), Voices,
+  Proactive messages, Privacy and Replay the introduction. The links to
+  Models, Permissions, Twins and Memory and the second Mini switch are gone
+  (the sidebar has them).
 - Work an earlier run left unfinished is offered in the Activity panel
   (Continue or dismiss) instead of a banner over the chat.
 - **Conversations** (the former History) groups by **project** (the folder a

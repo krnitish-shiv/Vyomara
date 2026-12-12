@@ -19,11 +19,12 @@
 .saltanat-loaded li, .saltanat-breakers li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 8px; border: 1px solid rgba(65, 91, 156, 0.25); border-radius: 8px; background: rgba(6, 15, 36, 0.55); }
 .saltanat-breaker-open { color: #ff9b9b !important; }
 .saltanat-breaker-half-open { color: #f2c14e !important; }
-.saltanat-links { display: grid; gap: 6px; }
 .saltanat-link { display: grid; gap: 2px; justify-items: start; padding: 8px 10px; border: 1px solid rgba(65, 91, 156, 0.3); border-radius: 9px; background: rgba(6, 15, 36, 0.55); color: #e7eaf0; font: inherit; text-align: left; cursor: pointer; }
 .saltanat-link:hover { border-color: rgba(140, 160, 240, 0.5); }
 .saltanat-link:focus-visible { outline: 2px solid #c8a9ff; outline-offset: 2px; }
 .saltanat-link-label { font-size: 12px; font-weight: 650; }
+.saltanat-advanced summary { color: var(--text-muted); font-size: 10.5px; cursor: pointer; }
+.saltanat-advanced[open] summary { margin-bottom: 6px; }
 .saltanat-switch { display: flex; align-items: center; gap: 8px; color: #d5dae4; font-size: 11px; }
 .saltanat-privacy li { padding-left: 10px; text-indent: -10px; color: #c4cbd5; }
 .saltanat-privacy li::before { content: '· '; }

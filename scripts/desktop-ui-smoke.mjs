@@ -901,21 +901,22 @@ try {
   await waitFor(async () => (await evaluate(`document.querySelector('.unfinished-task') === null`)) || undefined, 'the card to close');
   assert(true, 'dismissing the unfinished task removes its card');
 
-  // Saltanat: engines (health, memory bar, breakers), settings links, privacy.
+  // Settings: engines (health, mode, memory bar, breakers under Advanced), voices, proactive messages, privacy, introduction.
   await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Settings')).click()`);
   const saltanat = await waitFor(async () => {
     const text = await evaluate(`document.querySelector('#saltanat-panel')?.textContent ?? ''`);
     return text.includes('Ollama') ? text : undefined;
   }, 'the Settings page');
   assert(
-    saltanat.includes('Engines') && saltanat.includes('held by models') && saltanat.includes('Proactive messages') && saltanat.includes('Today: 0 of 3') && saltanat.includes('Voices') && saltanat.includes('Mode:') && saltanat.includes('Cloud helper is off') &&
-      await evaluate(`document.activeElement?.textContent === 'Settings'`),
-    'Settings shows Ollama health, the mode, the memory bar, voices, proactive messages (0 of 3 today), settings and privacy, focus on its heading',
+    saltanat.includes('Engines') && saltanat.includes('held by models') && saltanat.includes('Proactive messages') && saltanat.includes('Today: 0 of 3') && saltanat.includes('Voices') && saltanat.includes('Mode:') && saltanat.includes('Cloud helper is off') && saltanat.includes('Replay the introduction') &&
+      !saltanat.includes('More settings') && !saltanat.includes('Mini window') &&
+      await evaluate(`document.querySelector('#saltanat-panel details.saltanat-advanced .saltanat-breakers') !== null && document.activeElement?.textContent === 'Settings'`),
+    'Settings shows Ollama health, the mode, the memory bar, breakers under Advanced, voices, proactive messages (0 of 3 today), privacy and the introduction (no duplicate links or Mini switch), focus on its heading',
   );
   await shot('saltanat');
-  await evaluate(`[...document.querySelectorAll('#saltanat-panel .saltanat-link')].find(button => button.textContent.startsWith('Twins')).click()`);
-  await waitFor(async () => (await evaluate(`document.querySelector('#identity-panel') !== null && document.querySelector('#saltanat-panel') === null`)) || undefined, 'Twins from Settinat');
-  assert(true, 'a Settings link opens that setting in place of the page');
+  await evaluate(`[...document.querySelectorAll('#saltanat-panel .saltanat-mode button')].find(button => button.textContent === 'Change').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#models-panel') !== null && document.querySelector('#saltanat-panel') === null`)) || undefined, 'Models from Settings');
+  assert(true, 'Change beside the mode opens Models in place of Settings');
   await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Memory')).click()`);
   const memoriesText = await waitFor(async () => {
     const text = await evaluate(`document.querySelector('#memories-panel')?.textContent ?? ''`);
@@ -1033,9 +1034,7 @@ try {
   await waitFor(async () => (await evaluate(`document.querySelector('.composer .composer-incognito')?.getAttribute('aria-pressed') === 'false'`)) || undefined, 'incognito to switch off');
   assert(true, 'the Incognito switch turns off again');
 
-  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Settings')).click()`);
-  await waitFor(async () => (await evaluate(`document.querySelector('#saltanat-panel .saltanat-link') !== null`)) || undefined, 'Settings for Permissions');
-  await evaluate(`[...document.querySelectorAll('#saltanat-panel .saltanat-link')].find(button => button.textContent.startsWith('Permissions')).click()`);
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Permissions')).click()`);
   const cloudSwitch = await waitFor(async () => {
     const state = await evaluate(`(() => {
       const row = document.querySelector('#permissions-panel .cloud-helper-row');
@@ -1052,9 +1051,7 @@ try {
     'Permissions has a Cloud helper switch, off by default, that says what stays on the Mac and that the key is missing',
   );
 
-  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Settings')).click()`);
-  await waitFor(async () => (await evaluate(`document.querySelector('#saltanat-panel .saltanat-link') !== null`)) || undefined, 'Settings for Models');
-  await evaluate(`[...document.querySelectorAll('#saltanat-panel .saltanat-link')].find(button => button.textContent.startsWith('Models')).click()`);
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Models')).click()`);
   const workMode = await waitFor(async () => {
     const state = await evaluate(`(() => {
       const section = document.querySelector('#models-panel #work-mode');

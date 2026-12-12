@@ -348,13 +348,8 @@ export function App() {
           <SaltanatPanel
             headingRef={saltanatHeading}
             onClose={() => { setSaltanatOpen(false); saltanatTrigger.current?.focus(); }}
-            pipEnabled={pipEnabled}
-            onPipEnabled={enabled => void changePipEnabled(enabled)}
             onOpen={target => {
               if (target === 'models') void toggleModels();
-              else if (target === 'permissions') togglePermissions();
-              else if (target === 'identity') toggleIdentity();
-              else if (target === 'memories') toggleMemories();
               else setOnboardingOpen(true);
             }}
           />

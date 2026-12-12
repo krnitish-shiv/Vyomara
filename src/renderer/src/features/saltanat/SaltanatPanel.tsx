@@ -4,26 +4,23 @@ import type { DesktopCloudHelper, DesktopEngineStatus, DesktopProactive, Desktop
 import { breakerText, memoryBar, ollamaHealth } from './saltanat.ts';
 import './saltanat.css';
 
-export type SaltanatLink = 'models' | 'permissions' | 'identity' | 'memories' | 'introduction';
+export type SaltanatLink = 'models' | 'introduction';
 
 /**
- * Saltanat (code-organisation §5.3): one place for how the empire runs. The
- * Engines section is live (Ollama health, work mode, what is loaded against
- * this Mac's memory, each engine's breaker); the rest opens the panels that
- * hold each setting, plus the Mini window switch and a privacy summary.
+ * Settings (code-organisation §5.3): how the app runs. Engines is live (Ollama
+ * health, work mode, what is loaded against this Mac's memory; each engine's
+ * breaker folded under Advanced); then the twins' voices, proactive messages,
+ * a privacy summary and replaying the introduction. Models, Permissions,
+ * Twins, Memory and the Mini switch have their own places in the sidebar.
  */
 export function SaltanatPanel({
   headingRef,
   onClose,
   onOpen,
-  pipEnabled,
-  onPipEnabled,
 }: {
   readonly headingRef: RefObject<HTMLHeadingElement | null>;
   readonly onClose: () => void;
   readonly onOpen: (link: SaltanatLink) => void;
-  readonly pipEnabled: boolean;
-  readonly onPipEnabled: (enabled: boolean) => void;
 }) {
   const [engines, setEngines] = useState<DesktopEngineStatus>();
   const [mode, setMode] = useState<DesktopWorkMode>();
@@ -60,18 +57,12 @@ export function SaltanatPanel({
 
   const health = engines ? ollamaHealth(engines) : undefined;
   const bar = engines ? memoryBar(engines) : undefined;
-  const link = (target: SaltanatLink, label: string, detail: string) => (
-    <button key={target} type="button" className="saltanat-link" onClick={() => onOpen(target)}>
-      <span className="saltanat-link-label">{label}</span>
-      <small>{detail}</small>
-    </button>
-  );
 
   return (
     <aside id="saltanat-panel" className="activity-panel permissions-panel" aria-label="Settings">
       <div className="panel-heading">
         <div>
-          <p className="eyebrow">ENGINES, MODELS AND PRIVACY</p>
+          <p className="eyebrow">ENGINES, VOICES AND PRIVACY</p>
           <h2 ref={headingRef} tabIndex={-1}>Settings</h2>
         </div>
         <button className="history-close" type="button" onClick={onClose}>Close</button>
@@ -111,7 +102,9 @@ export function SaltanatPanel({
                   ))}
                 </ul>
               )}
-              <ul className="saltanat-breakers" aria-label="Breakers">
+              <details className="saltanat-advanced">
+                <summary>Advanced: engine breakers</summary>
+                <ul className="saltanat-breakers" aria-label="Breakers">
                 {engines.breakers.length === 0
                   ? <li><small>No engine has been called yet in this session.</small></li>
                   : engines.breakers.map(breaker => {
@@ -123,24 +116,10 @@ export function SaltanatPanel({
                       </li>
                     );
                   })}
-              </ul>
+                </ul>
+              </details>
             </>
           )}
-        </section>
-
-        <section className="saltanat-section" aria-labelledby="saltanat-settings">
-          <p id="saltanat-settings" className="history-review-title">More settings</p>
-          <div className="saltanat-links">
-            {link('models', 'Models', 'Worker, talker, context, voice model, work mode')}
-            {link('permissions', 'Permissions', cloud ? `Full control, cloud helper ${cloud.enabled ? 'on' : 'off'}` : 'Full control, cloud helper')}
-            {link('identity', 'Twins', 'Identity cards and the evolving self')}
-            {link('memories', 'Memory', 'Memories, diaries and skills; edit or forget')}
-            {link('introduction', 'Introduction', 'Replay the first-run introduction and mic test')}
-          </div>
-          <label className="saltanat-switch">
-            <input type="checkbox" checked={pipEnabled} onChange={event => onPipEnabled(event.target.checked)} />
-            <span>Mini window over other apps</span>
-          </label>
         </section>
 
         {voices && voices.length > 0 && (
@@ -155,7 +134,7 @@ export function SaltanatPanel({
               ))}
             </ul>
             <small className="saltanat-note">
-              {voiceReady === undefined ? '' : voiceReady ? 'Offline listening is ready.' : 'Offline listening is not set up yet: press the orb to download the voice model.'} Voices are part of each twin's card (Pehchaan).
+              {voiceReady === undefined ? '' : voiceReady ? 'Offline listening is ready.' : 'Offline listening is not set up yet: press the orb to download the voice model.'} Voices are part of each twin's card (Twins).
             </small>
           </section>
         )}
@@ -204,6 +183,14 @@ export function SaltanatPanel({
             <li>{cloud?.enabled ? 'Cloud helper is ON: hard tasks without private data may go to the free cloud model.' : 'Cloud helper is off: nothing leaves this Mac.'}</li>
             <li>Passwords and keys are never saved.</li>
           </ul>
+        </section>
+
+        <section className="saltanat-section" aria-labelledby="saltanat-introduction">
+          <p id="saltanat-introduction" className="history-review-title">Introduction</p>
+          <button type="button" className="saltanat-link" onClick={() => onOpen('introduction')}>
+            <span className="saltanat-link-label">Replay the introduction</span>
+            <small>The first-run welcome and the mic test</small>
+          </button>
         </section>
       </div>
     </aside>
