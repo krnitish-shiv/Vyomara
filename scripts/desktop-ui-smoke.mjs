@@ -783,8 +783,8 @@ try {
   const railLabels = await evaluate(`[...document.querySelectorAll('.side-nav .side-nav-text')].map(label => label.textContent)`);
   assert(
     JSON.stringify(railLabels) === JSON.stringify(['New chat', 'Activity', 'Approvals', 'Conversations', 'Memory', 'Twins', 'Models', 'Permissions', 'Settings']) &&
-      await evaluate(`document.querySelector('.side-nav .sidebar-search') !== null`),
-    `the sidebar has New chat and search, then a button for every page: work, your data, setup (${railLabels.join(', ')})`,
+      await evaluate(`document.querySelector('.side-nav .sidebar-search') === null`),
+    `the sidebar has New chat, then a button for every page: work, your data, setup (${railLabels.join(', ')})`,
   );
   const conversationsButton = `[...document.querySelectorAll('.side-nav .side-nav-item')].find(button => button.textContent.includes('Conversations'))`;
   await evaluate(`${conversationsButton}.click()`);

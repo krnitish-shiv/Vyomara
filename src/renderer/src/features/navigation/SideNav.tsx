@@ -1,7 +1,7 @@
 /**
  * The sidebar (code-organisation §5.4): one button for every place in the app,
  * grouped as Work, Your data and Setup; each opens its page in the right-hand
- * panel. New chat and search sit on top, the Mini switch at the bottom.
+ * panel. New chat sits on top, the Mini switch at the bottom.
  * The twins are chosen in the header (or by name).
  */
 import type { ReactNode, RefObject } from 'react';
@@ -43,7 +43,6 @@ export function SideNav(props: {
   readonly assistantName: string;
   readonly requestPending: boolean;
   readonly onNewChat: () => void;
-  readonly onSearch: () => void;
   readonly activityOpen: boolean;
   readonly onToggleActivity: () => void;
   readonly pendingApprovals: number;
@@ -75,9 +74,6 @@ export function SideNav(props: {
       <div className="sidebar-top">
         <button className="new-chat-button side-nav-new-chat" type="button" onClick={props.onNewChat} disabled={requestPending} title="New conversation" aria-label="New conversation">
           <span aria-hidden="true">＋</span> <span className="side-nav-text">New chat</span>
-        </button>
-        <button className="sidebar-search" type="button" onClick={props.onSearch} aria-label="Search and commands" title="Search conversations, memories and commands (⌘K)">
-          <span aria-hidden="true">⌕</span>
         </button>
       </div>
 

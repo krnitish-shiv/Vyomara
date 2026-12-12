@@ -1,10 +1,8 @@
-/* The sidebar: New chat + search on top, a button for every page (grouped), the Mini switch at the bottom. Pages open in the right-hand panel. */
+/* The sidebar: New chat on top, a button for every page (grouped), the Mini switch at the bottom. Pages open in the right-hand panel. */
 .side-nav { min-height: 0; overflow: hidden; gap: 16px; }
 
 .sidebar-top { display: flex; gap: 6px; }
 .side-nav .sidebar-top .side-nav-new-chat { flex: 1; min-width: 0; margin-top: 0; min-height: 36px; display: inline-flex; align-items: center; gap: 7px; padding: 0 12px; overflow: hidden; border-radius: 10px; white-space: nowrap; font-size: 11.5px; }
-.sidebar-search { flex: none; width: 36px; min-height: 36px; display: inline-grid; place-items: center; padding: 0; border: 1px solid rgba(120, 140, 220, .22); border-radius: 10px; background: rgba(255, 255, 255, .03); color: #a9b7d8; font-size: 17px; cursor: pointer; }
-.sidebar-search:hover { border-color: rgba(156, 178, 255, .4); color: #eef2ff; }
 
 /* The groups scroll if the window is short. */
 .sidebar-sections { flex: 1; min-height: 0; display: grid; align-content: start; gap: 18px; overflow-y: auto; margin: 0 -4px; padding: 0 4px; scrollbar-width: thin; scrollbar-color: rgba(120, 140, 220, .25) transparent; }

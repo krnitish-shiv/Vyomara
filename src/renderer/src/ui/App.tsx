@@ -171,7 +171,6 @@ export function App() {
           assistantName={assistantName}
           requestPending={requestPending}
           onNewChat={startNewChat}
-          onSearch={() => setPaletteOpen(true)}
           activityOpen={activityOpen}
           onToggleActivity={() => {
             // On narrow windows the activity panel is a drawer: this opens and closes it.
