@@ -15,16 +15,16 @@ All notable changes to Vyomara are listed here. Versions follow
   conversation. Black is turned into transparency so they float; only their hair
   flows (the face, collar and seal stay still) and faint motes of light rise; the speaking twin quickens and glows brighter, the other waits dimmed.
   The twin you call by name lights at once; click one to talk to it.
-- **A new sidebar, built for daily use**: New chat and search (⌘K) on top;
-  Activity, with a badge when approvals wait; your **projects** (the folder a
-  conversation worked in, recorded automatically; click one to see only its
-  conversations) and your **conversations**, pinned first and then by day
-  (Today, Yesterday, Previous 7 days, Older), each one pinned, renamed in place
-  or deleted from the row; All history; Memory; and at the bottom the Mini
-  switch and Settings (models, permissions, the twins' identity, voices,
-  engines, privacy). Pick a twin by clicking it in the header.
-  The database moves to version 4 (project, pin and name per conversation);
-  older databases migrate on start.
+- **The sidebar is a button for every page**, and each opens in the right
+  panel: New chat and search (⌘K) on top; **Work** (Activity, Approvals with a
+  count, Conversations), **Your data** (Memory, Twins) and **Setup** (Models,
+  Permissions, Settings); the Mini switch at the bottom. Pick a twin by
+  clicking it in the header.
+- **Conversations** (the former History) groups by **project** (the folder a
+  conversation worked in, recorded automatically; chips to filter), shows
+  pinned conversations first, then by day, and each can be pinned, renamed in
+  place or deleted. The database moves to version 4 (project, pin and name per
+  conversation); older databases migrate on start.
 - The whole interface is in English. The internal names
   (Baat, Bahi-khata, Yaad-khana, Pehchaan, Itihaas, Saltanat) are gone from
   the screen. Conversations stay in the language you speak; the twins' spoken

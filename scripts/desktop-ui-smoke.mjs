@@ -768,36 +768,6 @@ try {
       `the header twins are buttons, the chosen one pressed (${JSON.stringify(twinButtons)})`,
     );
   }
-  // The sidebar lists the conversation just had, under Today, with pin / rename / delete on hover.
-  const sidebarList = await waitFor(async () => {
-    const state = await evaluate(`(() => {
-      const rows = [...document.querySelectorAll('.side-nav .sidebar-conversation')];
-      if (rows.length === 0) return undefined;
-      return {
-        days: [...document.querySelectorAll('.side-nav .sidebar-day-label')].map(label => label.textContent),
-        active: document.querySelectorAll('.side-nav .sidebar-conversation-active').length,
-        actions: [...rows[0].querySelectorAll('.sidebar-action')].map(button => button.getAttribute('title')),
-        scrolls: getComputedStyle(document.querySelector('.sidebar-conversations')).overflowY,
-      };
-    })()`);
-    return state ?? undefined;
-  }, 'the conversation in the sidebar');
-  assert(
-    sidebarList.days.includes('Today') && sidebarList.active === 1 && sidebarList.actions.join() === 'Pin,Rename,Delete' && sidebarList.scrolls === 'auto',
-    `the sidebar lists today's conversation, marks the open one, offers Pin, Rename and Delete, and scrolls on its own (${JSON.stringify(sidebarList)})`,
-  );
-  await evaluate(`document.querySelector('.side-nav .sidebar-conversation-active .sidebar-action[title="Pin"]').click()`);
-  await waitFor(async () => (await evaluate(`[...document.querySelectorAll('.side-nav .sidebar-day-label')].map(label => label.textContent)[0] === 'Pinned'`)) || undefined, 'the pinned group');
-  await evaluate(`document.querySelector('.side-nav .sidebar-conversation-active .sidebar-action[title="Rename"]').click()`);
-  await waitFor(async () => (await evaluate(`document.querySelector('.side-nav .sidebar-rename') !== null`)) || undefined, 'the rename box');
-  await evaluate(`(() => {
-    const input = document.querySelector('.side-nav .sidebar-rename');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Chai plans');
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  })()`);
-  await waitFor(async () => (await evaluate(`document.querySelector('.side-nav .sidebar-conversation-active .sidebar-conversation-title')?.textContent === 'Chai plans'`)) || undefined, 'the renamed conversation');
-  assert(true, 'pinning moves the conversation under Pinned, and renaming it in place keeps the new name');
   await shot('main');
   await pressKey('Tab', 'Tab', 9);
   const initialFocus = await evaluate(`({
@@ -808,41 +778,58 @@ try {
 
   assert(
     await evaluate(`document.querySelector('.side-nav .pip-toggle input[role="switch"]')?.getAttribute('aria-label') === 'Show Mini Vyom over other apps'`),
-    'the sidebar keeps the Mini Vyom switch at the bottom, beside Settings',
+    'the sidebar keeps the Mini Vyom switch at the bottom',
   );
   const railLabels = await evaluate(`[...document.querySelectorAll('.side-nav .side-nav-text')].map(label => label.textContent)`);
   assert(
-    JSON.stringify(railLabels) === JSON.stringify(['New chat', 'Activity', 'Memory', 'Settings']) &&
+    JSON.stringify(railLabels) === JSON.stringify(['New chat', 'Activity', 'Approvals', 'Conversations', 'Memory', 'Twins', 'Models', 'Permissions', 'Settings']) &&
       await evaluate(`document.querySelector('.side-nav .sidebar-search') !== null`),
-    `the sidebar is New conversation and search, Activity, the conversations, Memory and Settings (${railLabels.join(', ')})`,
+    `the sidebar has New chat and search, then a button for every page: work, your data, setup (${railLabels.join(', ')})`,
   );
-  await clickButton('All history →');
-  await waitFor(() => evaluate('document.getElementById("history-panel") !== null'), 'opening History');
+  const conversationsButton = `[...document.querySelectorAll('.side-nav .side-nav-item')].find(button => button.textContent.includes('Conversations'))`;
+  await evaluate(`${conversationsButton}.click()`);
+  await waitFor(() => evaluate('document.getElementById("history-panel") !== null'), 'opening Conversations');
   assert(
-    await evaluate('document.activeElement?.textContent.trim() === "History"'),
-    'History opens with focus on its heading',
+    await evaluate('document.activeElement?.textContent.trim() === "Conversations"'),
+    'Conversations opens in the right panel with focus on its heading',
   );
   assert(
     await evaluate(`(() => {
-      const trigger = document.querySelector('.sidebar-all-history');
+      const trigger = ${conversationsButton};
       return trigger?.getAttribute('aria-expanded') === 'true' &&
         trigger.getAttribute('aria-controls') === 'history-panel';
     })()`),
-    'History trigger exposes expanded state and panel relationship',
+    'the Conversations button exposes expanded state and panel relationship',
   );
+  // Pin and rename the open conversation from its card.
+  const card = `document.querySelector('#history-panel .history-card-current')`;
+  const actions = await evaluate(`[...${card}.querySelectorAll('.history-card-action, .history-card-delete')].map(button => button.getAttribute('title'))`);
+  assert(actions.join() === 'Pin to the top,Rename,Delete this conversation', `each conversation can be pinned, renamed or deleted (${actions.join()})`);
+  await evaluate(`${card}.querySelector('.history-card-action[title="Pin to the top"]').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#history-panel .history-group-title')?.textContent === 'Pinned'`)) || undefined, 'the pinned group');
+  await evaluate(`${card}.querySelector('.history-card-action[title="Rename"]').click()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#history-panel .history-rename') !== null`)) || undefined, 'the rename box');
+  await evaluate(`(() => {
+    const input = document.querySelector('#history-panel .history-rename');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Chai plans');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  })()`);
+  await waitFor(async () => (await evaluate(`document.querySelector('#history-panel .history-card-current .history-card-title-text')?.textContent === 'Chai plans'`)) || undefined, 'the renamed conversation');
+  assert(true, 'pinning moves the conversation under Pinned, and renaming it in place keeps the new name');
+  await shot('conversations');
+  await evaluate(`${conversationsButton}.focus()`);
   await pressKey('Escape', 'Escape', 27);
   await waitFor(
     () => evaluate(`document.querySelector('button[aria-expanded="true"]') === null`),
-    'closing History with Escape',
+    'closing Conversations with Escape',
   );
   const historyRestoredFocus = await evaluate(`({
-    tag: document.activeElement?.tagName,
     text: document.activeElement?.innerText,
-    expanded: document.activeElement?.getAttribute('aria-expanded'),
   })`);
   assert(
-    historyRestoredFocus.text?.trim() === 'All history →',
-    `History Escape restores focus to its toolbar trigger: ${JSON.stringify(historyRestoredFocus)}`,
+    historyRestoredFocus.text?.includes('Conversations') === true,
+    `Escape restores focus to the Conversations button: ${JSON.stringify(historyRestoredFocus)}`,
   );
 
   await send('Emulation.setEmulatedMedia', {
@@ -1082,9 +1069,7 @@ try {
     'Models shows the work mode switch (spec §9.2), Voice + work by default, with Deep work one visible click away',
   );
 
-  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Settings')).click()`);
-  await waitFor(async () => (await evaluate(`document.querySelector('#saltanat-panel .saltanat-link') !== null`)) || undefined, 'Settings for Twins');
-  await evaluate(`[...document.querySelectorAll('#saltanat-panel .saltanat-link')].find(button => button.textContent.startsWith('Twins')).click()`);
+  await evaluate(`[...document.querySelectorAll('.side-nav-item')].find(button => button.textContent.includes('Twins')).click()`);
   const identity = await waitFor(async () => {
     const state = await evaluate(`(() => {
       const panel = document.querySelector('#identity-panel');

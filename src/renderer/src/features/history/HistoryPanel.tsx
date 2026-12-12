@@ -1,7 +1,11 @@
-/** The History panel: saved conversations on this Mac, grouped by day, searchable, with two-click delete. */
+/**
+ * The Conversations panel: saved conversations on this Mac, filtered by
+ * project, pinned first and then by day, searchable; each can be pinned,
+ * renamed in place or deleted (two clicks).
+ */
 import { useState, type RefObject } from 'react';
 import type { DesktopSessionSummary } from '../../../../desktop/contracts.ts';
-import { groupSessions, matchesSearch, relativeTime } from './sessions.ts';
+import { groupSessions, matchesSearch, relativeTime, sessionProjects } from './sessions.ts';
 
 export function HistoryPanel(props: {
   readonly sessions: readonly DesktopSessionSummary[];
@@ -15,9 +19,16 @@ export function HistoryPanel(props: {
   readonly onClose: () => void;
   readonly onOpen: (id: string) => void;
   readonly onDelete: (ids: readonly string[]) => Promise<void>;
+  readonly onPin: (id: string, pinned: boolean) => void;
+  readonly onRename: (id: string, title: string) => void;
 }) {
   const { sessions } = props;
   const [search, setSearch] = useState('');
+  const [project, setProject] = useState<string>();
+  /** The conversation being renamed, and the name typed so far. */
+  const [renaming, setRenaming] = useState<{ id: string; draft: string }>();
+  const projects = sessionProjects(sessions);
+  const shown = sessions.filter(item => (project === undefined || item.project === project) && matchesSearch(item, search));
   /** A session id, or "all", waiting for the second click. */
   const [confirm, setConfirm] = useState<string>();
   const busy = props.loading || props.busy;
@@ -32,7 +43,7 @@ export function HistoryPanel(props: {
       <div className="panel-heading">
         <div>
           <p className="eyebrow">ON THIS MAC</p>
-          <h2 ref={props.headingRef} tabIndex={-1}>History</h2>
+          <h2 ref={props.headingRef} tabIndex={-1}>Conversations</h2>
         </div>
         <button className="history-close" type="button" onClick={props.onClose}>
           Close
@@ -59,13 +70,44 @@ export function HistoryPanel(props: {
               placeholder={`Search ${sessions.length} conversation${sessions.length === 1 ? '' : 's'}…`}
               aria-label="Search conversations"
             />
-            {groupSessions(sessions.filter(item => matchesSearch(item, search))).map(group => (
+            {projects.length > 0 && (
+              <div className="history-projects" role="group" aria-label="Projects">
+                <button type="button" className={`history-project${project === undefined ? ' history-project-active' : ''}`} aria-pressed={project === undefined} onClick={() => setProject(undefined)}>All</button>
+                {projects.map(item => (
+                  <button
+                    key={item.path}
+                    type="button"
+                    className={`history-project${project === item.path ? ' history-project-active' : ''}`}
+                    aria-pressed={project === item.path}
+                    title={item.path}
+                    onClick={() => setProject(current => (current === item.path ? undefined : item.path))}
+                  >
+                    <span aria-hidden="true">▸</span> {item.name} <small>{item.count}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+            {groupSessions(shown).map(group => (
               <section key={group.label} className="history-group" aria-label={group.label}>
                 <p className="history-group-title">{group.label}</p>
                 <ol className="history-list">
                   {group.sessions.map(session => (
                     <li key={session.id} className={`history-card${session.id === props.currentSessionId ? ' history-card-current' : ''}`}>
-                      {confirm === session.id ? (
+                      {renaming?.id === session.id ? (
+                        <input
+                          className="history-rename"
+                          aria-label="Conversation name"
+                          value={renaming.draft}
+                          maxLength={120}
+                          autoFocus
+                          onChange={event => setRenaming({ id: session.id, draft: event.target.value })}
+                          onKeyDown={event => {
+                            if (event.key === 'Enter') { props.onRename(session.id, renaming.draft); setRenaming(undefined); }
+                            if (event.key === 'Escape') { event.stopPropagation(); setRenaming(undefined); }
+                          }}
+                          onBlur={() => setRenaming(undefined)}
+                        />
+                      ) : confirm === session.id ? (
                         <div className="history-card-confirm">
                           <span>Delete “{session.title ?? 'this conversation'}”?</span>
                           <div>
@@ -83,12 +125,29 @@ export function HistoryPanel(props: {
                             title="Open and continue this conversation"
                           >
                             <span className="history-card-title">
+                              {session.pinned && <span className="history-pin-mark" aria-label="Pinned">◆</span>}
                               <span className="history-card-title-text">{session.title ?? 'Untitled conversation'}</span>
                               {session.id === props.currentSessionId && <span className="history-card-badge">Open now</span>}
                             </span>
                             {session.preview && <span className="history-card-preview">{session.preview}</span>}
                             <span className="history-card-meta">{relativeTime(session.updatedAt)} · {session.messageCount} messages</span>
                           </button>
+                          <span className="history-card-actions">
+                            <button
+                              className="history-card-action"
+                              type="button"
+                              onClick={() => props.onPin(session.id, !session.pinned)}
+                              aria-label={`${session.pinned ? 'Unpin' : 'Pin'}: ${session.title ?? 'conversation'}`}
+                              title={session.pinned ? 'Unpin' : 'Pin to the top'}
+                            >{session.pinned ? '◆' : '◇'}</button>
+                            <button
+                              className="history-card-action"
+                              type="button"
+                              onClick={() => setRenaming({ id: session.id, draft: session.title ?? '' })}
+                              aria-label={`Rename: ${session.title ?? 'conversation'}`}
+                              title="Rename"
+                            >✎</button>
+                          </span>
                           <button
                             className="history-card-delete"
                             type="button"
@@ -106,8 +165,8 @@ export function HistoryPanel(props: {
                 </ol>
               </section>
             ))}
-            {search && !sessions.some(item => matchesSearch(item, search)) && (
-              <p className="history-message">Nothing matches “{search}”.</p>
+            {shown.length === 0 && (search || project) && (
+              <p className="history-message">{search ? `Nothing matches “${search}”.` : 'No conversations in this project.'}</p>
             )}
             <div className="history-clear">
               {confirm === 'all' ? (

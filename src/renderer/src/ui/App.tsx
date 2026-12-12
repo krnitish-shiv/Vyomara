@@ -185,18 +185,21 @@ export function App() {
               : actionReview.current;
             review?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }}
-          sessions={sessions}
-          activeSessionId={sessionId}
-          onOpenSession={id => void openSession(id)}
-          onPinSession={(id, pinned) => void pinSession(id, pinned)}
-          onRenameSession={(id, title) => void renameSession(id, title)}
-          onDeleteSession={id => void deleteSessions([id])}
+          conversationCount={sessions.length}
           historyOpen={historyOpen}
           historyTriggerRef={historyTrigger}
           onToggleHistory={() => void toggleHistory()}
           memoriesOpen={memoriesOpen}
           memoriesTriggerRef={memoriesTrigger}
           onToggleMemories={toggleMemories}
+          identityOpen={identityOpen}
+          identityTriggerRef={identityTrigger}
+          onToggleIdentity={toggleIdentity}
+          modelsOpen={modelsOpen}
+          onToggleModels={() => void toggleModels()}
+          permissionsOpen={permissionsOpen}
+          permissionsTriggerRef={permissionsTrigger}
+          onTogglePermissions={togglePermissions}
           saltanatOpen={saltanatOpen}
           saltanatTriggerRef={saltanatTrigger}
           onToggleSaltanat={toggleSaltanat}
@@ -396,6 +399,8 @@ export function App() {
           onClose={() => closePanel()}
           onOpen={id => void openSession(id)}
           onDelete={deleteSessions}
+          onPin={(id, pinned) => void pinSession(id, pinned)}
+          onRename={(id, title) => void renameSession(id, title)}
         />
         ) : (
         <>
